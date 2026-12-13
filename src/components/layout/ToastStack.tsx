@@ -7,17 +7,17 @@ export function ToastStack() {
   const { toasts, dismissToast } = useAgro();
 
   return (
-    <div className="pointer-events-none fixed right-4 top-[74px] z-[70] flex w-[340px] max-w-[calc(100vw-32px)] flex-col gap-2">
+    <div className="pointer-events-none fixed bottom-5 right-5 z-[70] flex w-[340px] max-w-[calc(100vw-32px)] flex-col gap-2">
       <AnimatePresence initial={false}>
         {toasts.map((t) => (
           <motion.div
             key={t.id}
             layout
-            initial={{ opacity: 0, y: -10, scale: 0.96 }}
+            initial={{ opacity: 0, y: 12, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -6, scale: 0.96 }}
+            exit={{ opacity: 0, y: 8, scale: 0.96 }}
             transition={SPRINGS.snappy}
-            className="liquid-glass-drawer pointer-events-auto flex items-start gap-2.5 rounded-[12px] p-3"
+            className="porcelain-elevated pointer-events-auto flex items-start gap-2.5 rounded-[14px] p-3.5"
           >
             <span className="mt-0.5 shrink-0">
               {t.tone === "success" ? (

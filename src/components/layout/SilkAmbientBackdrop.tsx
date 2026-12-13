@@ -1,4 +1,5 @@
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
+import { EASE } from "@/lib/motion";
 import { useAgro } from "@/store/AgroContext";
 import type { ScreenId } from "@/types/etl";
 
@@ -12,60 +13,66 @@ const SCREEN_ORBS: Record<
   }
 > = {
   transfers: {
-    o1: { x: "-10%", y: "-16%", scale: 1 },
-    o2: { x: "60%", y: "-12%", scale: 1.05 },
-    o3: { x: "26%", y: "58%", scale: 1 },
-    o4: { x: "66%", y: "50%", scale: 0.96 },
+    o1: { x: "-8vw", y: "-12vh", scale: 1 },
+    o2: { x: "48vw", y: "52vh", scale: 1.03 },
+    o3: { x: "56vw", y: "-10vh", scale: 1 },
+    o4: { x: "18vw", y: "56vh", scale: 0.98 },
   },
   endpoints: {
-    o1: { x: "4%", y: "-10%", scale: 1.04 },
-    o2: { x: "52%", y: "-18%", scale: 1.12 },
-    o3: { x: "14%", y: "54%", scale: 0.96 },
-    o4: { x: "62%", y: "42%", scale: 1.02 },
+    o1: { x: "-2vw", y: "-10vh", scale: 1.04 },
+    o2: { x: "54vw", y: "44vh", scale: 1.06 },
+    o3: { x: "48vw", y: "-14vh", scale: 0.98 },
+    o4: { x: "12vw", y: "52vh", scale: 1.02 },
   },
   schemas: {
-    o1: { x: "-4%", y: "10%", scale: 0.96 },
-    o2: { x: "58%", y: "-6%", scale: 1.02 },
-    o3: { x: "38%", y: "60%", scale: 1.08 },
-    o4: { x: "12%", y: "-16%", scale: 0.95 },
+    o1: { x: "-6vw", y: "6vh", scale: 0.98 },
+    o2: { x: "56vw", y: "-6vh", scale: 1.02 },
+    o3: { x: "28vw", y: "56vh", scale: 1.04 },
+    o4: { x: "14vw", y: "-14vh", scale: 0.96 },
   },
   registry: {
-    o1: { x: "-14%", y: "-8%", scale: 1.06 },
-    o2: { x: "64%", y: "4%", scale: 0.98 },
-    o3: { x: "22%", y: "62%", scale: 1.04 },
-    o4: { x: "54%", y: "56%", scale: 1.06 },
+    o1: { x: "-10vw", y: "-6vh", scale: 1.04 },
+    o2: { x: "60vw", y: "4vh", scale: 0.98 },
+    o3: { x: "22vw", y: "58vh", scale: 1.03 },
+    o4: { x: "50vw", y: "52vh", scale: 1.02 },
   },
 };
 
 export function SilkAmbientBackdrop() {
-  const { screen } = useAgro();
+  const { screen, gisNodes } = useAgro();
+  const reduced = useReducedMotion();
   const pos = SCREEN_ORBS[screen];
+
+  const hasDown = gisNodes.some((g) => g.enabled && g.health === "down");
+  const hasWarn = gisNodes.some(
+    (g) => g.enabled && (g.health === "throttled" || g.queuedCount > 0)
+  );
+  const alertOpacity = hasDown ? 0.95 : hasWarn ? 0.62 : 0;
+
+  const orbTransition = reduced
+    ? { duration: 0.01 }
+    : { duration: 2.0, ease: EASE.ambient };
 
   return (
     <div className="silk-backdrop" aria-hidden="true">
-      {/* Orb 1: Soft Emerald Silk */}
+      {(["o1", "o2", "o3", "o4"] as const).map((key, idx) => (
+        <motion.div
+          key={key}
+          className="silk-orb-anchor"
+          initial={false}
+          animate={{ x: pos[key].x, y: pos[key].y, scale: pos[key].scale }}
+          transition={orbTransition}
+        >
+          <div className={`silk-orb silk-orb-${idx + 1}`} />
+        </motion.div>
+      ))}
+
+      {/* Деликатный янтарный отблеск на краю градиента при сбое ГИС или активном буфере */}
       <motion.div
-        className="silk-orb silk-orb-1"
-        animate={{ left: pos.o1.x, top: pos.o1.y, scale: pos.o1.scale }}
-        transition={{ duration: 1.4, ease: [0.22, 1, 0.36, 1] }}
-      />
-      {/* Orb 2: Airy Sky Mist */}
-      <motion.div
-        className="silk-orb silk-orb-2"
-        animate={{ left: pos.o2.x, top: pos.o2.y, scale: pos.o2.scale }}
-        transition={{ duration: 1.4, ease: [0.22, 1, 0.36, 1] }}
-      />
-      {/* Orb 3: Botanical Mint Glow */}
-      <motion.div
-        className="silk-orb silk-orb-3"
-        animate={{ left: pos.o3.x, top: pos.o3.y, scale: pos.o3.scale }}
-        transition={{ duration: 1.4, ease: [0.22, 1, 0.36, 1] }}
-      />
-      {/* Orb 4: Warm Sunlit Grain Cream */}
-      <motion.div
-        className="silk-orb silk-orb-4"
-        animate={{ left: pos.o4.x, top: pos.o4.y, scale: pos.o4.scale }}
-        transition={{ duration: 1.4, ease: [0.22, 1, 0.36, 1] }}
+        className="silk-orb-alert"
+        initial={false}
+        animate={{ opacity: alertOpacity }}
+        transition={reduced ? { duration: 0.01 } : { duration: 1.2, ease: EASE.ambient }}
       />
     </div>
   );

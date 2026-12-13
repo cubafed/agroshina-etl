@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { KlArrowRight, KlCircleCheck, KlShieldCheck, KlTriangleAlertFill } from "@/components/icons";
+import { KlArrowRight, KlCircleCheck, KlTriangleAlertFill } from "@/components/icons";
 import { CopyBadge } from "@/components/ui/CopyBadge";
 import { GisAssetIcon } from "@/components/ui/GisAssetIcon";
 import { SPRINGS } from "@/lib/motion";
@@ -54,48 +54,43 @@ export function LivePayloadPreview() {
   ];
 
   return (
-    <section className="dark-surface sticky top-[76px] rounded-[14px] p-4">
+    <section className="porcelain-canvas sticky top-6 rounded-[16px] p-5">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-[9px] border border-[#0F1713]/[0.10] bg-[#0F1713]/[0.035] text-[#16A23A]">
-            <KlShieldCheck size={15} />
-          </span>
-          <div>
-            <h3 className="font-display text-[14.5px] font-semibold text-[#0F1713]">
-              Выходные пакеты в ФГИС
-            </h3>
-            <p className="text-[11px] text-[#5B6B63]">
-              {totalViolations === 0
-                ? "Pre-Flight ФЛК пройден чисто"
-                : `Обнаружено нарушений ФЛК: ${totalViolations}`}
-            </p>
-          </div>
+        <div>
+          <h3 className="font-display text-[15px] font-medium text-[#141A17]">
+            Выходные пакеты в ФГИС
+          </h3>
+          <p className={`mt-0.5 text-[12px] ${totalViolations === 0 ? "text-[#0D7A32]" : "text-[#B42318]"}`}>
+            {totalViolations === 0
+              ? "Ошибок ФЛК нет"
+              : `Обнаружено нарушений ФЛК: ${totalViolations}`}
+          </p>
         </div>
 
-        <div className="inline-flex rounded-[8px] border border-[#0F1713]/[0.09] bg-[#F0F5F2]/90 p-0.5">
+        <div className="inline-flex rounded-[8px] bg-[#141A17]/[0.04] p-0.5">
           {(
             [
               { id: "json", label: "JSON" },
               { id: "xml", label: "XML" },
-              { id: "diff", label: "Diff" },
+              { id: "diff", label: "Сравнение" },
             ] as const
           ).map((fmt) => (
             <button
               key={fmt.id}
               type="button"
               onClick={() => setFormat(fmt.id)}
-              className={`relative rounded-[6px] px-2.5 py-1 font-mono-num text-[10.5px] font-medium transition ${
-                format === fmt.id ? "text-[#0F1713]" : "text-[#5B6B63]"
+              className={`relative rounded-[6px] px-2.5 py-1 text-[11.5px] transition-colors ${
+                format === fmt.id ? "font-medium text-[#141A17]" : "text-[#4F5B54]"
               }`}
             >
               {format === fmt.id && (
                 <motion.span
                   layoutId="payload-dark-fmt"
                   transition={SPRINGS.snappy}
-                  className="dark-pill-active absolute inset-0 -z-10 rounded-[6px]"
+                  className="porcelain-nav-active absolute inset-0 rounded-[6px]"
                 />
               )}
-              {fmt.label}
+              <span className="relative z-10">{fmt.label}</span>
             </button>
           ))}
         </div>

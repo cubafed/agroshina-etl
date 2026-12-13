@@ -1,45 +1,69 @@
-import { useEffect, useState } from "react";
-import { useSpring } from "framer-motion";
+import { useEffect, useRef } from "react";
+import { useMotionValue, useMotionValueEvent, useReducedMotion, useSpring } from "framer-motion";
+import { SPRINGS } from "@/lib/motion";
 
 interface AnimatedNumberProps {
   value: number;
+  contextKey?: string;
   decimals?: number;
   suffix?: string;
   prefix?: string;
+  format?: (n: number) => string;
   className?: string;
 }
 
+const defaultFormat = (n: number, decimals: number) =>
+  new Intl.NumberFormat("ru-RU", {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  }).format(n);
+
 export function AnimatedNumber({
   value,
+  contextKey,
   decimals = 0,
   suffix = "",
   prefix = "",
+  format,
   className = "",
 }: AnimatedNumberProps) {
-  const spring = useSpring(value, { stiffness: 180, damping: 24, mass: 0.6 });
-  const [display, setDisplay] = useState(value);
+  const reduced = useReducedMotion();
+  const ref = useRef<HTMLSpanElement>(null);
+  const prevKeyRef = useRef(contextKey);
+
+  const mv = useMotionValue(value);
+  const spring = useSpring(mv, SPRINGS.number);
+
+  const renderText = (num: number) => {
+    const rounded = decimals === 0 ? Math.round(num) : Number(num.toFixed(decimals));
+    const formatted = format ? format(rounded) : defaultFormat(rounded, decimals);
+    return `${prefix}${formatted}${suffix}`;
+  };
 
   useEffect(() => {
-    spring.set(value);
-  }, [value, spring]);
+    if (reduced) {
+      mv.jump(value);
+      if (ref.current) ref.current.textContent = renderText(value);
+      return;
+    }
+    if (prevKeyRef.current !== contextKey) {
+      prevKeyRef.current = contextKey;
+      const startFrom = value * 0.88;
+      mv.jump(startFrom);
+      spring.jump(startFrom);
+    }
+    mv.set(value);
+  }, [value, contextKey, reduced]);
 
-  useEffect(() => {
-    const unsub = spring.on("change", (latest) => {
-      setDisplay(latest);
-    });
-    return () => unsub();
-  }, [spring]);
-
-  const formatted =
-    decimals > 0
-      ? display.toFixed(decimals)
-      : Math.round(display).toLocaleString("ru-RU");
+  useMotionValueEvent(spring, "change", (latest) => {
+    if (ref.current) {
+      ref.current.textContent = renderText(latest);
+    }
+  });
 
   return (
-    <span className={`font-mono-num tabular-nums ${className}`}>
-      {prefix}
-      {formatted}
-      {suffix}
+    <span ref={ref} className={`tabular-nums ${className}`}>
+      {renderText(value)}
     </span>
   );
 }

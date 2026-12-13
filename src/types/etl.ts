@@ -10,6 +10,33 @@ export type DocEntityType = "СДИЗ" | "Партия" | "ВСД" | "Поле" 
 export type DocStatus = "delivered" | "queued" | "error";
 export type TemplateId = "grain_shipment" | "field_sowing" | "livestock_vsd";
 
+export type TransferStatus = "active" | "paused" | "buffering" | "syncing" | "error";
+export type TransferMode = "cdc" | "snapshot_cdc" | "batch";
+
+export type EventTag = "ПОТОК" | "ФЛК" | "ПОДПИСЬ" | "КВИТАНЦИЯ" | "БУФЕР";
+
+export interface EngineEventLog {
+  id: string;
+  time: string;
+  tag: EventTag;
+  transferId?: string;
+  transferCode?: string;
+  gisId?: GisId;
+  count?: number;
+  latencyMs?: number;
+  message: string;
+}
+
+export interface ThroughputPoint {
+  time: string;
+  zerno: number;
+  semena: number;
+  zemlya: number;
+  vetis: number;
+  buffered: number;
+  total: number;
+}
+
 export interface SourceNodeState {
   id: SourceId;
   name: string;
@@ -29,14 +56,16 @@ export interface GisNodeState {
   enabled: boolean;
   health: GisHealth;
   latencyMs: number;
+  baseLatencyMs?: number;
   queuedCount: number;
   deliveredCount: number;
   errorCount: number;
+  draining?: boolean;
 }
 
 export interface TransferLogEntry {
   time: string;
-  level: "INFO" | "WARN" | "ERROR";
+  level: "ИНФО" | "ВНИМАНИЕ" | "ОШИБКА";
   message: string;
 }
 
@@ -45,15 +74,22 @@ export interface TransferPipeline {
   code: string;
   name: string;
   description: string;
-  mode: "cdc" | "snapshot_cdc" | "batch";
+  mode: TransferMode;
   modeLabel: string;
   profile: FarmProfile;
+  sourceIds: SourceId[];
   sourceLabels: string[];
   targetGis: GisId[];
-  status: "active" | "syncing" | "degraded" | "paused";
+  status: TransferStatus;
+  userPaused: boolean;
+  statusReason?: string;
+  isCustom?: boolean;
+  baseLagMs: number;
   lagMs: number;
   rowsPerHour: number;
+  effectiveRowsPerHour: number;
   totalTransferred: number;
+  queuedInOutbox: number;
   flkPassPct: number;
   schedule: string;
   lastSyncAt: string;
@@ -72,6 +108,7 @@ export interface EndpointConfig {
   authType: string;
   status: "connected" | "throttled" | "offline";
   latencyMs: number;
+  lastPingMs?: number;
   lastCheckedAt: string;
   docsToday: number;
   queuedCount: number;
@@ -117,6 +154,7 @@ export interface NsiConflictItem {
   selectedCode: string;
   selectedLabel: string;
   dictionaryGroup: "okpd2" | "seeds" | "vetis_breeds";
+  flkCodes?: string[];
 }
 
 export interface GoldenDictEntry {

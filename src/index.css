@@ -1,25 +1,42 @@
 @import "tailwindcss";
 
 :root {
-  /* Apple Liquid Glass Light × АО «Агропромцифра» Surface System */
-  --bg-canvas: #f6f9f7;
-  --bg-surface: rgba(255, 255, 255, 0.72);
-  --bg-elevated: rgba(255, 255, 255, 0.88);
-  --bg-row-hover: rgba(22, 162, 58, 0.045);
+  /* Layer 0: Warm Porcelain Silk Base */
+  --bg-silk-base: #f6f5f1;
 
-  /* Ink Hierarchy (crisp mineral obsidian on alabaster glass) */
-  --text-primary: #0f1713;
-  --text-secondary: #4e5e56;
-  --text-muted: #7c8c84;
+  /* Layer 1: Unified Frosted Translucent Surfaces */
+  --surface-rail: rgba(252, 252, 249, 0.52);
+  --surface-canvas: rgba(255, 255, 255, 0.74);
+  --surface-subtle: rgba(20, 28, 23, 0.028);
+  --surface-hover: rgba(20, 28, 23, 0.042);
+  --surface-selected: rgba(22, 162, 58, 0.065);
 
-  /* Hairlines */
-  --border-hairline: rgba(15, 23, 19, 0.08);
-  --border-interactive: rgba(15, 23, 19, 0.14);
+  /* Layer 2: Elevated Overlays */
+  --surface-elevated: rgba(255, 255, 255, 0.94);
+  --surface-solid: #ffffff;
 
-  /* Agropromtsifra Signature Emerald */
-  --accent-solid: #16a23a;
-  --accent-deep: #015421;
-  --accent-bright: #10b981;
+  /* 3-Level Warm Mineral Ink */
+  --ink-primary: #141a17;
+  --ink-secondary: #4f5b54;
+  --ink-muted: #848f88;
+
+  /* 1px Hairlines */
+  --border-hairline: rgba(20, 28, 23, 0.075);
+  --border-control: rgba(20, 28, 23, 0.12);
+  --border-control-hover: rgba(20, 28, 23, 0.22);
+  --border-glass-rim: rgba(255, 255, 255, 0.88);
+
+  /* АО «Агропромцифра» Surgical Emerald */
+  --brand-emerald: #16a23a;
+  --brand-emerald-hover: #128c31;
+  --brand-emerald-ink: #0d7a32;
+  --brand-emerald-wash: rgba(22, 162, 58, 0.09);
+
+  /* Exception-Only Semantics */
+  --status-warn-ink: #9a5b06;
+  --status-warn-wash: rgba(217, 119, 6, 0.09);
+  --status-err-ink: #b42318;
+  --status-err-wash: rgba(220, 38, 38, 0.085);
 }
 
 @layer base {
@@ -27,28 +44,31 @@
   body,
   #root {
     min-height: 100%;
-    background-color: var(--bg-canvas);
-    color: var(--text-primary);
+    background-color: var(--bg-silk-base);
+    color: var(--ink-primary);
     color-scheme: light;
     font-family: "Golos Text", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 14px;
+    line-height: 1.48;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    text-rendering: optimizeLegibility;
   }
 }
 
 .font-display {
   font-family: "Geologica", "Golos Text", sans-serif;
   letter-spacing: -0.024em;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .font-mono-num {
   font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 /* =========================================================
-   APPLE MESH SILK ANIMATED BACKDROP (60fps GPU-accelerated)
+   APPLE SILK AMBIENT BACKDROP (Warm Porcelain × Botanical Silk)
    ========================================================= */
 .silk-backdrop {
   position: fixed;
@@ -56,180 +76,235 @@
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
-  background: linear-gradient(160deg, #f8fbf9 0%, #f3f7f4 52%, #f6faf7 100%);
+  contain: strict;
+  background: linear-gradient(155deg, #f8f7f3 0%, #f3f6f2 52%, #f6f4ee 100%);
+}
+
+/* Subtle anti-banding silk grain */
+.silk-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.022;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+}
+
+.silk-orb-anchor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
 }
 
 .silk-orb {
-  position: absolute;
   border-radius: 9999px;
-  filter: blur(88px);
+  filter: blur(112px);
   will-change: transform;
 }
 
 .silk-orb-1 {
+  width: 62vw;
+  height: 62vw;
+  max-width: 880px;
+  max-height: 880px;
+  background: radial-gradient(circle, rgba(22, 162, 58, 0.16) 0%, rgba(22, 162, 58, 0) 68%);
+  animation: silkDrift1 26s ease-in-out infinite alternate;
+}
+
+.silk-orb-2 {
   width: 56vw;
   height: 56vw;
   max-width: 780px;
   max-height: 780px;
-  background: radial-gradient(circle, rgba(16, 185, 129, 0.24) 0%, rgba(16, 185, 129, 0) 70%);
-  animation: silkDrift1 15s ease-in-out infinite alternate;
-}
-
-.silk-orb-2 {
-  width: 50vw;
-  height: 50vw;
-  max-width: 700px;
-  max-height: 700px;
-  background: radial-gradient(circle, rgba(56, 189, 248, 0.19) 0%, rgba(56, 189, 248, 0) 70%);
-  animation: silkDrift2 18s ease-in-out infinite alternate;
+  background: radial-gradient(circle, rgba(102, 194, 165, 0.18) 0%, rgba(102, 194, 165, 0) 68%);
+  animation: silkDrift2 30s ease-in-out infinite alternate;
 }
 
 .silk-orb-3 {
-  width: 48vw;
-  height: 48vw;
-  max-width: 680px;
-  max-height: 680px;
-  background: radial-gradient(circle, rgba(134, 239, 172, 0.32) 0%, rgba(134, 239, 172, 0) 72%);
-  animation: silkDrift3 20s ease-in-out infinite alternate;
+  width: 54vw;
+  height: 54vw;
+  max-width: 760px;
+  max-height: 760px;
+  background: radial-gradient(circle, rgba(232, 206, 152, 0.26) 0%, rgba(232, 206, 152, 0) 70%);
+  animation: silkDrift3 34s ease-in-out infinite alternate;
 }
 
 .silk-orb-4 {
-  width: 38vw;
-  height: 38vw;
-  max-width: 540px;
-  max-height: 540px;
-  background: radial-gradient(circle, rgba(253, 230, 138, 0.25) 0%, rgba(253, 230, 138, 0) 70%);
-  animation: silkDrift4 17s ease-in-out infinite alternate;
+  width: 46vw;
+  height: 46vw;
+  max-width: 640px;
+  max-height: 640px;
+  background: radial-gradient(circle, rgba(167, 219, 184, 0.2) 0%, rgba(167, 219, 184, 0) 70%);
+  animation: silkDrift4 28s ease-in-out infinite alternate;
+}
+
+.silk-orb-alert {
+  position: absolute;
+  top: -12vh;
+  right: -10vw;
+  width: 46vw;
+  height: 46vw;
+  max-width: 640px;
+  max-height: 640px;
+  border-radius: 9999px;
+  filter: blur(96px);
+  will-change: opacity;
+  background: radial-gradient(
+    circle,
+    rgba(245, 158, 11, 0.2) 0%,
+    rgba(251, 191, 36, 0.1) 42%,
+    rgba(245, 158, 11, 0) 72%
+  );
 }
 
 @keyframes silkDrift1 {
   0% { transform: translate3d(0, 0, 0) scale(1); }
-  100% { transform: translate3d(110px, 75px, 0) scale(1.12); }
+  100% { transform: translate3d(84px, 56px, 0) scale(1.07); }
 }
-
 @keyframes silkDrift2 {
-  0% { transform: translate3d(0, 0, 0) scale(1.04); }
-  100% { transform: translate3d(-115px, 90px, 0) scale(0.95); }
+  0% { transform: translate3d(0, 0, 0) scale(1.03); }
+  100% { transform: translate3d(-86px, 64px, 0) scale(0.96); }
 }
-
 @keyframes silkDrift3 {
   0% { transform: translate3d(0, 0, 0) scale(1); }
-  100% { transform: translate3d(-80px, -85px, 0) scale(1.1); }
+  100% { transform: translate3d(-66px, -58px, 0) scale(1.06); }
 }
-
 @keyframes silkDrift4 {
-  0% { transform: translate3d(0, 0, 0) scale(0.96); }
-  100% { transform: translate3d(70px, -80px, 0) scale(1.08); }
+  0% { transform: translate3d(0, 0, 0) scale(0.97); }
+  100% { transform: translate3d(58px, -54px, 0) scale(1.04); }
 }
 
 /* =========================================================
-   APPLE WHITE LIQUID GLASS (macOS Tahoe / iOS 26 Light)
+   LIVE 60FPS SVG FLOW PULSES (Zero JS frames)
    ========================================================= */
-.liquid-glass-dark {
-  background: linear-gradient(155deg, rgba(255, 255, 255, 0.8) 0%, rgba(255, 255, 255, 0.6) 100%);
-  backdrop-filter: blur(28px) saturate(185%);
-  -webkit-backdrop-filter: blur(28px) saturate(185%);
-  border: 1px solid rgba(255, 255, 255, 0.88);
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.96),
-    inset 0 0 0 1px rgba(15, 23, 19, 0.045),
-    0 18px 44px -12px rgba(15, 36, 24, 0.08),
-    0 2px 6px rgba(15, 36, 24, 0.03);
+@keyframes agroFlowPulse {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
 }
 
+@keyframes agroOutboxRing {
+  0% { transform: scale(1); opacity: 0.42; }
+  100% { transform: scale(1.24); opacity: 0; }
+}
+
+.svg-flow-beam {
+  stroke-linecap: round;
+  animation: agroFlowPulse var(--flow-duration, 2.4s) linear infinite;
+  animation-play-state: var(--flow-state, running);
+  will-change: stroke-dashoffset, opacity;
+  transition: opacity 240ms cubic-bezier(0.23, 1, 0.32, 1), stroke 280ms ease;
+}
+
+.svg-outbox-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: agroOutboxRing 2.8s cubic-bezier(0.23, 1, 0.32, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .silk-orb,
+  .svg-flow-beam,
+  .svg-outbox-ring {
+    animation: none !important;
+  }
+}
+
+/* =========================================================
+   UNIFIED FROSTED PORCELAIN SURFACES (macOS Tahoe × T-Business)
+   ========================================================= */
+.porcelain-rail {
+  background: var(--surface-rail);
+  backdrop-filter: blur(32px) saturate(165%);
+  -webkit-backdrop-filter: blur(32px) saturate(165%);
+  border-right: 1px solid var(--border-hairline);
+}
+
+.porcelain-canvas {
+  background: var(--surface-canvas);
+  backdrop-filter: blur(24px) saturate(155%);
+  -webkit-backdrop-filter: blur(24px) saturate(155%);
+  border: 1px solid var(--border-glass-rim);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 0 0 1px rgba(20, 28, 23, 0.055),
+    0 12px 36px -16px rgba(20, 32, 24, 0.08);
+}
+
+.porcelain-elevated,
 .liquid-glass-drawer {
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.92) 0%, rgba(248, 251, 249, 0.86) 100%);
-  backdrop-filter: blur(36px) saturate(190%);
-  -webkit-backdrop-filter: blur(36px) saturate(190%);
-  border: 1px solid rgba(255, 255, 255, 0.92);
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 1),
-    inset 0 0 0 1px rgba(15, 23, 19, 0.06),
-    -20px 24px 64px -12px rgba(15, 36, 24, 0.16),
-    0 4px 16px rgba(15, 36, 24, 0.06);
-}
-
-/* Frosted Liquid Glass Data Panel (crystal-clear typography + light refraction) */
-.dark-surface {
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.62) 100%);
-  backdrop-filter: blur(24px) saturate(175%);
-  -webkit-backdrop-filter: blur(24px) saturate(175%);
-  border: 1px solid rgba(255, 255, 255, 0.88);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.96),
-    inset 0 0 0 1px rgba(15, 23, 19, 0.05),
-    0 12px 34px -8px rgba(15, 36, 24, 0.06),
-    0 1px 3px rgba(15, 36, 24, 0.03);
-}
-
-.dark-pill-active {
-  background: #ffffff;
-  border: 1px solid rgba(15, 23, 19, 0.07);
+  background: var(--surface-elevated);
+  backdrop-filter: blur(40px) saturate(180%);
+  -webkit-backdrop-filter: blur(40px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.94);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 1),
-    0 2px 10px rgba(15, 36, 24, 0.08);
+    0 0 0 1px rgba(20, 28, 23, 0.07),
+    0 24px 60px -16px rgba(20, 32, 24, 0.16),
+    0 4px 12px rgba(20, 32, 24, 0.05);
 }
 
-.btn-agro-primary {
-  background: linear-gradient(180deg, #16a23a 0%, #0e7c2b 100%);
-  border: 1px solid rgba(1, 84, 33, 0.25);
+/* Backwards-compatible calm glass surface for remaining modals */
+.dark-surface,
+.liquid-glass-dark {
+  background: var(--surface-canvas);
+  backdrop-filter: blur(22px) saturate(155%);
+  -webkit-backdrop-filter: blur(22px) saturate(155%);
+  border: 1px solid var(--border-hairline);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.porcelain-nav-active,
+.dark-pill-active {
+  background: rgba(255, 255, 255, 0.9);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    0 8px 20px -6px rgba(22, 162, 58, 0.45);
-  transition: filter 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+    0 0 0 1px rgba(20, 28, 23, 0.065),
+    0 1px 3px rgba(20, 28, 23, 0.05);
+}
+
+/* Surgical Emerald CTA (без конфликта CSS transform с Framer Motion whileTap) */
+.btn-agro-primary {
+  background: var(--brand-emerald);
+  color: #ffffff;
+  border: 1px solid rgba(13, 122, 50, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 1px 2px rgba(13, 90, 38, 0.18);
+  transition: background-color 140ms ease, box-shadow 140ms ease;
 }
 
 .btn-agro-primary:hover {
-  filter: brightness(1.06);
+  background: var(--brand-emerald-hover);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.34),
-    0 12px 24px -6px rgba(22, 162, 58, 0.52);
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 4px 12px -4px rgba(22, 162, 58, 0.34);
 }
 
-/* Specular Emerald Cursor Border Spotlight on White Liquid Glass */
-.spotlight-border {
-  position: relative;
+.btn-agro-secondary {
+  background: rgba(255, 255, 255, 0.78);
+  color: var(--ink-primary);
+  border: 1px solid var(--border-control);
+  box-shadow: 0 1px 2px rgba(20, 28, 23, 0.03);
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
 }
 
-.spotlight-border::before {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  padding: 1.2px;
-  pointer-events: none;
-  background: radial-gradient(
-    260px circle at var(--mx, -200px) var(--my, -200px),
-    rgba(22, 162, 58, 0.32),
-    rgba(16, 185, 129, 0.14) 45%,
-    transparent 72%
-  );
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  opacity: 0;
-  transition: opacity 200ms ease;
+.btn-agro-secondary:hover {
+  background: #ffffff;
+  border-color: var(--border-control-hover);
 }
 
-.spotlight-border:hover::before {
-  opacity: 1;
-}
-
-/* Sleek light scrollbars */
+/* Тонкие скроллбары */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
-
 ::-webkit-scrollbar-track {
   background: transparent;
 }
-
 ::-webkit-scrollbar-thumb {
-  background: rgba(15, 23, 19, 0.15);
+  background: rgba(20, 28, 23, 0.14);
   border-radius: 999px;
 }
-
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(15, 23, 19, 0.28);
+  background: rgba(20, 28, 23, 0.26);
 }

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check } from "lucide-react";
-import { KlCircleCheck, KlDatabase, KlSearch, KlTriangleAlertFill } from "@/components/icons";
+import { KlCircleCheck, KlSearch, KlTriangleAlertFill } from "@/components/icons";
 import { OFFICIAL_NSI_DICTIONARIES } from "@/data/seedData";
 import { SPRINGS } from "@/lib/motion";
 import { useAgro } from "@/store/AgroContext";
@@ -22,43 +22,38 @@ export function NsiWorkbench() {
   });
 
   return (
-    <section className="dark-surface rounded-[14px] p-4">
+    <section className="porcelain-canvas rounded-[16px] p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-[9px] border border-[#0F1713]/[0.10] bg-[#0F1713]/[0.035] text-[#4A5A52]">
-            <KlDatabase size={15} />
-          </span>
-          <div>
-            <h3 className="font-display text-[14.5px] font-semibold text-[#0F1713]">
-              Справочники НСИ и Золотой словарь (Smart MDM)
-            </h3>
-            <p className="text-[11.5px] text-[#5B6B63]">
-              Подтверждённые соответствия запоминаются и применяются автоматически ко всем потокам
-            </p>
-          </div>
+        <div>
+          <h3 className="font-display text-[15px] font-medium text-[#141A17]">
+            Справочники НСИ и единый словарь
+          </h3>
+          <p className="mt-0.5 text-[12px] text-[#4F5B54]">
+            Подтверждённые соответствия применяются ко всем потокам и снимают ошибки в карантине
+          </p>
         </div>
 
-        <div className="inline-flex rounded-[9px] border border-[#0F1713]/[0.09] bg-[#F0F5F2]/90 p-0.5">
+        <div className="inline-flex rounded-[9px] bg-[#141A17]/[0.04] p-0.5">
           <button
             type="button"
             onClick={() => setTab("conflicts")}
-            className={`relative inline-flex items-center gap-1.5 rounded-[7px] px-3 py-1 text-[12px] font-medium transition ${
-              tab === "conflicts" ? "text-[#0F1713]" : "text-[#5B6B63]"
+            className={`relative inline-flex items-center gap-1.5 rounded-[7px] px-3 py-1 text-[12px] transition-colors ${
+              tab === "conflicts" ? "font-medium text-[#141A17]" : "text-[#4F5B54]"
             }`}
           >
             {tab === "conflicts" && (
               <motion.span
                 layoutId="nsi-dark-tab"
                 transition={SPRINGS.snappy}
-                className="dark-pill-active absolute inset-0 -z-10 rounded-[7px]"
+                className="porcelain-nav-active absolute inset-0 rounded-[7px]"
               />
             )}
-            <span>Спорные НСИ</span>
+            <span className="relative z-10">Требуют подтверждения</span>
             <span
-              className={`rounded px-1.5 py-[1px] font-mono-num text-[10px] font-semibold ${
+              className={`relative z-10 rounded-[5px] px-1.5 py-[1px] font-mono-num text-[10.5px] font-medium ${
                 nsiConflicts.length > 0
-                  ? "bg-amber-500/15 text-amber-700"
-                  : "bg-[#16A23A]/15 text-[#0F7A32]"
+                  ? "bg-[#D97706]/[0.12] text-[#9A5B06]"
+                  : "bg-[#16A23A]/[0.12] text-[#0D7A32]"
               }`}
             >
               {nsiConflicts.length}
@@ -68,26 +63,26 @@ export function NsiWorkbench() {
           <button
             type="button"
             onClick={() => setTab("golden")}
-            className={`relative inline-flex items-center gap-1.5 rounded-[7px] px-3 py-1 text-[12px] font-medium transition ${
-              tab === "golden" ? "text-[#0F1713]" : "text-[#5B6B63]"
+            className={`relative inline-flex items-center gap-1.5 rounded-[7px] px-3 py-1 text-[12px] transition-colors ${
+              tab === "golden" ? "font-medium text-[#141A17]" : "text-[#4F5B54]"
             }`}
           >
             {tab === "golden" && (
               <motion.span
                 layoutId="nsi-dark-tab"
                 transition={SPRINGS.snappy}
-                className="dark-pill-active absolute inset-0 -z-10 rounded-[7px]"
+                className="porcelain-nav-active absolute inset-0 rounded-[7px]"
               />
             )}
-            <span>Золотой словарь</span>
-            <span className="rounded bg-[#0F1713]/[0.06] px-1.5 py-[1px] font-mono-num text-[10px] text-[#5B6B63]">
+            <span className="relative z-10">Единый словарь</span>
+            <span className="relative z-10 font-mono-num text-[11px] text-[#848F88]">
               {goldenDict.length}
             </span>
           </button>
         </div>
       </div>
 
-      <div className="mt-3.5">
+      <div className="mt-4">
         {tab === "conflicts" ? (
           <AnimatePresence mode="popLayout">
             {nsiConflicts.length === 0 ? (
@@ -95,14 +90,14 @@ export function NsiWorkbench() {
                 key="all-ok"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                className="flex flex-col items-center justify-center rounded-[11px] border border-[#16A23A]/20 bg-[#16A23A]/[0.07] py-7 text-center"
+                className="flex flex-col items-center justify-center rounded-[12px] bg-[#16A23A]/[0.06] py-8 text-center"
               >
                 <KlCircleCheck size={24} className="text-[#16A23A]" />
-                <p className="mt-2 font-display text-[13.5px] font-semibold text-[#0F1713]">
-                  Очередь спорных НСИ пуста
+                <p className="mt-2 font-display text-[14px] font-medium text-[#141A17]">
+                  Спорных значений НСИ нет
                 </p>
-                <p className="mt-0.5 text-[11.5px] text-[#5B6B63]">
-                  Все позиции сопоставлены и сохранены в Золотом словаре Smart MDM
+                <p className="mt-0.5 text-[12px] text-[#4F5B54]">
+                  Все позиции сопоставлены и сохранены в Едином словаре
                 </p>
               </motion.div>
             ) : (
@@ -127,7 +122,7 @@ export function NsiWorkbench() {
                         <div className="mt-1 flex items-center gap-2 font-mono-num text-[11px] text-[#5B6B63]">
                           <span className="text-amber-700">{item.affectedDocs} док. ждут</span>
                           <span>·</span>
-                          <span>ML score {item.confidence}%</span>
+                          <span>Совпадение {item.confidence}%</span>
                         </div>
                       </div>
 

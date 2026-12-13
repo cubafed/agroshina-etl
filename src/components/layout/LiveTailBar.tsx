@@ -1,172 +1,187 @@
-import { useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDown, ChevronUp, Pause, Play, Terminal, Trash2 } from "lucide-react";
-import { SPRINGS } from "@/lib/motion";
-import { useAgro, type LiveTailTag } from "@/store/AgroContext";
+import { useMemo, useState } from "react";
+import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
+import { Pause, Play, Trash2, X } from "lucide-react";
+import { BACKDROP_VARIANTS, DRAWER_RIGHT_VARIANTS, EASE, SPRINGS, TAP_SCALE } from "@/lib/motion";
+import { useAgro } from "@/store/AgroContext";
+import type { EventTag } from "@/types/etl";
 
-const TAG_STYLE: Record<LiveTailTag, string> = {
-  CDC: "border-sky-400/25 bg-sky-500/12 text-sky-700",
-  FLK: "border-red-400/25 bg-red-500/12 text-red-600",
-  DSS: "border-purple-400/25 bg-purple-500/12 text-purple-700",
-  "WRITE-BACK": "border-[#16A23A]/25 bg-[#16A23A]/14 text-[#0F7A32]",
-  OUTBOX: "border-amber-400/25 bg-amber-500/12 text-amber-700",
+const TAG_OPTIONS: { id: EventTag | "ALL"; label: string }[] = [
+  { id: "ALL", label: "Все" },
+  { id: "ПОТОК", label: "Поток" },
+  { id: "ФЛК", label: "ФЛК" },
+  { id: "ПОДПИСЬ", label: "Подпись" },
+  { id: "КВИТАНЦИЯ", label: "Квитанции" },
+  { id: "БУФЕР", label: "Буфер" },
+];
+
+const TAG_DOT: Record<EventTag, string> = {
+  ПОТОК: "bg-[#16A23A]",
+  ФЛК: "bg-[#DC2626]",
+  ПОДПИСЬ: "bg-[#2563EB]",
+  КВИТАНЦИЯ: "bg-[#0D7A32]",
+  БУФЕР: "bg-[#D97706]",
 };
 
-interface LiveTailBarProps {
-  sidebarCollapsed: boolean;
-}
-
-export function LiveTailBar({ sidebarCollapsed }: LiveTailBarProps) {
+/**
+ * Выдвижной Журнал событий справа (Vaul / Apple Sheet physics).
+ * В закрытом состоянии НЕ перекрывает интерфейс. Открывается из Rail или клавишей L.
+ */
+export function LiveTailBar() {
   const {
     liveTailOpen,
     setLiveTailOpen,
     liveTailPaused,
     setLiveTailPaused,
-    liveTailEvents,
+    eventLogs,
     clearLiveTail,
   } = useAgro();
-  const [filterTag, setFilterTag] = useState<LiveTailTag | "ALL">("ALL");
 
-  const filtered =
-    filterTag === "ALL"
-      ? liveTailEvents
-      : liveTailEvents.filter((e) => e.tag === filterTag);
+  const [filterTag, setFilterTag] = useState<EventTag | "ALL">("ALL");
 
-  const latest = liveTailEvents[0];
+  const visibleEvents = useMemo(
+    () => (filterTag === "ALL" ? eventLogs : eventLogs.filter((e) => e.tag === filterTag)),
+    [eventLogs, filterTag]
+  );
 
   return (
-    <motion.div
-      initial={false}
-      animate={{ left: sidebarCollapsed ? 92 : 268 }}
-      transition={SPRINGS.liquid}
-      className="pointer-events-none fixed bottom-3 right-4 z-30 flex justify-end"
-    >
-      <div className="pointer-events-auto w-full max-w-[1320px]">
-        <AnimatePresence mode="wait" initial={false}>
-          {!liveTailOpen ? (
-            <motion.button
-              key="tail-pill"
-              type="button"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 8 }}
-              transition={SPRINGS.snappy}
-              onClick={() => setLiveTailOpen(true)}
-              className="liquid-glass-dark ml-auto flex h-8 max-w-full items-center gap-2.5 rounded-[10px] px-3 text-[11.5px] transition hover:border-[#0F1713]/[0.22]"
-            >
-              <span className="inline-flex shrink-0 items-center gap-1.5 font-mono-num font-medium text-[#0F7A32]">
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#16A23A]" />
-                Live Tail
-              </span>
-              {latest && (
-                <span className="hidden max-w-[420px] truncate font-mono-num text-[11px] text-[#5B6B63] md:inline">
-                  [{latest.tag}] {latest.message}
-                </span>
-              )}
-              <kbd className="rounded bg-[#0F1713]/[0.055] px-1.5 py-0.5 font-mono-num text-[9.5px] text-[#5B6B63]">
-                L
-              </kbd>
-              <ChevronUp className="h-3.5 w-3.5 text-[#5B6B63]" />
-            </motion.button>
-          ) : (
-            <motion.section
-              key="tail-panel"
-              initial={{ opacity: 0, y: 18, scale: 0.99 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 14, scale: 0.99 }}
-              transition={SPRINGS.snappy}
-              className="liquid-glass-drawer overflow-hidden rounded-[14px]"
-              aria-label="Консоль событий Live Tail"
-            >
-              {/* Toolbar */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#0F1713]/[0.09] px-3.5 py-2">
-                <div className="flex items-center gap-2.5">
-                  <span className="inline-flex items-center gap-1.5 font-mono-num text-[11.5px] font-semibold text-[#0F1713]">
-                    <Terminal className="h-3.5 w-3.5 text-[#16A23A]" />
-                    Live Tail
-                  </span>
-                  <span className="inline-flex items-center gap-1 font-mono-num text-[10.5px] text-[#5B6B63]">
-                    <span
-                      className={`h-1.5 w-1.5 rounded-full ${
-                        liveTailPaused ? "bg-amber-400" : "animate-pulse bg-[#16A23A]"
-                      }`}
-                    />
-                    {liveTailPaused ? "Пауза" : "Поток активен"}
-                  </span>
+    <AnimatePresence>
+      {liveTailOpen && (
+        <>
+          <motion.div
+            variants={BACKDROP_VARIANTS}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+            onClick={() => setLiveTailOpen(false)}
+            className="fixed inset-0 z-40 bg-[#141A17]/[0.14] backdrop-blur-[2px]"
+          />
 
-                  <div className="ml-1 hidden items-center gap-1 sm:flex">
-                    {(["ALL", "CDC", "FLK", "DSS", "WRITE-BACK", "OUTBOX"] as const).map((t) => (
+          <motion.aside
+            role="dialog"
+            aria-label="Журнал событий"
+            variants={DRAWER_RIGHT_VARIANTS}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+            className="porcelain-elevated fixed bottom-3 right-3 top-3 z-50 flex w-[460px] max-w-[92vw] flex-col overflow-hidden rounded-[18px]"
+          >
+            {/* Шапка журнала */}
+            <div className="flex items-center justify-between border-b border-[#141A17]/[0.075] px-5 py-4">
+              <div className="flex items-center gap-2.5">
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    liveTailPaused ? "border border-[#848F88] bg-transparent" : "bg-[#16A23A]"
+                  }`}
+                />
+                <h2 className="font-display text-[16px] font-medium text-[#141A17]">
+                  Журнал событий
+                </h2>
+                <span className="font-mono-num text-[12px] text-[#848F88]">
+                  {visibleEvents.length}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1">
+                <motion.button
+                  type="button"
+                  whileTap={TAP_SCALE.compact}
+                  transition={SPRINGS.tactile}
+                  onClick={() => setLiveTailPaused(!liveTailPaused)}
+                  className="inline-flex h-7 items-center gap-1 rounded-[7px] px-2 text-[12px] text-[#4F5B54] transition-colors hover:bg-[#141A17]/[0.05] hover:text-[#141A17]"
+                >
+                  {liveTailPaused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
+                  <span>{liveTailPaused ? "Возобновить" : "Пауза"}</span>
+                </motion.button>
+
+                <motion.button
+                  type="button"
+                  whileTap={TAP_SCALE.compact}
+                  transition={SPRINGS.tactile}
+                  onClick={clearLiveTail}
+                  title="Очистить ленту"
+                  className="flex h-7 w-7 items-center justify-center rounded-[7px] text-[#848F88] transition-colors hover:bg-[#141A17]/[0.05] hover:text-[#141A17]"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </motion.button>
+
+                <motion.button
+                  type="button"
+                  whileTap={TAP_SCALE.compact}
+                  transition={SPRINGS.tactile}
+                  onClick={() => setLiveTailOpen(false)}
+                  aria-label="Закрыть журнал"
+                  className="flex h-7 w-7 items-center justify-center rounded-[7px] text-[#848F88] transition-colors hover:bg-[#141A17]/[0.05] hover:text-[#141A17]"
+                >
+                  <X className="h-4 w-4" />
+                </motion.button>
+              </div>
+            </div>
+
+            {/* Тихие фильтры-вкладки */}
+            <div className="border-b border-[#141A17]/[0.075] px-5 py-2.5">
+              <LayoutGroup id="journal-tag-tabs">
+                <div className="flex flex-wrap items-center gap-1">
+                  {TAG_OPTIONS.map((opt) => {
+                    const active = filterTag === opt.id;
+                    return (
                       <button
-                        key={t}
+                        key={opt.id}
                         type="button"
-                        onClick={() => setFilterTag(t)}
-                        className={`rounded-[5px] px-2 py-0.5 font-mono-num text-[10px] font-medium transition ${
-                          filterTag === t
-                            ? "bg-white shadow-xs text-[#0F1713]"
-                            : "text-[#5B6B63] hover:text-[#0F1713]"
+                        onClick={() => setFilterTag(opt.id)}
+                        className={`relative rounded-[7px] px-2.5 py-1 text-[12px] transition-colors ${
+                          active ? "font-medium text-[#141A17]" : "text-[#4F5B54] hover:text-[#141A17]"
                         }`}
                       >
-                        {t}
+                        {active && (
+                          <motion.span
+                            layoutId="journal-tag-pill"
+                            transition={SPRINGS.snappy}
+                            className="porcelain-nav-active absolute inset-0 rounded-[7px]"
+                          />
+                        )}
+                        <span className="relative z-10">{opt.label}</span>
                       </button>
-                    ))}
-                  </div>
+                    );
+                  })}
                 </div>
+              </LayoutGroup>
+            </div>
 
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setLiveTailPaused(!liveTailPaused)}
-                    className="inline-flex h-6 items-center gap-1 rounded-[6px] border border-[#0F1713]/[0.10] bg-white/70 px-2 text-[11px] text-[#28362F] hover:bg-[#0F1713]/[0.06]"
-                  >
-                    {liveTailPaused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
-                    <span>{liveTailPaused ? "Продолжить" : "Пауза"}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={clearLiveTail}
-                    title="Очистить буфер"
-                    className="flex h-6 w-6 items-center justify-center rounded-[6px] border border-[#0F1713]/[0.10] bg-white/70 text-[#5B6B63] hover:text-[#0F1713]"
-                  >
-                    <Trash2 className="h-3 w-3" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setLiveTailOpen(false)}
-                    title="Свернуть (L)"
-                    className="flex h-6 w-6 items-center justify-center rounded-[6px] border border-[#0F1713]/[0.10] bg-white/70 text-[#5B6B63] hover:text-[#0F1713]"
-                  >
-                    <ChevronDown className="h-3.5 w-3.5" />
-                  </button>
+            {/* Лента событий */}
+            <div className="flex-1 divide-y divide-[#141A17]/[0.06] overflow-y-auto px-5">
+              {visibleEvents.length === 0 ? (
+                <div className="py-12 text-center text-[13px] text-[#848F88]">
+                  Записей по выбранному фильтру пока нет
                 </div>
-              </div>
-
-              {/* Log Stream */}
-              <div className="h-[176px] space-y-1 overflow-y-auto bg-[#F4F8F5]/95 px-3.5 py-2.5 font-mono-num text-[11.5px]">
-                {filtered.length === 0 ? (
-                  <div className="py-10 text-center text-[#7A8A82]">
-                    Ожидание событий репликации...
-                  </div>
-                ) : (
-                  filtered.map((ev) => (
-                    <div
-                      key={ev.id}
-                      className="flex items-baseline gap-2.5 rounded px-1.5 py-0.5 hover:bg-white/70"
-                    >
-                      <span className="shrink-0 text-[10.5px] text-[#7A8A82]">{ev.time}</span>
-                      <span
-                        className={`shrink-0 rounded border px-1.5 py-[0.5px] text-[9.5px] font-semibold ${TAG_STYLE[ev.tag]}`}
-                      >
-                        {ev.tag}
-                      </span>
-                      <span className="text-[#28362F]">{ev.message}</span>
+              ) : (
+                visibleEvents.slice(0, 45).map((ev) => (
+                  <motion.div
+                    key={ev.id}
+                    initial={{ opacity: 0, y: -4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.16, ease: EASE.out }}
+                    className="flex items-start gap-3 py-3"
+                  >
+                    <span className="mt-0.5 shrink-0 font-mono-num text-[11.5px] text-[#848F88]">
+                      {ev.time}
+                    </span>
+                    <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${TAG_DOT[ev.tag]}`} />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[12.5px] leading-[1.45] text-[#141A17]">{ev.message}</p>
+                      <div className="mt-1 flex items-center gap-2 text-[11px] text-[#848F88]">
+                        <span>{ev.tag.charAt(0) + ev.tag.slice(1).toLowerCase()}</span>
+                        {ev.latencyMs !== undefined && ev.latencyMs > 0 && (
+                          <span className="font-mono-num">· {ev.latencyMs} мс</span>
+                        )}
+                      </div>
                     </div>
-                  ))
-                )}
-              </div>
-            </motion.section>
-          )}
-        </AnimatePresence>
-      </div>
-    </motion.div>
+                  </motion.div>
+                ))
+              )}
+            </div>
+          </motion.aside>
+        </>
+      )}
+    </AnimatePresence>
   );
 }

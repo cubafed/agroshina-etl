@@ -11,6 +11,7 @@ import type {
   SandboxInputRow,
   SourceNodeState,
   TemplateId,
+  ThroughputPoint,
 } from "@/types/etl";
 
 export const INITIAL_SOURCES: SourceNodeState[] = [
@@ -59,9 +60,11 @@ export const INITIAL_GIS: GisNodeState[] = [
     enabled: true,
     health: "healthy",
     latencyMs: 128,
+    baseLatencyMs: 128,
     queuedCount: 0,
     deliveredCount: 64210,
-    errorCount: 5,
+    errorCount: 3,
+    draining: false,
   },
   {
     id: "semena",
@@ -73,9 +76,11 @@ export const INITIAL_GIS: GisNodeState[] = [
     enabled: true,
     health: "healthy",
     latencyMs: 96,
+    baseLatencyMs: 96,
     queuedCount: 0,
     deliveredCount: 21480,
-    errorCount: 2,
+    errorCount: 1,
+    draining: false,
   },
   {
     id: "zemlya",
@@ -87,9 +92,11 @@ export const INITIAL_GIS: GisNodeState[] = [
     enabled: true,
     health: "healthy",
     latencyMs: 84,
+    baseLatencyMs: 84,
     queuedCount: 0,
     deliveredCount: 15920,
-    errorCount: 1,
+    errorCount: 0,
+    draining: false,
   },
   {
     id: "vetis",
@@ -101,9 +108,11 @@ export const INITIAL_GIS: GisNodeState[] = [
     enabled: true,
     health: "healthy",
     latencyMs: 142,
+    baseLatencyMs: 142,
     queuedCount: 0,
     deliveredCount: 41240,
-    errorCount: 4,
+    errorCount: 3,
+    draining: false,
   },
 ];
 
@@ -353,6 +362,7 @@ export const INITIAL_NSI_CONFLICTS: NsiConflictItem[] = [
     selectedCode: "01.11.11.111",
     selectedLabel: "Пшеница мягкая озимая 3 кл. (ГОСТ 9353-2016)",
     dictionaryGroup: "okpd2",
+    flkCodes: ["ФЛК-205"],
   },
   {
     id: "nc2",
@@ -365,6 +375,7 @@ export const INITIAL_NSI_CONFLICTS: NsiConflictItem[] = [
     selectedCode: "SEED-GR-7420",
     selectedLabel: "Пшеница озимая «Гром» (Элита, Госреестр)",
     dictionaryGroup: "seeds",
+    flkCodes: ["ФЛК-219"],
   },
   {
     id: "nc3",
@@ -377,6 +388,7 @@ export const INITIAL_NSI_CONFLICTS: NsiConflictItem[] = [
     selectedCode: "VET-CATTLE-01",
     selectedLabel: "КРС молочного направления (Голштинская, Хорриот)",
     dictionaryGroup: "vetis_breeds",
+    flkCodes: ["ФЛК-601"],
   },
 ];
 
@@ -436,6 +448,21 @@ export const INITIAL_HOURLY: HourlyPoint[] = [
   { hour: "18:00", zerno: 4890, semena: 1190, zemlya: 820, vetis: 3280 },
   { hour: "20:00", zerno: 3640, semena: 780, zemlya: 540, vetis: 2740 },
   { hour: "Сейчас", zerno: 4210, semena: 1180, zemlya: 890, vetis: 3440 },
+];
+
+export const INITIAL_THROUGHPUT: ThroughputPoint[] = [
+  { time: "14:16", zerno: 22, semena: 7, zemlya: 12, vetis: 18, buffered: 0, total: 59 },
+  { time: "14:17", zerno: 26, semena: 8, zemlya: 14, vetis: 20, buffered: 0, total: 68 },
+  { time: "14:18", zerno: 24, semena: 6, zemlya: 11, vetis: 22, buffered: 0, total: 63 },
+  { time: "14:19", zerno: 29, semena: 9, zemlya: 15, vetis: 19, buffered: 0, total: 72 },
+  { time: "14:20", zerno: 27, semena: 8, zemlya: 13, vetis: 24, buffered: 0, total: 72 },
+  { time: "14:21", zerno: 31, semena: 10, zemlya: 16, vetis: 21, buffered: 0, total: 78 },
+  { time: "14:22", zerno: 28, semena: 7, zemlya: 14, vetis: 23, buffered: 0, total: 72 },
+  { time: "14:23", zerno: 33, semena: 9, zemlya: 15, vetis: 25, buffered: 0, total: 82 },
+  { time: "14:24", zerno: 30, semena: 8, zemlya: 13, vetis: 22, buffered: 0, total: 73 },
+  { time: "14:25", zerno: 28, semena: 9, zemlya: 14, vetis: 24, buffered: 0, total: 75 },
+  { time: "14:26", zerno: 32, semena: 10, zemlya: 16, vetis: 26, buffered: 0, total: 84 },
+  { time: "Сейчас", zerno: 30, semena: 8, zemlya: 15, vetis: 23, buffered: 0, total: 76 },
 ];
 
 export const INITIAL_RUNS: RunHistoryItem[] = [
@@ -738,14 +765,62 @@ export const INITIAL_DOCS: DocRecord[] = [
     },
     createdAt: "06:30:11",
   },
+  {
+    id: "doc-13",
+    docNumber: "СДИЗ-2026-04204",
+    runId: "RUN-2026-0842",
+    entityType: "СДИЗ",
+    profile: "crop",
+    gisId: "zerno",
+    sourceId: "1c_erp",
+    cultureOrProduct: "Пшен. мягк. 3кл (элита, ток-1)",
+    weightKg: 31400,
+    weightDisplay: "31.40 т",
+    moistureOrTemp: 13.2,
+    vehiclePlate: "А774МР23",
+    fieldOrSite: "Ток-1 · 23:15:0401001:48",
+    status: "error",
+    flkError: {
+      code: "ФЛК-205",
+      field: "cultureOrProduct",
+      message: "Не найден код ОКПД2 для наименования из 1С — требуется сопоставление НСИ.",
+      suggestedFixValue: "Пшеница мягкая озимая 3 кл. (ГОСТ 9353-2016)",
+      suggestedFixLabel: "Сопоставить с 01.11.11.111",
+    },
+    createdAt: "14:12:40",
+  },
+  {
+    id: "doc-14",
+    docNumber: "ВСД-2026-88224",
+    runId: "RUN-2026-0841",
+    entityType: "ВСД",
+    profile: "livestock",
+    gisId: "vetis",
+    sourceId: "rfid_farm",
+    cultureOrProduct: "Корова ч/п голшт. (МТФ-2)",
+    weightKg: 11200,
+    weightDisplay: "11.20 т (20 гол.)",
+    moistureOrTemp: 4.1,
+    vehiclePlate: "К102АВ61",
+    fieldOrSite: "МТФ-2 · RU-61-0048192",
+    status: "error",
+    flkError: {
+      code: "ФЛК-601",
+      field: "cultureOrProduct",
+      message: "Наименование породы из 1С не привязано к справочнику ВетИС / Хорриот.",
+      suggestedFixValue: "КРС молочного направления (Голштинская, Хорриот)",
+      suggestedFixLabel: "Сопоставить с VET-CATTLE-01",
+    },
+    createdAt: "06:34:05",
+  },
 ];
 
 export const INITIAL_NOTIFICATIONS: BellNotification[] = [
   {
     id: "n1",
     type: "warning",
-    title: "3 спорных значения НСИ в очереди MDM",
-    description: "Требуется 1-клик сопоставление для 266 связанных записей (Зерно, Семена, ВетИС).",
+    title: "3 спорных значения в справочниках НСИ",
+    description: "Требуется подтверждение сопоставления для 266 записей (Зерно, Семена, ВетИС).",
     timestamp: "12 мин назад",
     read: false,
     action: { label: "Открыть Схемы и НСИ →", targetScreen: "schemas" },
@@ -753,17 +828,17 @@ export const INITIAL_NOTIFICATIONS: BellNotification[] = [
   {
     id: "n2",
     type: "error",
-    title: "5 документов остановлены в Карантине ФЛК",
-    description: "Перехвачены ошибки формата ТС, влажности и холодовой цепи до отправки в ГИС.",
+    title: "7 документов остановлены на проверке ФЛК",
+    description: "Перехвачены ошибки номера машины, влажности, температуры и справочников НСИ.",
     timestamp: "18 мин назад",
     read: false,
-    action: { label: "Разобрать Карантин →", targetScreen: "registry", filterStatus: "error" },
+    action: { label: "Открыть Карантин →", targetScreen: "registry", filterStatus: "error" },
   },
   {
     id: "n3",
     type: "success",
-    title: "Трансфер TRF-01 завершил батч #842 (25 000 записей)",
-    description: "Доставлено 24 712 СДИЗ и партий без двойного ввода, Write-Back в 1С выполнен.",
+    title: "Поток ПТ-01 завершил пакет №842 (25 000 записей)",
+    description: "Доставлено 24 712 СДИЗ и партий без двойного ввода, квитанции записаны в 1С.",
     timestamp: "34 мин назад",
     read: true,
     action: { label: "Перейти в Трансферы →", targetScreen: "transfers" },

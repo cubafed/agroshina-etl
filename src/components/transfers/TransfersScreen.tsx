@@ -1,165 +1,176 @@
-import { useEffect, useMemo, useState } from "react";
-import { motion } from "framer-motion";
-import { ArrowUpDown, Plus, Wrench } from "lucide-react";
-import { KlArrowRight, KlRefreshCw } from "@/components/icons";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
+import { AlertTriangle, ArrowUpRight, Pause, Play, RefreshCw, Trash2 } from "lucide-react";
 import { AnimatedNumber } from "@/components/ui/AnimatedNumber";
 import { CopyBadge } from "@/components/ui/CopyBadge";
 import { GisAssetIcon } from "@/components/ui/GisAssetIcon";
-import { PAGE_VARIANTS } from "@/lib/motion";
+import { DETAIL_CROSS_SLIDE, PAGE_VARIANTS, SPRINGS, TAP_SCALE, TRANSITIONS } from "@/lib/motion";
 import { useAgro } from "@/store/AgroContext";
-import type { GisId, SourceId } from "@/types/etl";
+import type { GisHealth, GisId, TransferStatus } from "@/types/etl";
 import { DarkThroughputChart } from "./DarkThroughputChart";
-import { TransferDetailDrawer } from "./TransferDetailDrawer";
+import { TransferRouteSvg } from "./TransferRouteSvg";
 
-function spotlightMove(e: React.MouseEvent<HTMLElement>) {
-  const r = e.currentTarget.getBoundingClientRect();
-  e.currentTarget.style.setProperty("--mx", `${e.clientX - r.left}px`);
-  e.currentTarget.style.setProperty("--my", `${e.clientY - r.top}px`);
-}
+const GIS_FILTERS: { id: GisId | "all"; label: string }[] = [
+  { id: "all", label: "Все" },
+  { id: "zerno", label: "Зерно" },
+  { id: "semena", label: "Семена" },
+  { id: "zemlya", label: "Земля" },
+  { id: "vetis", label: "ВетИС" },
+];
 
 const GIS_SHORT: Record<GisId, string> = {
   zerno: "Зерно",
   semena: "Семена",
-  zemlya: "ЕФИС",
+  zemlya: "Земля",
   vetis: "ВетИС",
 };
 
-const BUS_SOURCES: { id: SourceId; label: string; match: string }[] = [
-  { id: "1c_erp", label: "1С:Агрокомплекс", match: "1с" },
-  { id: "scales", label: "Весовая КПП-1", match: "весов" },
-  { id: "scouting", label: "Агроскаутинг", match: "скаутинг" },
-  { id: "rfid_farm", label: "СЕЛЭКС / RFID", match: "селэкс" },
-];
+const STATUS_META: Record<
+  TransferStatus,
+  { label: string; dot: string; isProblem: boolean; toneClass: string }
+> = {
+  active: {
+    label: "Работает",
+    dot: "bg-[#16A23A]",
+    isProblem: false,
+    toneClass: "text-[#141A17]",
+  },
+  syncing: {
+    label: "Доотправка",
+    dot: "bg-[#2563EB] animate-pulse",
+    isProblem: false,
+    toneClass: "text-[#4F5B54]",
+  },
+  paused: {
+    label: "На паузе",
+    dot: "border border-[#848F88] bg-transparent",
+    isProblem: false,
+    toneClass: "text-[#848F88]",
+  },
+  buffering: {
+    label: "Буфер ожидания",
+    dot: "bg-[#D97706]",
+    isProblem: true,
+    toneClass: "rounded-[6px] bg-[#D97706]/[0.09] px-2 py-0.5 font-medium text-[#9A5B06]",
+  },
+  error: {
+    label: "Остановлен",
+    dot: "bg-[#DC2626]",
+    isProblem: true,
+    toneClass: "rounded-[6px] bg-[#DC2626]/[0.085] px-2 py-0.5 font-medium text-[#B42318]",
+  },
+};
 
-function extractSourceIds(labels: string[]): SourceId[] {
-  const joined = labels.join(" ").toLowerCase();
-  const matched = BUS_SOURCES.filter((s) => joined.includes(s.match)).map((s) => s.id);
-  return matched.length > 0 ? matched : ["1c_erp"];
+function formatDelay(ms: number): string {
+  if (ms <= 0) return "—";
+  if (ms >= 1000) return `${(ms / 1000).toFixed(2).replace(".", ",")} с`;
+  return `${ms} мс`;
 }
-
-type SortField = "none" | "lag" | "total";
 
 export function TransfersScreen() {
   const {
     profile,
     transfers,
-    activeTransferId,
-    setActiveTransferId,
+    selectedTransferId,
+    setSelectedTransferId,
     syncTransferNow,
+    toggleTransferPause,
+    deleteTransfer,
     gisNodes,
-    setCreateTransferOpen,
-    setDiagnosticsOpen,
+    setGisHealth,
+    replayOutboxForGis,
+    docs,
+    setLiveTailOpen,
+    navigateToRegistryFiltered,
   } = useAgro();
 
-  const [hoveredTrId, setHoveredTrId] = useState<string | null>(null);
-  const [pinnedGis, setPinnedGis] = useState<GisId | null>(null);
-  const [pinnedSource, setPinnedSource] = useState<SourceId | null>(null);
-  const [sortField, setSortField] = useState<SortField>("none");
-  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
-  const [compact, setCompact] = useState(false);
-  const [focusedIdx, setFocusedIdx] = useState<number>(-1);
+  const [gisFilter, setGisFilter] = useState<GisId | "all">("all");
+  const [sortBy, setSortBy] = useState<"volume" | "delay">("volume");
+  const [faultMenuOpen, setFaultMenuOpen] = useState(false);
+  const faultRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      if (faultRef.current && !faultRef.current.contains(e.target as Node)) {
+        setFaultMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onDocClick);
+    return () => document.removeEventListener("mousedown", onDocClick);
+  }, []);
 
   const visibleTransfers = useMemo(() => {
-    let list = transfers.filter((t) => {
+    const list = transfers.filter((t) => {
       if (profile !== "all" && t.profile !== "all" && t.profile !== profile) return false;
-      if (pinnedGis && !t.targetGis.includes(pinnedGis)) return false;
-      if (pinnedSource && !extractSourceIds(t.sourceLabels).includes(pinnedSource)) return false;
+      if (gisFilter !== "all" && !t.targetGis.includes(gisFilter)) return false;
       return true;
     });
-    if (sortField !== "none") {
-      list = [...list].sort((a, b) => {
-        const av = sortField === "lag" ? a.lagMs : a.totalTransferred;
-        const bv = sortField === "lag" ? b.lagMs : b.totalTransferred;
-        return sortDir === "asc" ? av - bv : bv - av;
-      });
-    }
-    return list;
-  }, [transfers, profile, pinnedGis, pinnedSource, sortField, sortDir]);
+    return [...list].sort((a, b) =>
+      sortBy === "volume" ? b.totalTransferred - a.totalTransferred : b.lagMs - a.lagMs
+    );
+  }, [transfers, profile, gisFilter, sortBy]);
 
-  // Keyboard J / K / Enter row navigation
+  const selected = useMemo(
+    () =>
+      visibleTransfers.find((t) => t.id === selectedTransferId) ??
+      visibleTransfers[0] ??
+      null,
+    [visibleTransfers, selectedTransferId]
+  );
+
+  // Навигация стрелками ↑ / ↓ и J / K мгновенно переключает правую Detail-панель
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if (e.metaKey || e.ctrlKey || e.altKey || visibleTransfers.length === 0) return;
 
-      if (e.key.toLowerCase() === "j") {
+      const curIdx = visibleTransfers.findIndex((t) => t.id === selected?.id);
+      if (e.key === "ArrowDown" || e.key.toLowerCase() === "j") {
         e.preventDefault();
-        setFocusedIdx((i) => Math.min(visibleTransfers.length - 1, i + 1));
-      } else if (e.key.toLowerCase() === "k") {
+        const next = visibleTransfers[Math.min(visibleTransfers.length - 1, curIdx + 1)];
+        if (next) setSelectedTransferId(next.id);
+      } else if (e.key === "ArrowUp" || e.key.toLowerCase() === "k") {
         e.preventDefault();
-        setFocusedIdx((i) => Math.max(0, i - 1));
-      } else if (e.key === "Enter" && focusedIdx >= 0 && visibleTransfers[focusedIdx]) {
-        e.preventDefault();
-        setActiveTransferId(visibleTransfers[focusedIdx].id);
+        const prev = visibleTransfers[Math.max(0, curIdx - 1)];
+        if (prev) setSelectedTransferId(prev.id);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [visibleTransfers, focusedIdx, setActiveTransferId]);
+  }, [visibleTransfers, selected?.id, setSelectedTransferId]);
 
   const visibleGis = useMemo(
     () => gisNodes.filter((g) => g.profiles.includes(profile)),
     [gisNodes, profile]
   );
 
-  // Interactive topology highlighting derived from hovered row or pinned GIS/source
-  const hoveredTr = useMemo(
-    () => transfers.find((t) => t.id === hoveredTrId) ?? null,
-    [transfers, hoveredTrId]
-  );
-
-  const highlightActive = Boolean(hoveredTr || pinnedGis || pinnedSource);
-  const activeSourceSet = useMemo(() => {
-    if (hoveredTr) return new Set<SourceId>(extractSourceIds(hoveredTr.sourceLabels));
-    if (pinnedSource) return new Set<SourceId>([pinnedSource]);
-    if (pinnedGis) {
-      return new Set<SourceId>(
-        transfers
-          .filter((t) => t.targetGis.includes(pinnedGis))
-          .flatMap((t) => extractSourceIds(t.sourceLabels))
-      );
-    }
-    return null;
-  }, [hoveredTr, pinnedSource, pinnedGis, transfers]);
-
-  const activeGisSet = useMemo(() => {
-    if (hoveredTr) return new Set<GisId>(hoveredTr.targetGis);
-    if (pinnedGis) return new Set<GisId>([pinnedGis]);
-    if (pinnedSource) {
-      return new Set<GisId>(
-        transfers
-          .filter((t) => extractSourceIds(t.sourceLabels).includes(pinnedSource))
-          .flatMap((t) => t.targetGis)
-      );
-    }
-    return null;
-  }, [hoveredTr, pinnedGis, pinnedSource, transfers]);
-
-  const toggleSort = (field: SortField) => {
-    if (sortField !== field) {
-      setSortField(field);
-      setSortDir("desc");
-    } else if (sortDir === "desc") {
-      setSortDir("asc");
-    } else {
-      setSortField("none");
-    }
-  };
-
   const total24h = visibleTransfers.reduce((a, t) => a + t.totalTransferred, 0);
-  const avgLag = visibleTransfers.length
-    ? Math.round(visibleTransfers.reduce((a, t) => a + t.lagMs, 0) / visibleTransfers.length)
+  const runningTransfers = visibleTransfers.filter((t) => t.lagMs > 0);
+  const avgLag = runningTransfers.length
+    ? Math.round(runningTransfers.reduce((a, t) => a + t.lagMs, 0) / runningTransfers.length)
     : 0;
   const totalQueued = visibleGis.reduce((a, g) => a + g.queuedCount, 0);
-  const activeMultiplier = Math.max(1, visibleGis.length);
-  const savedOps = total24h * activeMultiplier;
-  const savedHours = Math.round((savedOps * 3.2) / 60);
-
-  const selectedTransfer = useMemo(
-    () => transfers.find((t) => t.id === activeTransferId) ?? null,
-    [transfers, activeTransferId]
+  const quarantineCount = useMemo(
+    () => docs.filter((d) => d.status === "error" && (profile === "all" || d.profile === profile)).length,
+    [docs, profile]
   );
+
+  const selectedGisNodes = useMemo(
+    () =>
+      selected
+        ? selected.targetGis
+            .map((gid) => gisNodes.find((g) => g.id === gid))
+            .filter((g): g is NonNullable<typeof g> => Boolean(g))
+        : [],
+    [selected, gisNodes]
+  );
+
+  const availableGisFilters = useMemo(() => {
+    if (profile === "crop") return GIS_FILTERS.filter((f) => f.id !== "vetis");
+    if (profile === "livestock") return GIS_FILTERS.filter((f) => f.id === "all" || f.id === "vetis");
+    return GIS_FILTERS;
+  }, [profile]);
 
   return (
     <motion.div
@@ -169,500 +180,485 @@ export function TransfersScreen() {
       exit="exit"
       className="space-y-4"
     >
-      {/* Page Action Header (Yandex Data Transfer style) */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <h1 className="font-display text-[20px] font-semibold text-[#0F1713]">Трансферы</h1>
-          <span className="rounded-[6px] bg-[#0F1713]/[0.055] px-2 py-0.5 font-mono-num text-[11.5px] text-[#5B6B63]">
-            {visibleTransfers.length}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setDiagnosticsOpen(true)}
-            className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-[#0F1713]/[0.10] bg-white/70 px-3 text-[12px] font-medium text-[#4A5A52] transition hover:border-[#0F1713]/[0.20] hover:text-[#0F1713]"
-          >
-            <Wrench className="h-3.5 w-3.5" />
-            <span>Тест отказа / Нагрузка</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setCreateTransferOpen(true)}
-            className="btn-agro-primary inline-flex h-8 items-center gap-1.5 rounded-[8px] px-3.5 text-[12px] font-medium text-white"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>Создать трансфер</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Unified 4-Metric Hairline Telemetry Rail */}
-      <section
-        onMouseMove={spotlightMove}
-        className="spotlight-border dark-surface grid grid-cols-2 divide-x divide-y divide-[#0F1713]/[0.08] rounded-[14px] lg:grid-cols-4 lg:divide-y-0"
-      >
-        <div className="p-4">
-          <div className="text-[11px] font-medium text-[#5B6B63]">Перенесено в ФГИС</div>
-          <div className="mt-1 font-display text-[22px] font-semibold text-[#0F1713]">
-            <AnimatedNumber value={total24h} />
-          </div>
-          <div className="mt-0.5 text-[11px] text-[#7A8A82]">партий, СДИЗ, ВСД и контуров</div>
-        </div>
-
-        <div className="p-4">
-          <div className="text-[11px] font-medium text-[#5B6B63]">Средний лаг CDC</div>
-          <div className="mt-1 font-display text-[22px] font-semibold text-[#0F1713]">
-            <AnimatedNumber value={avgLag} suffix=" мс" />
-          </div>
-          <div className="mt-0.5 text-[11px] text-[#0F7A32]">SLA &lt; 2 000 мс · в норме</div>
-        </div>
-
-        <div className="p-4">
-          <div className="text-[11px] font-medium text-[#5B6B63]">Исключено двойных вводов</div>
-          <div className="mt-1 font-display text-[22px] font-semibold text-[#0F7A32]">
-            <AnimatedNumber value={savedOps} />
-          </div>
-          <div className="mt-0.5 text-[11px] text-[#7A8A82]">
-            ~{savedHours.toLocaleString("ru-RU")} ч ручной работы операторов
-          </div>
-        </div>
-
-        <div className="p-4">
-          <div className="text-[11px] font-medium text-[#5B6B63]">Буфер Outbox / Карантин</div>
-          <div className="mt-1 flex items-baseline gap-2 font-display text-[22px] font-semibold text-[#0F1713]">
-            <AnimatedNumber value={totalQueued} />
-            <span className="font-mono-num text-[12px] font-normal text-[#5B6B63]">в очереди</span>
-          </div>
-          <div className="mt-0.5 text-[11px] text-[#7A8A82]">
-            {totalQueued > 0 ? "Автодосылка при восстановлении ГИС" : "Потерь данных: 0"}
-          </div>
-        </div>
-      </section>
-
-      {/* Interactive Architectural Dark Flow Strip (hover/click highlights active route) */}
-      <section
-        onMouseMove={spotlightMove}
-        className="spotlight-border dark-surface relative overflow-hidden rounded-[14px] px-5 py-4"
-      >
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-          <div className="flex items-center gap-2">
-            <span className="font-semibold uppercase tracking-wider text-[#7A8A82]">
-              Сквозная топология N + M (1 ввод в 1С → {visibleGis.length} отраслевых ГИС)
-            </span>
-            {(pinnedGis || pinnedSource) && (
-              <button
-                type="button"
-                onClick={() => {
-                  setPinnedGis(null);
-                  setPinnedSource(null);
-                }}
-                className="rounded-[5px] border border-[#16A23A]/30 bg-[#16A23A]/15 px-1.5 py-0.5 font-mono-num text-[10px] text-[#0F7A32] hover:bg-[#16A23A]/25"
-              >
-                Сбросить фильтр маршрута ×
-              </button>
-            )}
-          </div>
-          <span className="inline-flex items-center gap-1.5 font-mono-num text-[#0F7A32]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#16A23A] shadow-[0_0_6px_rgba(16,214,131,0.6)]" />
-            {hoveredTr ? `Маршрут ${hoveredTr.code}` : "CDC Replication Active"}
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 items-center gap-3 lg:grid-cols-[1fr_52px_228px_52px_252px] xl:grid-cols-[1fr_68px_236px_68px_276px]">
-          {/* Left: Clickable Sources with v2 Nano Banana Icons */}
-          <div className="grid grid-cols-2 gap-1.5">
-            {BUS_SOURCES.map((s) => {
-              const isMatch = !activeSourceSet || activeSourceSet.has(s.id);
-              const isPinned = pinnedSource === s.id;
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => setPinnedSource((cur) => (cur === s.id ? null : s.id))}
-                  className={`flex items-center gap-2 whitespace-nowrap rounded-[10px] border px-2.5 py-1.5 text-left text-[11.5px] font-medium transition ${
-                    isPinned || (highlightActive && isMatch)
-                      ? "border-[#16A23A]/45 bg-[#16A23A]/12 text-[#0F1713] shadow-[0_6px_18px_rgba(22,162,58,0.14)]"
-                      : highlightActive
-                      ? "border-[#0F1713]/[0.06] bg-white/40 text-[#7A8A82] opacity-40"
-                      : "border-[#0F1713]/[0.09] bg-white/80 text-[#28362F] hover:border-[#16A23A]/35 hover:bg-white"
-                  }`}
-                >
-                  <GisAssetIcon id={s.id} size={20} className="rounded-[6px]" />
-                  <span className="truncate">{s.label}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Left Optical Pulse Line */}
-          <svg viewBox="0 0 90 24" className="hidden h-6 w-full lg:block" aria-hidden="true">
-            <defs>
-              <linearGradient id="pulseL" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#16A23A" stopOpacity="0" />
-                <stop offset="50%" stopColor="#16A23A" />
-                <stop offset="100%" stopColor="#10B981" stopOpacity="0" />
-              </linearGradient>
-            </defs>
-            <line
-              x1="0"
-              y1="12"
-              x2="90"
-              y2="12"
-              stroke={highlightActive ? "rgba(22,162,58,0.42)" : "rgba(15,23,19,0.12)"}
-              strokeWidth="1.5"
-            />
-            <motion.line
-              x1="0"
-              y1="12"
-              x2="90"
-              y2="12"
-              stroke="url(#pulseL)"
-              strokeWidth="2.8"
-              strokeLinecap="round"
-              initial={{ pathLength: 0.35, pathOffset: 0 }}
-              animate={{ pathOffset: [0, 1] }}
-              transition={{ duration: highlightActive ? 1.05 : 1.75, repeat: Infinity, ease: "linear" }}
-            />
-          </svg>
-
-          {/* Center Core */}
-          <div
-            className={`flex items-center gap-3 rounded-[14px] border px-3.5 py-2.5 transition ${
-              highlightActive
-                ? "border-[#16A23A]/45 bg-emerald-50/90 shadow-[0_10px_28px_rgba(22,162,58,0.16)]"
-                : "border-[#16A23A]/25 bg-white/85 shadow-[0_8px_22px_rgba(22,162,58,0.08)]"
-            }`}
-          >
-            <GisAssetIcon id="agroshina" size={32} />
-            <div className="min-w-0 leading-tight">
-              <div className="whitespace-nowrap font-display text-[13px] font-semibold text-[#0F1713]">
-                Ядро АгроШина
-              </div>
-              <div className="whitespace-nowrap font-mono-num text-[10.5px] text-[#5B6B63]">
-                MDM · ФЛК · Outbox · УКЭП
-              </div>
+      {/* Верхняя чистая строка показателей на полотне — без 4 рамочных коробок */}
+      <section className="flex flex-wrap items-end justify-between gap-6 border-b border-[#141A17]/[0.075] pb-4 pt-1">
+        <div className="flex flex-wrap items-baseline gap-x-9 gap-y-4">
+          <div>
+            <div className="text-[12px] font-medium text-[#4F5B54]">Передано за сутки</div>
+            <div className="mt-1 flex items-baseline gap-2">
+              <span className="font-display text-[29px] leading-[32px] font-medium tracking-[-0.03em] text-[#141A17]">
+                <AnimatedNumber value={total24h} />
+              </span>
+              <span className="text-[12px] text-[#848F88]">документов</span>
             </div>
           </div>
 
-          {/* Right Optical Pulse Line */}
-          <svg viewBox="0 0 90 24" className="hidden h-6 w-full lg:block" aria-hidden="true">
-            <line
-              x1="0"
-              y1="12"
-              x2="90"
-              y2="12"
-              stroke={highlightActive ? "rgba(22,162,58,0.42)" : "rgba(15,23,19,0.12)"}
-              strokeWidth="1.5"
-            />
-            <motion.line
-              x1="0"
-              y1="12"
-              x2="90"
-              y2="12"
-              stroke="url(#pulseL)"
-              strokeWidth="2.8"
-              strokeLinecap="round"
-              initial={{ pathLength: 0.35, pathOffset: 0 }}
-              animate={{ pathOffset: [0, 1] }}
-              transition={{ duration: highlightActive ? 1.1 : 1.8, repeat: Infinity, ease: "linear", delay: 0.4 }}
-            />
-          </svg>
+          <div className="hidden h-9 w-[1px] bg-[#141A17]/[0.075] sm:block" />
 
-          {/* Right: 4 Interactive Nano Banana GIS Targets (2x2 crisp grid) */}
-          <div className="grid grid-cols-2 gap-1.5">
-            {visibleGis.map((g) => {
-              const isMatch = !activeGisSet || activeGisSet.has(g.id);
-              const isPinned = pinnedGis === g.id;
+          <div>
+            <div className="text-[12px] font-medium text-[#4F5B54]">Средняя задержка</div>
+            <div className="mt-1 flex items-baseline gap-2">
+              <span className="font-display text-[29px] leading-[32px] font-medium tracking-[-0.03em] text-[#141A17]">
+                {avgLag > 0 ? (
+                  <AnimatedNumber
+                    value={avgLag / 1000}
+                    decimals={2}
+                    suffix=" с"
+                    format={(n) => n.toFixed(2).replace(".", ",")}
+                  />
+                ) : (
+                  "—"
+                )}
+              </span>
+              <span className="text-[12px] text-[#848F88]">норма до 2 с</span>
+            </div>
+          </div>
+
+          <div className="hidden h-9 w-[1px] bg-[#141A17]/[0.075] sm:block" />
+
+          <div>
+            <div className="text-[12px] font-medium text-[#4F5B54]">Очередь и карантин</div>
+            <div className="mt-1 flex items-baseline gap-3">
+              <span
+                className={`font-display text-[29px] leading-[32px] font-medium tracking-[-0.03em] ${
+                  totalQueued > 0 ? "text-[#9A5B06]" : "text-[#141A17]"
+                }`}
+              >
+                <AnimatedNumber value={totalQueued} />
+              </span>
+              <span className="text-[12px] text-[#848F88]">в буфере</span>
+              {quarantineCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => navigateToRegistryFiltered({ status: "error" })}
+                  className="inline-flex items-center gap-1 rounded-[6px] bg-[#DC2626]/[0.08] px-2 py-0.5 text-[12px] font-medium text-[#B42318] transition-colors hover:bg-[#DC2626]/[0.14]"
+                >
+                  <span>{quarantineCount} на проверке ФЛК</span>
+                  <ArrowUpRight className="h-3 w-3" />
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Тихий фильтр по целевым ФГИС */}
+        <LayoutGroup id="transfers-gis-filter">
+          <div className="flex items-center gap-1">
+            {availableGisFilters.map((f) => {
+              const active = gisFilter === f.id;
               return (
                 <button
-                  key={g.id}
+                  key={f.id}
                   type="button"
-                  onClick={() => setPinnedGis((cur) => (cur === g.id ? null : g.id))}
-                  className={`flex items-center gap-2 rounded-[9px] border px-2.5 py-1.5 text-left transition ${
-                    g.health === "down"
-                      ? "border-red-500/30 bg-red-500/10"
-                      : isPinned || (highlightActive && isMatch)
-                      ? "border-[#16A23A]/45 bg-[#16A23A]/14 shadow-[0_0_12px_rgba(16,214,131,0.14)]"
-                      : highlightActive
-                      ? "border-[#0F1713]/[0.06] bg-[#0F1713]/[0.02] opacity-35"
-                      : g.health === "throttled"
-                      ? "border-amber-500/30 bg-amber-500/10"
-                      : "border-[#0F1713]/[0.09] bg-white/65 hover:border-[#0F1713]/[0.22]"
+                  onClick={() => setGisFilter(f.id)}
+                  className={`relative rounded-[8px] px-2.5 py-1.5 text-[12.5px] transition-colors ${
+                    active ? "font-medium text-[#141A17]" : "text-[#4F5B54] hover:text-[#141A17]"
                   }`}
                 >
-                  <GisAssetIcon id={g.id} size={22} className="rounded-[6px]" />
-                  <div className="min-w-0 leading-tight">
-                    <div className="whitespace-nowrap text-[11.5px] font-medium text-[#0F1713]">
-                      {GIS_SHORT[g.id]}
-                    </div>
-                    <div className="whitespace-nowrap font-mono-num text-[10px] text-[#5B6B63]">
-                      {g.health === "down" ? "503" : `${g.latencyMs}ms`}
-                    </div>
-                  </div>
+                  {active && (
+                    <motion.span
+                      layoutId="transfers-gis-pill"
+                      transition={SPRINGS.snappy}
+                      className="porcelain-nav-active absolute inset-0 rounded-[8px]"
+                    />
+                  )}
+                  <span className="relative z-10">{f.label}</span>
                 </button>
               );
             })}
           </div>
-        </div>
+        </LayoutGroup>
       </section>
 
-      {/* Main Yandex Data Transfer Pipelines Table */}
-      <section className="dark-surface overflow-hidden rounded-[14px]">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#0F1713]/[0.08] px-4 py-2.5">
-          <div className="flex items-center gap-2">
-            <span className="text-[13px] font-semibold text-[#0F1713]">Активные пайплайны репликации</span>
-            <span className="hidden text-[11px] text-[#7A8A82] sm:inline">
-              · Наведите строку для подсветки маршрута · J/K + Enter
+      {/* Единое светлое полотно: Split Master–Detail (36% / 64%) */}
+      <section className="porcelain-canvas grid min-h-[calc(100vh-192px)] grid-cols-1 overflow-hidden rounded-[18px] lg:grid-cols-[360px_minmax(0,1fr)] xl:grid-cols-[410px_minmax(0,1fr)] lg:divide-x lg:divide-[#141A17]/[0.075]">
+        {/* ЛЕВАЯ КОЛОНКА MASTER: чистый список потоков */}
+        <div className="flex flex-col">
+          <div className="flex h-11 items-center justify-between border-b border-[#141A17]/[0.075] px-4">
+            <span className="text-[12.5px] font-medium text-[#4F5B54]">
+              Потоки · <span className="font-mono-num text-[#141A17]">{visibleTransfers.length}</span>
             </span>
-          </div>
 
-          <div className="inline-flex rounded-[7px] border border-[#0F1713]/[0.09] bg-[#F0F5F2]/90 p-0.5 text-[11px]">
             <button
               type="button"
-              onClick={() => setCompact(false)}
-              className={`rounded-[5px] px-2 py-0.5 font-medium transition ${
-                !compact ? "bg-white shadow-xs text-[#0F1713]" : "text-[#5B6B63]"
-              }`}
+              onClick={() => setSortBy((s) => (s === "volume" ? "delay" : "volume"))}
+              className="text-[12px] text-[#848F88] transition-colors hover:text-[#141A17]"
             >
-              Стандарт
-            </button>
-            <button
-              type="button"
-              onClick={() => setCompact(true)}
-              className={`rounded-[5px] px-2 py-0.5 font-medium transition ${
-                compact ? "bg-white shadow-xs text-[#0F1713]" : "text-[#5B6B63]"
-              }`}
-            >
-              Компакт
+              {sortBy === "volume" ? "По объёму" : "По задержке"}
             </button>
           </div>
-        </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left">
-            <thead>
-              <tr className="h-[36px] border-b border-[#0F1713]/[0.08] bg-[#0F1713]/[0.02] text-[11px] font-medium uppercase tracking-wider text-[#5B6B63]">
-                <th className="whitespace-nowrap px-4">Трансфер / ID</th>
-                <th className="whitespace-nowrap px-3">Статус</th>
-                <th className="whitespace-nowrap px-3">Маршрут (Источник → ФГИС)</th>
-                <th className="whitespace-nowrap px-3">Режим</th>
-                <th className="whitespace-nowrap px-3 text-right">
-                  <button
-                    type="button"
-                    onClick={() => toggleSort("lag")}
-                    className={`inline-flex items-center gap-1 uppercase transition hover:text-[#0F1713] ${
-                      sortField === "lag" ? "text-[#0F7A32]" : ""
-                    }`}
-                  >
-                    <span>Лаг</span>
-                    <ArrowUpDown className="h-3 w-3" />
-                  </button>
-                </th>
-                <th className="whitespace-nowrap px-3 text-right">
-                  <button
-                    type="button"
-                    onClick={() => toggleSort("total")}
-                    className={`inline-flex items-center gap-1 uppercase transition hover:text-[#0F1713] ${
-                      sortField === "total" ? "text-[#0F7A32]" : ""
-                    }`}
-                  >
-                    <span>Перенесено</span>
-                    <ArrowUpDown className="h-3 w-3" />
-                  </button>
-                </th>
-                <th className="whitespace-nowrap px-4 text-right">Действия</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#0F1713]/[0.07] text-[13px]">
-              {visibleTransfers.map((tr, idx) => {
-                const isFocused = idx === focusedIdx;
-                const isSyncing = tr.status === "syncing";
-                const padY = compact ? "py-1.5" : "py-3";
-                return (
-                  <tr
-                    key={tr.id}
-                    onMouseEnter={() => setHoveredTrId(tr.id)}
-                    onMouseLeave={() => setHoveredTrId(null)}
-                    onClick={() => {
-                      setFocusedIdx(idx);
-                      setActiveTransferId(tr.id);
-                    }}
-                    className={`group cursor-pointer transition-colors ${
-                      isSyncing
-                        ? "bg-sky-500/[0.07]"
-                        : isFocused
-                        ? "bg-[#0F1713]/[0.045] ring-1 ring-inset ring-[#16A23A]/30"
-                        : "hover:bg-[#16A23A]/[0.045]"
-                    }`}
-                  >
-                    <td className={`px-4 ${padY}`}>
-                      <div className="font-medium text-[#0F1713] group-hover:text-[#015421]">
-                        {tr.name}
-                      </div>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-mono-num text-[11px] text-[#7A8A82]">
-                        <CopyBadge
-                          value={tr.code}
-                          className="-ml-1 text-[11px] text-[#5B6B63]"
-                          title="Скопировать ID трансфера"
-                        />
-                        <span>·</span>
-                        <span className="whitespace-nowrap">{tr.schedule}</span>
-                      </div>
-                    </td>
+          <LayoutGroup id="master-transfers-list">
+            <div className="flex-1 divide-y divide-[#141A17]/[0.065] overflow-y-auto">
+              {visibleTransfers.length === 0 ? (
+                <div className="px-4 py-12 text-center text-[13px] text-[#848F88]">
+                  Нет потоков по выбранному фильтру
+                </div>
+              ) : (
+                visibleTransfers.map((tr) => {
+                  const isSelected = selected?.id === tr.id;
+                  const meta = STATUS_META[tr.status];
 
-                    <td className={`whitespace-nowrap px-3 ${padY}`}>
-                      {tr.status === "active" ? (
-                        <span className="inline-flex h-[22px] items-center gap-1.5 whitespace-nowrap rounded-[6px] border border-[#16A23A]/22 bg-[#16A23A]/12 px-2 text-[11.5px] font-medium text-[#0F7A32]">
-                          <span className="h-1.5 w-1.5 rounded-full bg-[#16A23A]" />
-                          Active
-                        </span>
-                      ) : tr.status === "syncing" ? (
-                        <span className="inline-flex h-[22px] items-center gap-1.5 whitespace-nowrap rounded-[6px] border border-sky-400/25 bg-sky-500/12 px-2 text-[11.5px] font-medium text-sky-700">
-                          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-sky-400" />
-                          Syncing
-                        </span>
-                      ) : tr.status === "degraded" ? (
-                        <span className="inline-flex h-[22px] items-center gap-1.5 whitespace-nowrap rounded-[6px] border border-red-400/25 bg-red-500/12 px-2 text-[11.5px] font-medium text-red-600">
-                          <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
-                          Outbox 503
-                        </span>
-                      ) : (
-                        <span className="inline-flex h-[22px] items-center gap-1.5 whitespace-nowrap rounded-[6px] border border-[#0F1713]/[0.11] bg-[#0F1713]/[0.045] px-2 text-[11.5px] font-medium text-[#5B6B63]">
-                          <span className="h-1.5 w-1.5 rounded-full bg-[#565860]" />
-                          Paused
-                        </span>
+                  return (
+                    <motion.button
+                      key={tr.id}
+                      type="button"
+                      whileTap={TAP_SCALE.row}
+                      transition={SPRINGS.tactile}
+                      onClick={() => setSelectedTransferId(tr.id)}
+                      className={`relative block w-full px-4 py-3.5 text-left transition-colors ${
+                        isSelected ? "" : "hover:bg-[#141A17]/[0.028]"
+                      }`}
+                    >
+                      {isSelected && (
+                        <>
+                          <motion.span
+                            layoutId="transfer-active-surface"
+                            transition={SPRINGS.snappy}
+                            className="pointer-events-none absolute inset-0 bg-[#16A23A]/[0.055]"
+                          />
+                          <motion.span
+                            layoutId="transfer-active-bar"
+                            transition={SPRINGS.snappy}
+                            className="pointer-events-none absolute bottom-2 left-0 top-2 w-[2.5px] rounded-r-full bg-[#16A23A]"
+                          />
+                        </>
                       )}
-                    </td>
 
-                    <td className={`whitespace-nowrap px-3 ${padY}`}>
-                      <div className="flex items-center gap-2 text-[12px] text-[#4A5A52]">
-                        <span className="max-w-[132px] truncate">{tr.sourceLabels[0]}</span>
-                        <KlArrowRight size={12} className="shrink-0 text-[#7A8A82]" />
-                        <div className="flex items-center gap-1.5">
-                          {tr.targetGis.map((gid) => (
-                            <span
-                              key={gid}
-                              className="inline-flex items-center gap-1 whitespace-nowrap rounded-[6px] border border-[#0F1713]/[0.09] bg-white/70 px-1.5 py-0.5 text-[11px] text-[#0F1713]"
-                            >
-                              <GisAssetIcon id={gid} size={15} className="rounded-[4px]" />
-                              {GIS_SHORT[gid]}
+                      <div className="relative z-10">
+                        {/* Верхняя строка: статус-точка + название + объём */}
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex min-w-0 items-center gap-2">
+                            <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${meta.dot}`} />
+                            <span className="truncate text-[13.5px] font-medium text-[#141A17]">
+                              {tr.name}
                             </span>
-                          ))}
+                          </div>
+                          <span className="shrink-0 font-mono-num text-[13px] font-medium text-[#141A17]">
+                            {tr.totalTransferred.toLocaleString("ru-RU")}
+                          </span>
+                        </div>
+
+                        {/* Нижняя строка: маршрут с иконками + задержка / отклонение */}
+                        <div className="mt-2 flex items-center justify-between gap-2 pl-3.5">
+                          <div className="flex min-w-0 items-center gap-1.5 text-[12px] text-[#4F5B54]">
+                            <span className="truncate max-w-[125px]">{tr.sourceLabels[0]}</span>
+                            <span className="text-[#848F88]">→</span>
+                            <div className="flex items-center gap-1.5">
+                              {tr.targetGis.map((gid) => (
+                                <span key={gid} className="inline-flex items-center gap-1">
+                                  <GisAssetIcon id={gid} size={20} />
+                                  <span className="text-[12px] text-[#4F5B54]">{GIS_SHORT[gid]}</span>
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+
+                          <div className="shrink-0 text-right">
+                            {meta.isProblem ? (
+                              <span className={`inline-flex items-center text-[11.5px] ${meta.toneClass}`}>
+                                {tr.status === "buffering" && tr.queuedInOutbox > 0
+                                  ? `Буфер · ${tr.queuedInOutbox}`
+                                  : meta.label}
+                              </span>
+                            ) : tr.status === "paused" ? (
+                              <span className="text-[11.5px] text-[#848F88]">На паузе</span>
+                            ) : (
+                              <span className="font-mono-num text-[11.5px] text-[#848F88]">
+                                {formatDelay(tr.lagMs)}
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
-                    </td>
+                    </motion.button>
+                  );
+                })
+              )}
+            </div>
+          </LayoutGroup>
+        </div>
 
-                    <td className={`whitespace-nowrap px-3 text-[12px] text-[#5B6B63] ${padY}`}>
-                      {tr.modeLabel}
-                    </td>
-
-                    <td className={`whitespace-nowrap px-3 text-right font-mono-num text-[12px] text-[#0F1713] ${padY}`}>
-                      {tr.status === "paused" ? "—" : `${tr.lagMs} ms`}
-                    </td>
-
-                    <td className={`whitespace-nowrap px-3 text-right font-mono-num text-[12px] font-medium text-[#0F1713] ${padY}`}>
-                      {tr.totalTransferred.toLocaleString("ru-RU")}
-                    </td>
-
-                    <td
-                      className={`whitespace-nowrap px-4 text-right ${padY}`}
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <button
-                        type="button"
-                        disabled={isSyncing}
-                        onClick={() => syncTransferNow(tr.id)}
-                        className="inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-[7px] border border-[#0F1713]/[0.10] bg-white/70 px-2.5 text-[11.5px] font-medium text-[#0F1713] transition hover:border-[#16A23A]/40 hover:bg-[#16A23A]/15 hover:text-[#015421] disabled:opacity-50"
+        {/* ПРАВАЯ КОЛОНКА DETAIL: живой разбор выбранного потока */}
+        <div className="min-w-0">
+          {selected ? (
+            <motion.div
+              key={selected.id}
+              variants={DETAIL_CROSS_SLIDE}
+              initial="initial"
+              animate="animate"
+              className="divide-y divide-[#141A17]/[0.075]"
+            >
+              {/* Секция 1: Заголовок потока и прямое управление */}
+              <div className="px-6 py-5">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2 text-[12px]">
+                      <span
+                        className={`inline-flex items-center gap-1.5 ${STATUS_META[selected.status].toneClass}`}
                       >
-                        <KlRefreshCw size={12} className={isSyncing ? "animate-spin text-sky-700" : ""} />
-                        <span>{isSyncing ? "Синк..." : "Синк"}</span>
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full ${STATUS_META[selected.status].dot}`}
+                        />
+                        <span>{STATUS_META[selected.status].label}</span>
+                      </span>
+                      <span className="text-[#848F88]">·</span>
+                      <CopyBadge value={selected.code} className="font-mono-num text-[12px] text-[#4F5B54]" />
+                      <span className="text-[#848F88]">·</span>
+                      <span className="text-[#4F5B54]">{selected.modeLabel}</span>
+                      <span className="text-[#848F88]">·</span>
+                      <span className="text-[#848F88]">{selected.schedule}</span>
+                    </div>
+
+                    <h2 className="mt-2 font-display text-[18px] leading-[24px] font-medium text-[#141A17]">
+                      {selected.name}
+                    </h2>
+                    <p className="mt-1 text-[13px] leading-[1.48] text-[#4F5B54]">
+                      {selected.description}
+                    </p>
+                  </div>
+
+                  {/* Прямые действия без прыжков по модалкам */}
+                  <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                    <motion.button
+                      type="button"
+                      whileTap={TAP_SCALE.button}
+                      transition={SPRINGS.tactile}
+                      onClick={() => syncTransferNow(selected.id)}
+                      disabled={selected.status === "syncing"}
+                      className="btn-agro-secondary inline-flex h-8 items-center gap-1.5 rounded-[8px] px-3 text-[12.5px] font-medium disabled:opacity-50"
+                    >
+                      <RefreshCw
+                        className={`h-3.5 w-3.5 text-[#4F5B54] ${
+                          selected.status === "syncing" ? "animate-spin text-[#0D7A32]" : ""
+                        }`}
+                      />
+                      <span>{selected.status === "syncing" ? "Обновляется…" : "Обновить"}</span>
+                    </motion.button>
+
+                    <motion.button
+                      type="button"
+                      whileTap={TAP_SCALE.button}
+                      transition={SPRINGS.tactile}
+                      onClick={() => toggleTransferPause(selected.id)}
+                      className="btn-agro-secondary inline-flex h-8 items-center gap-1.5 rounded-[8px] px-3 text-[12.5px] font-medium"
+                    >
+                      {selected.userPaused ? (
+                        <>
+                          <Play className="h-3.5 w-3.5 text-[#0D7A32]" />
+                          <span>Возобновить</span>
+                        </>
+                      ) : (
+                        <>
+                          <Pause className="h-3.5 w-3.5 text-[#4F5B54]" />
+                          <span>Пауза</span>
+                        </>
+                      )}
+                    </motion.button>
+
+                    {/* Локальный поповер «Тест сбоя» для шлюзов этого потока */}
+                    <div className="relative" ref={faultRef}>
+                      <motion.button
+                        type="button"
+                        whileTap={TAP_SCALE.button}
+                        transition={SPRINGS.tactile}
+                        onClick={() => setFaultMenuOpen((v) => !v)}
+                        className={`inline-flex h-8 items-center gap-1.5 rounded-[8px] px-2.5 text-[12.5px] font-medium transition-colors ${
+                          selected.status === "buffering"
+                            ? "bg-[#D97706]/[0.1] text-[#9A5B06] hover:bg-[#D97706]/[0.16]"
+                            : "btn-agro-secondary"
+                        }`}
+                      >
+                        <AlertTriangle className="h-3.5 w-3.5" />
+                        <span>Тест сбоя</span>
+                      </motion.button>
+
+                      <AnimatePresence>
+                        {faultMenuOpen && (
+                          <motion.div
+                            initial={{ opacity: 0, y: 6, scale: 0.97 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            exit={{ opacity: 0, y: 4, scale: 0.98 }}
+                            transition={TRANSITIONS.dialogEnter}
+                            className="porcelain-elevated absolute right-0 top-[38px] z-30 w-[300px] rounded-[14px] p-3"
+                          >
+                            <div className="mb-2 text-[12px] font-medium text-[#141A17]">
+                              Имитация состояния шлюзов потока
+                            </div>
+                            <div className="space-y-2.5">
+                              {selectedGisNodes.map((g) => (
+                                <div key={g.id} className="space-y-1.5">
+                                  <div className="flex items-center justify-between text-[12px]">
+                                    <span className="inline-flex items-center gap-1.5 font-medium text-[#141A17]">
+                                      <GisAssetIcon id={g.id} size={20} />
+                                      {g.fullName}
+                                    </span>
+                                    {g.queuedCount > 0 && g.health !== "down" && (
+                                      <button
+                                        type="button"
+                                        onClick={() => replayOutboxForGis(g.id)}
+                                        className="text-[11px] font-medium text-[#0D7A32] hover:underline"
+                                      >
+                                        Выгрузить ({g.queuedCount})
+                                      </button>
+                                    )}
+                                  </div>
+                                  <div className="grid grid-cols-3 gap-1 rounded-[8px] bg-[#141A17]/[0.04] p-0.5">
+                                    {(
+                                      [
+                                        { h: "healthy", label: "Штатно" },
+                                        { h: "throttled", label: "Лимит 35%" },
+                                        { h: "down", label: "Сбой 503" },
+                                      ] as { h: GisHealth; label: string }[]
+                                    ).map((opt) => {
+                                      const active = g.health === opt.h;
+                                      return (
+                                        <button
+                                          key={opt.h}
+                                          type="button"
+                                          onClick={() => setGisHealth(g.id, opt.h)}
+                                          className={`rounded-[6px] py-1 text-[11px] font-medium transition-colors ${
+                                            active
+                                              ? opt.h === "down"
+                                                ? "bg-[#DC2626] text-white"
+                                                : opt.h === "throttled"
+                                                ? "bg-[#D97706] text-white"
+                                                : "bg-white text-[#141A17] shadow-xs"
+                                              : "text-[#4F5B54] hover:text-[#141A17]"
+                                          }`}
+                                        >
+                                          {opt.label}
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+
+                    {selected.isCustom && (
+                      <motion.button
+                        type="button"
+                        whileTap={TAP_SCALE.compact}
+                        transition={SPRINGS.tactile}
+                        onClick={() => deleteTransfer(selected.id)}
+                        title="Удалить пользовательский поток"
+                        className="flex h-8 w-8 items-center justify-center rounded-[8px] text-[#848F88] transition-colors hover:bg-[#DC2626]/[0.08] hover:text-[#B42318]"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </motion.button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Секция 2: Живой 60fps маршрут выбранного потока */}
+              <div className="px-6 py-4">
+                <TransferRouteSvg transfer={selected} />
+              </div>
+
+              {/* Секция 3: Показатели потока без рамок + компактный живой график */}
+              <div className="px-6 py-4">
+                <div className="mb-4 flex flex-wrap items-baseline gap-x-8 gap-y-2">
+                  <div>
+                    <div className="text-[11.5px] text-[#848F88]">Скорость потока</div>
+                    <div className="mt-0.5 flex items-baseline gap-1">
+                      <span className="font-display text-[20px] font-medium text-[#141A17]">
+                        <AnimatedNumber
+                          value={selected.effectiveRowsPerHour}
+                          contextKey={selected.id}
+                        />
+                      </span>
+                      <span className="text-[12px] text-[#848F88]">док/ч</span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="text-[11.5px] text-[#848F88]">Задержка</div>
+                    <div className="mt-0.5 font-display text-[20px] font-medium text-[#141A17]">
+                      {selected.lagMs > 0 ? (
+                        <AnimatedNumber
+                          value={selected.lagMs}
+                          contextKey={selected.id}
+                          suffix=" мс"
+                        />
+                      ) : (
+                        "—"
+                      )}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="text-[11.5px] text-[#848F88]">Прошли ФЛК с 1-го раза</div>
+                    <div className="mt-0.5 font-display text-[20px] font-medium text-[#0D7A32]">
+                      <AnimatedNumber
+                        value={selected.flkPassPct}
+                        contextKey={selected.id}
+                        decimals={1}
+                        suffix="%"
+                        format={(n) => n.toFixed(1).replace(".", ",")}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="text-[11.5px] text-[#848F88]">Последний обмен</div>
+                    <div className="mt-0.5 text-[14px] font-medium text-[#141A17]">
+                      {selected.lastSyncAt}
+                    </div>
+                  </div>
+                </div>
+
+                <DarkThroughputChart compact filterGisIds={selected.targetGis} />
+              </div>
+
+              {/* Секция 4: Последние 4 события этого потока */}
+              <div className="px-6 py-4">
+                <div className="mb-2.5 flex items-center justify-between">
+                  <span className="text-[13px] font-medium text-[#141A17]">Последние события</span>
+                  <button
+                    type="button"
+                    onClick={() => setLiveTailOpen(true)}
+                    className="text-[12px] font-medium text-[#0D7A32] hover:underline"
+                  >
+                    Весь журнал →
+                  </button>
+                </div>
+
+                <div className="divide-y divide-[#141A17]/[0.055]">
+                  {selected.logs.slice(0, 4).map((log, idx) => (
+                    <div key={`${log.time}-${idx}`} className="flex items-start gap-3 py-2.5">
+                      <span className="mt-0.5 shrink-0 font-mono-num text-[11.5px] text-[#848F88]">
+                        {log.time}
+                      </span>
+                      <span
+                        className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${
+                          log.level === "ОШИБКА"
+                            ? "bg-[#DC2626]"
+                            : log.level === "ВНИМАНИЕ"
+                            ? "bg-[#D97706]"
+                            : "bg-[#16A23A]"
+                        }`}
+                      />
+                      <span className="text-[12.5px] leading-[1.45] text-[#141A17]">
+                        {log.message}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </motion.div>
+          ) : (
+            <div className="flex h-full min-h-[320px] items-center justify-center text-[13px] text-[#848F88]">
+              Выберите поток слева для просмотра маршрута и событий
+            </div>
+          )}
         </div>
       </section>
-
-      {/* Bottom 12-Col Analytics & Double-Entry Impact */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-7">
-          <DarkThroughputChart />
-        </div>
-
-        <section
-          onMouseMove={spotlightMove}
-          className="spotlight-border dark-surface flex flex-col justify-between rounded-[14px] p-4 lg:col-span-5"
-        >
-          <div>
-            <div className="flex items-center justify-between">
-              <h3 className="font-display text-[14px] font-semibold text-[#0F1713]">
-                Устранение двойного ввода
-              </h3>
-              <span className="rounded-[6px] border border-[#16A23A]/22 bg-[#16A23A]/12 px-2 py-0.5 font-mono-num text-[11px] font-medium text-[#0F7A32]">
-                1 → {activeMultiplier} ГИС
-              </span>
-            </div>
-            <p className="mt-0.5 text-[11.5px] text-[#5B6B63]">
-              Сравнение ручного дублирования операций в порталах и единого ETL-контура
-            </p>
-
-            <div className="mt-4 space-y-3">
-              <div className="rounded-[10px] border border-[#0F1713]/[0.08] bg-[#0F1713]/[0.025] p-3">
-                <div className="flex items-center justify-between text-[12px]">
-                  <span className="text-[#5B6B63]">Ручной ввод (1С + {activeMultiplier} ГИС)</span>
-                  <span className="font-mono-num font-medium text-red-600">
-                    {(total24h * (1 + activeMultiplier)).toLocaleString("ru-RU")} опер.
-                  </span>
-                </div>
-                <div className="mt-2 h-1.5 w-full rounded-full bg-[#0F1713]/[0.055]">
-                  <div className="h-full w-full rounded-full bg-red-500/70" />
-                </div>
-              </div>
-
-              <div className="rounded-[10px] border border-[#16A23A]/20 bg-[#16A23A]/[0.07] p-3">
-                <div className="flex items-center justify-between text-[12px]">
-                  <span className="font-medium text-[#0F1713]">АгроШина (1 запись в 1С)</span>
-                  <span className="font-mono-num font-semibold text-[#0F7A32]">
-                    {total24h.toLocaleString("ru-RU")} опер.
-                  </span>
-                </div>
-                <div className="mt-2 h-1.5 w-full rounded-full bg-[#0F1713]/[0.055]">
-                  <div
-                    style={{ width: `${Math.round((1 / (1 + activeMultiplier)) * 100)}%` }}
-                    className="h-full rounded-full bg-[#16A23A]"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-4 grid grid-cols-2 divide-x divide-[#0F1713]/[0.08] rounded-[10px] border border-[#0F1713]/[0.08] bg-[#0F1713]/[0.025] py-2.5">
-            <div className="px-3">
-              <div className="text-[10.5px] text-[#7A8A82]">Экономия ФОТ / часов</div>
-              <div className="mt-0.5 font-mono-num text-[16px] font-semibold text-[#0F1713]">
-                {savedHours.toLocaleString("ru-RU")} ч
-              </div>
-            </div>
-            <div className="px-3">
-              <div className="text-[10.5px] text-[#7A8A82]">Снижение дублей</div>
-              <div className="mt-0.5 font-mono-num text-[16px] font-semibold text-[#0F7A32]">
-                −{Math.round((activeMultiplier / (1 + activeMultiplier)) * 100)}%
-              </div>
-            </div>
-          </div>
-        </section>
-      </div>
-
-      {/* Floating Dark Liquid Glass Transfer Inspector */}
-      <TransferDetailDrawer
-        transfer={selectedTransfer}
-        onClose={() => setActiveTransferId(null)}
-      />
     </motion.div>
   );
 }

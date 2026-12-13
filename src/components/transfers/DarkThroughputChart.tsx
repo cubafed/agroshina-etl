@@ -1,113 +1,103 @@
-import { useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion, useSpring } from "framer-motion";
-import { SPRINGS } from "@/lib/motion";
+import { useMemo, useState } from "react";
+import { motion } from "framer-motion";
+import { EASE } from "@/lib/motion";
 import { useAgro } from "@/store/AgroContext";
 import type { GisId } from "@/types/etl";
 
-const SERIES: { id: GisId; label: string; color: string }[] = [
-  { id: "zerno", label: "Зерно", color: "#F59E0B" },
-  { id: "semena", label: "Семена", color: "#10D683" },
-  { id: "zemlya", label: "Земля", color: "#38BDF8" },
-  { id: "vetis", label: "ВетИС", color: "#818CF8" },
+const SERIES_META: { id: GisId; label: string; color: string }[] = [
+  { id: "zerno", label: "Зерно", color: "#D97706" },
+  { id: "semena", label: "Семена", color: "#16A23A" },
+  { id: "zemlya", label: "Земля", color: "#0284C7" },
+  { id: "vetis", label: "ВетИС", color: "#6366F1" },
 ];
 
-function smoothPath(pts: { x: number; y: number }[]) {
-  if (pts.length === 0) return "";
-  let d = `M ${pts[0].x} ${pts[0].y}`;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const cx = (pts[i].x + pts[i + 1].x) / 2;
-    d += ` C ${cx} ${pts[i].y}, ${cx} ${pts[i + 1].y}, ${pts[i + 1].x} ${pts[i + 1].y}`;
-  }
-  return d;
+interface DarkThroughputChartProps {
+  compact?: boolean;
+  filterGisIds?: GisId[];
 }
 
-export function DarkThroughputChart() {
+export function DarkThroughputChart({ compact = false, filterGisIds }: DarkThroughputChartProps) {
   const { hourlyData, profile } = useAgro();
-  const [isolated, setIsolated] = useState<GisId | null>(null);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
-  const svgRef = useRef<SVGSVGElement>(null);
+  const [isolatedGis, setIsolatedGis] = useState<GisId | null>(null);
 
-  const visible = useMemo(() => {
-    const allow: GisId[] =
-      profile === "crop"
-        ? ["zerno", "semena", "zemlya"]
-        : profile === "livestock"
-        ? ["vetis"]
-        : ["zerno", "semena", "zemlya", "vetis"];
-    return SERIES.filter((s) => allow.includes(s.id));
-  }, [profile]);
+  const visibleSeries = useMemo(() => {
+    if (filterGisIds && filterGisIds.length > 0) {
+      return SERIES_META.filter((s) => filterGisIds.includes(s.id));
+    }
+    if (profile === "crop") return SERIES_META.filter((s) => s.id !== "vetis");
+    if (profile === "livestock") return SERIES_META.filter((s) => s.id === "vetis");
+    return SERIES_META;
+  }, [profile, filterGisIds]);
 
   const W = 640;
-  const H = 205;
-  const pad = { top: 14, right: 14, bottom: 26, left: 40 };
-  const plotW = W - pad.left - pad.right;
-  const plotH = H - pad.top - pad.bottom;
+  const H = compact ? 132 : 178;
+  const padL = 40;
+  const padR = 14;
+  const padT = 10;
+  const padB = 22;
+  const chartW = W - padL - padR;
+  const chartH = H - padT - padB;
 
   const maxVal = useMemo(() => {
-    let m = 1000;
+    let m = 500;
     hourlyData.forEach((pt) => {
-      visible.forEach((s) => {
-        if (isolated && isolated !== s.id) return;
+      visibleSeries.forEach((s) => {
+        if (isolatedGis && isolatedGis !== s.id) return;
         if (pt[s.id] > m) m = pt[s.id];
       });
     });
-    return Math.ceil((m * 1.15) / 500) * 500;
-  }, [hourlyData, visible, isolated]);
+    return Math.ceil(m / 1000) * 1000;
+  }, [hourlyData, visibleSeries, isolatedGis]);
 
-  const xFor = (i: number) => pad.left + (i / Math.max(1, hourlyData.length - 1)) * plotW;
-  const yFor = (val: number) => pad.top + plotH - (val / maxVal) * plotH;
-  const springX = useSpring(pad.left, SPRINGS.cursor);
+  const xOf = (idx: number) =>
+    padL + (idx / Math.max(1, hourlyData.length - 1)) * chartW;
+  const yOf = (val: number) => padT + chartH - (val / maxVal) * chartH;
 
-  const onMove = (e: React.MouseEvent<SVGSVGElement>) => {
-    const r = svgRef.current?.getBoundingClientRect();
-    if (!r) return;
-    const relX = ((e.clientX - r.left) / r.width) * W;
-    const clamped = Math.max(pad.left, Math.min(W - pad.right, relX));
-    const idx = Math.round(((clamped - pad.left) / plotW) * (hourlyData.length - 1));
-    setHoverIdx(idx);
-    springX.set(xFor(idx));
+  const buildSmoothPath = (gisId: GisId) => {
+    const pts = hourlyData.map((pt, i) => ({ x: xOf(i), y: yOf(pt[gisId]) }));
+    if (pts.length === 0) return "";
+    let d = `M ${pts[0].x} ${pts[0].y}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const curr = pts[i];
+      const next = pts[i + 1];
+      const cx = (curr.x + next.x) / 2;
+      d += ` C ${cx} ${curr.y}, ${cx} ${next.y}, ${next.x} ${next.y}`;
+    }
+    return d;
   };
 
-  const active = hoverIdx !== null ? hourlyData[hoverIdx] : null;
-  const activeSum = active ? visible.reduce((a, s) => a + active[s.id], 0) : 0;
+  const buildAreaPath = (gisId: GisId) => {
+    const line = buildSmoothPath(gisId);
+    if (!line) return "";
+    const lastX = xOf(hourlyData.length - 1);
+    const firstX = xOf(0);
+    const baseY = padT + chartH;
+    return `${line} L ${lastX} ${baseY} L ${firstX} ${baseY} Z`;
+  };
+
+  const hoveredPoint = hoverIdx !== null ? hourlyData[hoverIdx] : null;
+  const ticks = [0, maxVal * 0.5, maxVal];
 
   return (
-    <section
-      onMouseMove={(e) => {
-        const r = e.currentTarget.getBoundingClientRect();
-        e.currentTarget.style.setProperty("--mx", `${e.clientX - r.left}px`);
-        e.currentTarget.style.setProperty("--my", `${e.clientY - r.top}px`);
-      }}
-      className="spotlight-border dark-surface rounded-[14px] p-4"
-    >
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h3 className="font-display text-[14px] font-semibold text-[#0F1713]">
-            Пропускная способность по шлюзам ФГИС (24ч)
-          </h3>
-          <p className="text-[11.5px] text-[#5B6B63]">
-            Документов в час · клик по легенде изолирует канал
-          </p>
-        </div>
+    <div>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <span className="text-[12px] font-medium text-[#4F5B54]">Документов в час</span>
 
-        <div className="flex flex-wrap items-center gap-1">
-          {visible.map((s) => {
-            const dim = isolated !== null && isolated !== s.id;
+        <div className="flex flex-wrap items-center gap-3">
+          {visibleSeries.map((s) => {
+            const isDim = isolatedGis !== null && isolatedGis !== s.id;
             return (
               <button
                 key={s.id}
                 type="button"
-                onClick={() => setIsolated((p) => (p === s.id ? null : s.id))}
-                className={`inline-flex items-center gap-1.5 rounded-[7px] border px-2 py-1 text-[11px] font-medium transition ${
-                  isolated === s.id
-                    ? "border-[#0F1713]/[0.18] bg-[#0F1713]/[0.07] text-[#0F1713]"
-                    : dim
-                    ? "border-transparent bg-transparent text-[#7A8A82]"
-                    : "border-[#0F1713]/[0.08] bg-white/65 text-[#5B6B63] hover:text-[#0F1713]"
+                onClick={() => setIsolatedGis((prev) => (prev === s.id ? null : s.id))}
+                className={`inline-flex items-center gap-1.5 text-[11.5px] transition-opacity ${
+                  isDim ? "opacity-35" : "text-[#4F5B54] hover:text-[#141A17]"
                 }`}
               >
-                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: s.color }} />
-                {s.label}
+                <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: s.color }} />
+                <span>{s.label}</span>
               </button>
             );
           })}
@@ -116,148 +106,163 @@ export function DarkThroughputChart() {
 
       <div className="relative">
         <svg
-          ref={svgRef}
           viewBox={`0 0 ${W} ${H}`}
-          className="h-[205px] w-full select-none overflow-visible"
-          onMouseMove={onMove}
+          className="h-auto w-full select-none overflow-visible"
           onMouseLeave={() => setHoverIdx(null)}
         >
           <defs>
-            {visible.map((s) => (
-              <linearGradient key={s.id} id={`dk-area-${s.id}`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={s.color} stopOpacity="0.22" />
-                <stop offset="100%" stopColor={s.color} stopOpacity="0.0" />
+            {visibleSeries.map((s) => (
+              <linearGradient
+                key={`grad-${s.id}`}
+                id={`porcelain-area-${s.id}`}
+                x1="0"
+                y1="0"
+                x2="0"
+                y2="1"
+              >
+                <stop offset="0%" stopColor={s.color} stopOpacity={0.14} />
+                <stop offset="100%" stopColor={s.color} stopOpacity={0.0} />
               </linearGradient>
             ))}
           </defs>
 
-          {[0, 0.25, 0.5, 0.75, 1].map((t) => {
-            const y = pad.top + plotH * (1 - t);
-            const val = Math.round(maxVal * t);
+          {/* Горизонтальные линии сетки */}
+          {ticks.map((val, idx) => {
+            const y = yOf(val);
             return (
-              <g key={t}>
+              <g key={idx}>
                 <line
-                  x1={pad.left}
-                  x2={W - pad.right}
+                  x1={padL}
                   y1={y}
+                  x2={W - padR}
                   y2={y}
-                  stroke="rgba(15,23,19,0.08)"
-                  strokeDasharray={t === 0 ? undefined : "3 4"}
+                  stroke="rgba(20, 26, 23, 0.065)"
+                  strokeWidth={1}
                 />
                 <text
-                  x={pad.left - 8}
+                  x={padL - 8}
                   y={y + 3.5}
                   textAnchor="end"
-                  fill="#7A8A82"
-                  fontSize="10"
-                  fontFamily="JetBrains Mono, monospace"
+                  className="font-mono-num fill-[#848F88] text-[10px]"
                 >
-                  {val >= 1000 ? `${(val / 1000).toFixed(1)}k` : val}
+                  {val === 0 ? "0" : `${(val / 1000).toFixed(1)}k`}
                 </text>
               </g>
             );
           })}
 
-          {hourlyData.map((pt, i) =>
-            i % 2 === 0 || i === hourlyData.length - 1 ? (
+          {/* Подписи времени */}
+          {hourlyData.map((pt, i) => {
+            if (i % 2 !== 0 && i !== hourlyData.length - 1) return null;
+            return (
               <text
                 key={pt.hour}
-                x={xFor(i)}
-                y={H - 5}
+                x={xOf(i)}
+                y={H - 4}
                 textAnchor="middle"
-                fill={i === hourlyData.length - 1 ? "#34D399" : "#565860"}
-                fontSize="10"
-                fontFamily="JetBrains Mono, monospace"
+                className="font-mono-num fill-[#848F88] text-[10px]"
               >
                 {pt.hour}
               </text>
-            ) : null
-          )}
-
-          {visible.map((s) => {
-            const hide = isolated !== null && isolated !== s.id;
-            const pts = hourlyData.map((pt, i) => ({ x: xFor(i), y: yFor(pt[s.id]) }));
-            const line = smoothPath(pts);
-            const area = `${line} L ${pts[pts.length - 1].x} ${pad.top + plotH} L ${pts[0].x} ${pad.top + plotH} Z`;
-            return (
-              <motion.g key={s.id} animate={{ opacity: hide ? 0.08 : 1 }} transition={{ duration: 0.18 }}>
-                <path d={area} fill={`url(#dk-area-${s.id})`} />
-                <motion.path
-                  d={line}
-                  fill="none"
-                  stroke={s.color}
-                  strokeWidth={isolated === s.id ? 2.4 : 1.8}
-                  strokeLinecap="round"
-                  initial={{ pathLength: 0.3, opacity: 0.4 }}
-                  animate={{ pathLength: 1, opacity: 1 }}
-                  transition={{ duration: 0.55 }}
-                />
-              </motion.g>
             );
           })}
 
-          {hoverIdx !== null && active && (
+          {/* Плавные кривые и заливка */}
+          {visibleSeries.map((s) => {
+            const isDim = isolatedGis !== null && isolatedGis !== s.id;
+            return (
+              <g key={s.id} style={{ opacity: isDim ? 0.14 : 1, transition: "opacity 180ms ease" }}>
+                <motion.path
+                  animate={{ d: buildAreaPath(s.id) }}
+                  transition={{ duration: 0.34, ease: EASE.out }}
+                  fill={`url(#porcelain-area-${s.id})`}
+                />
+                <motion.path
+                  animate={{ d: buildSmoothPath(s.id) }}
+                  transition={{ duration: 0.34, ease: EASE.out }}
+                  fill="none"
+                  stroke={s.color}
+                  strokeWidth={1.75}
+                  strokeLinecap="round"
+                />
+              </g>
+            );
+          })}
+
+          {/* Направляющая курсора */}
+          {hoverIdx !== null && (
             <g>
-              <motion.line
-                x1={springX}
-                x2={springX}
-                y1={pad.top}
-                y2={pad.top + plotH}
-                stroke="rgba(15,23,19,0.28)"
+              <line
+                x1={xOf(hoverIdx)}
+                y1={padT}
+                x2={xOf(hoverIdx)}
+                y2={padT + chartH}
+                stroke="rgba(20, 26, 23, 0.18)"
                 strokeWidth={1}
                 strokeDasharray="3 3"
               />
-              {visible.map((s) => {
-                if (isolated !== null && isolated !== s.id) return null;
+              {visibleSeries.map((s) => {
+                if (isolatedGis && isolatedGis !== s.id) return null;
                 return (
                   <circle
-                    key={`d-${s.id}`}
-                    cx={xFor(hoverIdx)}
-                    cy={yFor(active[s.id])}
+                    key={`dot-${s.id}`}
+                    cx={xOf(hoverIdx)}
+                    cy={yOf(hourlyData[hoverIdx][s.id])}
                     r={3.5}
-                    fill={s.color}
-                    stroke="#FFFFFF"
-                    strokeWidth={1.6}
+                    fill="#FFFFFF"
+                    stroke={s.color}
+                    strokeWidth={2}
                   />
                 );
               })}
             </g>
           )}
+
+          {/* Невидимые зоны наведения */}
+          {hourlyData.map((pt, i) => {
+            const x = xOf(i);
+            const sliceW = chartW / Math.max(1, hourlyData.length - 1);
+            return (
+              <rect
+                key={`hit-${pt.hour}`}
+                x={Math.max(padL, x - sliceW / 2)}
+                y={padT}
+                width={sliceW}
+                height={chartH}
+                fill="transparent"
+                onMouseEnter={() => setHoverIdx(i)}
+              />
+            );
+          })}
         </svg>
 
-        <AnimatePresence>
-          {hoverIdx !== null && active && (
-            <motion.div
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={SPRINGS.snappy}
-              style={{
-                left: `${Math.min(72, Math.max(4, (hoverIdx / (hourlyData.length - 1)) * 78))}%`,
-              }}
-              className="liquid-glass-drawer pointer-events-none absolute top-2 z-20 w-[195px] rounded-[11px] p-2.5"
-            >
-              <div className="mb-1.5 flex items-center justify-between border-b border-[#0F1713]/[0.09] pb-1 font-mono-num text-[11px]">
-                <span className="text-[#0F7A32]">{active.hour}</span>
-                <span className="font-semibold text-[#0F1713]">{activeSum.toLocaleString("ru-RU")}</span>
-              </div>
-              <div className="space-y-1">
-                {visible.map((s) => (
-                  <div key={s.id} className="flex items-center justify-between text-[11px]">
-                    <span className="inline-flex items-center gap-1.5 text-[#5B6B63]">
-                      <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: s.color }} />
-                      {s.label}
-                    </span>
-                    <span className="font-mono-num text-[#0F1713]">
-                      {active[s.id].toLocaleString("ru-RU")}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {/* Тултип */}
+        {hoveredPoint && hoverIdx !== null && (
+          <div
+            style={{
+              left: `${Math.min(72, Math.max(4, (hoverIdx / Math.max(1, hourlyData.length - 1)) * 78))}%`,
+            }}
+            className="porcelain-elevated pointer-events-none absolute top-1 z-20 min-w-[144px] rounded-[10px] px-3 py-2 text-[11.5px]"
+          >
+            <div className="mb-1 font-mono-num text-[11px] font-medium text-[#141A17]">
+              {hoveredPoint.hour}
+            </div>
+            <div className="space-y-0.5">
+              {visibleSeries.map((s) => (
+                <div key={s.id} className="flex items-center justify-between gap-3">
+                  <span className="inline-flex items-center gap-1.5 text-[#4F5B54]">
+                    <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: s.color }} />
+                    {s.label}
+                  </span>
+                  <span className="font-mono-num font-medium text-[#141A17]">
+                    {hoveredPoint[s.id].toLocaleString("ru-RU")}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
-    </section>
+    </div>
   );
 }
