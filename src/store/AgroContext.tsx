@@ -1932,17 +1932,73 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
 
   const importCsvFile = useCallback(
     (fileName: string, text: string) => {
+      const snap = stateRef.current;
       const runId = `CSV-${String(runsHistory.length + 1).padStart(3, "0")}`;
-      const parsed = parseUploadedCsv(text, runId, mappingRules);
-      if (parsed.length === 0) {
+      const rawParsed = parseUploadedCsv(text, runId, snap.mappingRules);
+      if (rawParsed.length === 0) {
         pushToast("error", "Файл CSV пуст", "Проверьте формат или скачайте шаблон");
         return;
       }
-      const deliv = parsed.filter((d) => d.status === "delivered").length;
-      const errs = parsed.filter((d) => d.status === "error").length;
+
+      // Учитываем реальное состояние шлюзов ФГИС (при сбое 503 валидные строки уходят в Буфер ожидания!)
+      const downSet = new Set(snap.gisNodes.filter((g) => g.health === "down").map((g) => g.id));
+      const parsed = rawParsed.map((d) =>
+        d.status === "delivered" && downSet.has(d.gisId)
+          ? { ...d, status: "queued" as DocStatus, receiptUuid: undefined, signedAt: undefined }
+          : d
+      );
+
+      const delivByGis: Record<GisId, number> = { zerno: 0, semena: 0, zemlya: 0, vetis: 0 };
+      const queuedByGis: Record<GisId, number> = { zerno: 0, semena: 0, zemlya: 0, vetis: 0 };
+      const errByGis: Record<GisId, number> = { zerno: 0, semena: 0, zemlya: 0, vetis: 0 };
       const byGis: Record<GisId, number> = { zerno: 0, semena: 0, zemlya: 0, vetis: 0 };
+
       parsed.forEach((d) => {
         byGis[d.gisId] += 1;
+        if (d.status === "delivered") delivByGis[d.gisId] += 1;
+        else if (d.status === "queued") queuedByGis[d.gisId] += 1;
+        else errByGis[d.gisId] += 1;
+      });
+
+      const deliv = parsed.filter((d) => d.status === "delivered").length;
+      const queued = parsed.filter((d) => d.status === "queued").length;
+      const errs = parsed.filter((d) => d.status === "error").length;
+
+      const nextGis = snap.gisNodes.map((g) => ({
+        ...g,
+        deliveredCount: g.deliveredCount + delivByGis[g.id],
+        queuedCount: g.queuedCount + queuedByGis[g.id],
+        errorCount: g.errorCount + errByGis[g.id],
+      }));
+
+      setGisNodes(nextGis);
+      setEndpoints((prev) =>
+        prev.map((ep) =>
+          ep.gisId
+            ? {
+                ...ep,
+                docsToday: ep.docsToday + delivByGis[ep.gisId],
+                queuedCount: ep.queuedCount + queuedByGis[ep.gisId],
+              }
+            : ep
+        )
+      );
+      setTransfers((prev) =>
+        prev.map((t) => {
+          const add = t.targetGis.reduce((acc, gid) => acc + delivByGis[gid], 0);
+          const updated = add > 0 ? { ...t, totalTransferred: t.totalTransferred + add, lastSyncAt: "Только что" } : t;
+          return deriveTransferState(updated, snap.sources, nextGis);
+        })
+      );
+      setHourlyData((prevH) => {
+        const next = [...prevH];
+        const last = { ...next[next.length - 1] };
+        last.zerno += delivByGis.zerno;
+        last.semena += delivByGis.semena;
+        last.zemlya += delivByGis.zemlya;
+        last.vetis += delivByGis.vetis;
+        next[next.length - 1] = last;
+        return next;
       });
 
       setDocs((prev) => [...parsed, ...prev]);
@@ -1955,7 +2011,7 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
           mode: "batch",
           totalRows: parsed.length,
           delivered: deliv,
-          queued: 0,
+          queued,
           errors: errs,
           speedPerSec: parsed.length,
           durationSec: 1,
@@ -1968,13 +2024,17 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
       setDocFilterRunId(runId);
       setDocFilterStatus("all");
       pushEvent({
-        tag: "ПОТОК",
+        tag: errs > 0 ? "ФЛК" : queued > 0 ? "БУФЕР" : "КВИТАНЦИЯ",
         count: parsed.length,
-        message: `Импорт файла ${fileName}: ${parsed.length} строк (доставлено ${deliv}, карантин ${errs}).`,
+        message: `Импорт ${fileName}: ${parsed.length} строк (доставлено ${deliv}, в буфере ${queued}, карантин ФЛК ${errs}).`,
       });
-      pushToast("success", `Файл ${fileName} загружен`, `Строк: ${parsed.length} · ФЛК: ${errs}`);
+      pushToast(
+        "success",
+        `Файл ${fileName} обработан`,
+        `В ФГИС: ${deliv}${queued > 0 ? ` · В буфере: ${queued}` : ""} · Карантин ФЛК: ${errs}`
+      );
     },
-    [mappingRules, profile, runsHistory.length, pushEvent, pushToast]
+    [profile, runsHistory.length, pushEvent, pushToast]
   );
 
   const updateDocFieldAndSend = useCallback(

@@ -125,6 +125,9 @@ export function generateDemoCsvDocs(
 
 export function parseUploadedCsv(text: string, runId: string, rules: MappingRule[]): DocRecord[] {
   const plateRuleOn = rules.find((r) => r.id === "r_g_plate")?.enabled ?? true;
+  const moistRuleOn = rules.find((r) => r.id === "r_g_moist")?.enabled ?? true;
+  const tempRuleOn = rules.find((r) => r.id === "r_v_temp")?.enabled ?? true;
+
   const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   if (lines.length === 0) return [];
   const sep = lines[0].includes(";") ? ";" : ",";
@@ -135,34 +138,97 @@ export function parseUploadedCsv(text: string, runId: string, rules: MappingRule
     const cols = line.split(sep).map((c) => c.trim());
     const docNumber = cols[0] || `CSV-2026-${1000 + idx}`;
     const prof: "crop" | "livestock" = cols[2] === "livestock" ? "livestock" : "crop";
-    const gisId: GisId = (["zerno", "semena", "zemlya", "vetis"].includes(cols[3]) ? cols[3] : prof === "livestock" ? "vetis" : "zerno") as GisId;
-    const entityType = (["СДИЗ", "Партия", "ВСД", "Поле", "Семена"].includes(cols[4]) ? cols[4] : gisId === "vetis" ? "ВСД" : "СДИЗ") as DocRecord["entityType"];
+    const gisId: GisId = (
+      ["zerno", "semena", "zemlya", "vetis"].includes(cols[3])
+        ? cols[3]
+        : prof === "livestock"
+        ? "vetis"
+        : "zerno"
+    ) as GisId;
+    const entityType = (
+      ["СДИЗ", "Партия", "ВСД", "Поле", "Семена"].includes(cols[4])
+        ? cols[4]
+        : gisId === "vetis"
+        ? "ВСД"
+        : gisId === "zemlya"
+        ? "Поле"
+        : gisId === "semena"
+        ? "Семена"
+        : "СДИЗ"
+    ) as DocRecord["entityType"];
     const prod = cols[5] || "Пшеница озимая 3 кл";
-    const weightKg = Number(cols[6]) || 28000;
+    const weightKg = Number(String(cols[6] || "28000").replace(/\s+/g, "").replace(",", ".")) || 28000;
     const moist = Number(String(cols[7] || "13.2").replace(",", ".")) || 13.2;
-    const rawPlate = cols[8] || "А774МР23";
-    const finalPlate = plateRuleOn ? normalizePlate(rawPlate) : rawPlate;
+    const rawPlate = cols[8] || (entityType === "Поле" ? "—" : "А774МР23");
+    const finalPlate = entityType === "Поле" ? "—" : plateRuleOn ? normalizePlate(rawPlate) : rawPlate;
     const site = cols[9] || "Ток-1 · 23:15:0401001:48";
 
     let status: DocRecord["status"] = "delivered";
     let flkError: DocRecord["flkError"] | undefined;
-    if (!isValidGostPlate(finalPlate)) {
+    const prodLower = prod.toLowerCase();
+
+    if (entityType !== "Поле" && entityType !== "Партия" && !isValidGostPlate(finalPlate)) {
       status = "error";
+      const cleanAttempt = normalizePlate(rawPlate);
+      const fixPlate = isValidGostPlate(cleanAttempt) ? cleanAttempt : gisId === "vetis" ? "К445ТТ61" : "А774МР23";
       flkError = {
         code: "ФЛК-118",
         field: "vehiclePlate",
-        message: "Номер ТС из CSV не соответствует маске ГОСТ.",
-        suggestedFixValue: normalizePlate(rawPlate) || "А774МР23",
-        suggestedFixLabel: `Исправить на ${normalizePlate(rawPlate) || "А774МР23"}`,
+        message: `Госномер «${rawPlate}» не соответствует формату ГОСТ Р 50577.`,
+        suggestedFixValue: fixPlate,
+        suggestedFixLabel: `Привести к ГОСТ: ${fixPlate}`,
       };
-    } else if (gisId === "zerno" && moist > 14.5) {
+    } else if (gisId === "zerno" && moistRuleOn && moist > 14.5) {
       status = "error";
       flkError = {
         code: "ФЛК-309",
         field: "moistureOrTemp",
-        message: `Влажность ${moist}% превышает норму ГОСТ 14.5%.`,
+        message: `Влажность ${moist}% превышает допустимый порог ГОСТ 14,5%.`,
         suggestedFixValue: 13.6,
-        suggestedFixLabel: "Уточнить до 13.6%",
+        suggestedFixLabel: "Подставить зачётную 13,6% (СП-12)",
+      };
+    } else if (gisId === "vetis" && tempRuleOn && moist > 6.0) {
+      status = "error";
+      flkError = {
+        code: "ФЛК-614",
+        field: "moistureOrTemp",
+        message: `Температура ${moist} °C превышает предел холодовой цепи ВетИС (до 6,0 °C).`,
+        suggestedFixValue: 4.1,
+        suggestedFixLabel: "Уточнить по датчику танка (4,1 °C)",
+      };
+    } else if (gisId === "zemlya" && !/\d{2}:\d{2}:\d{7}:\d+/.test(site)) {
+      status = "error";
+      flkError = {
+        code: "ФЛК-512",
+        field: "fieldOrSite",
+        message: "Не указан кадастровый номер участка для привязки контура в ЕФИС ЗСН.",
+        suggestedFixValue: "Поле №14 · 23:15:0401001:48",
+        suggestedFixLabel: "Привязать КН 23:15:0401001:48",
+      };
+    } else if (gisId === "vetis" && !/RU-\d{2}-\d{7}/i.test(site)) {
+      status = "error";
+      flkError = {
+        code: "ФЛК-630",
+        field: "fieldOrSite",
+        message: "Не найден подтверждённый идентификатор площадки в ФГИС «Цербер».",
+        suggestedFixValue: "МТФ-2 · RU-61-0048192",
+        suggestedFixLabel: "Привязать площадку RU-61-0048192",
+      };
+    } else if (prodLower.includes("неизв") || prodLower.includes("собств. склад") || prodLower.includes("пшен. мягк.")) {
+      status = "error";
+      const code = gisId === "semena" ? "ФЛК-219" : gisId === "vetis" ? "ФЛК-601" : "ФЛК-205";
+      const suggested =
+        gisId === "semena"
+          ? "Пшеница озимая «Гром» (Элита, Госреестр)"
+          : gisId === "vetis"
+          ? "КРС молочного направления (Голштинская, Хорриот)"
+          : "Пшеница мягкая озимая 3 кл. (ГОСТ 9353-2016)";
+      flkError = {
+        code,
+        field: "cultureOrProduct",
+        message: `Наименование «${prod}» из 1С отсутствует в справочнике НСИ — требуется сопоставление.`,
+        suggestedFixValue: suggested,
+        suggestedFixLabel: `Сопоставить с эталоном НСИ`,
       };
     }
 
@@ -173,10 +239,10 @@ export function parseUploadedCsv(text: string, runId: string, rules: MappingRule
       entityType,
       profile: prof,
       gisId,
-      sourceId: "1c_erp",
+      sourceId: gisId === "vetis" ? "rfid_farm" : gisId === "zemlya" ? "scouting" : "1c_erp",
       cultureOrProduct: prod,
       weightKg,
-      weightDisplay: `${(weightKg / 1000).toFixed(2)} т`,
+      weightDisplay: entityType === "Поле" ? `${(weightKg / 1000).toFixed(1)} га` : `${(weightKg / 1000).toFixed(2)} т`,
       moistureOrTemp: moist,
       vehiclePlate: finalPlate,
       fieldOrSite: site,
