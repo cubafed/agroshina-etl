@@ -57,14 +57,14 @@ export function LivePayloadPreview() {
     <section className="dark-surface sticky top-[76px] rounded-[14px] p-4">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-[9px] border border-white/[0.09] bg-white/[0.04] text-[#10D683]">
+          <span className="flex h-8 w-8 items-center justify-center rounded-[9px] border border-[#0F1713]/[0.10] bg-[#0F1713]/[0.035] text-[#16A23A]">
             <KlShieldCheck size={15} />
           </span>
           <div>
-            <h3 className="font-display text-[14.5px] font-semibold text-[#ECEEF2]">
+            <h3 className="font-display text-[14.5px] font-semibold text-[#0F1713]">
               Выходные пакеты в ФГИС
             </h3>
-            <p className="text-[11px] text-[#8A8F98]">
+            <p className="text-[11px] text-[#5B6B63]">
               {totalViolations === 0
                 ? "Pre-Flight ФЛК пройден чисто"
                 : `Обнаружено нарушений ФЛК: ${totalViolations}`}
@@ -72,7 +72,7 @@ export function LivePayloadPreview() {
           </div>
         </div>
 
-        <div className="inline-flex rounded-[8px] border border-white/[0.08] bg-[#0B0D10] p-0.5">
+        <div className="inline-flex rounded-[8px] border border-[#0F1713]/[0.09] bg-[#F0F5F2]/90 p-0.5">
           {(
             [
               { id: "json", label: "JSON" },
@@ -85,7 +85,7 @@ export function LivePayloadPreview() {
               type="button"
               onClick={() => setFormat(fmt.id)}
               className={`relative rounded-[6px] px-2.5 py-1 font-mono-num text-[10.5px] font-medium transition ${
-                format === fmt.id ? "text-[#ECEEF2]" : "text-[#8A8F98]"
+                format === fmt.id ? "text-[#0F1713]" : "text-[#5B6B63]"
               }`}
             >
               {format === fmt.id && (
@@ -114,9 +114,9 @@ export function LivePayloadPreview() {
               className={`inline-flex items-center gap-1.5 rounded-[8px] border px-2.5 py-1.5 text-[11.5px] font-medium transition ${
                 isSel
                   ? hasErr
-                    ? "border-red-400/35 bg-red-500/14 text-red-300"
-                    : "border-white/20 bg-white/[0.09] text-[#ECEEF2]"
-                  : "border-white/[0.07] bg-white/[0.02] text-[#8A8F98] hover:text-[#ECEEF2]"
+                    ? "border-red-400/35 bg-red-500/14 text-red-700"
+                    : "border-[#0F1713]/[0.18] bg-white shadow-xs text-[#0F1713]"
+                  : "border-[#0F1713]/[0.08] bg-[#0F1713]/[0.025] text-[#5B6B63] hover:text-[#0F1713]"
               }`}
             >
               <GisAssetIcon id={p.gisId} size={16} className="rounded-[4px]" />
@@ -126,7 +126,7 @@ export function LivePayloadPreview() {
                   {p.violations.length}
                 </span>
               ) : (
-                <KlCircleCheck size={12} className="text-[#10D683]" />
+                <KlCircleCheck size={12} className="text-[#16A23A]" />
               )}
             </button>
           );
@@ -135,18 +135,18 @@ export function LivePayloadPreview() {
 
       {/* Payload Viewer or Side-by-Side Diff */}
       {format === "diff" ? (
-        <div className="mt-3 divide-y divide-white/[0.06] rounded-[11px] border border-white/[0.08] bg-[#090B0E] p-3 text-[11.5px]">
+        <div className="mt-3 divide-y divide-[#0F1713]/[0.07] rounded-[11px] border border-[#0F1713]/[0.09] bg-[#F4F7F5] p-3 text-[11.5px]">
           {diffRows.map((row) => (
             <div key={row.field} className="py-2 first:pt-0 last:pb-0">
-              <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[#565860]">
+              <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[#7A8A82]">
                 {row.field}
               </div>
               <div className="flex items-center gap-2 font-mono-num">
-                <span className="truncate rounded bg-red-500/10 px-2 py-0.5 text-red-300/90 line-through">
+                <span className="truncate rounded bg-red-500/10 px-2 py-0.5 text-red-700 line-through">
                   {row.before}
                 </span>
-                <KlArrowRight size={12} className="shrink-0 text-[#565860]" />
-                <span className="truncate rounded bg-[#16A23A]/15 px-2 py-0.5 text-[#34D399]">
+                <KlArrowRight size={12} className="shrink-0 text-[#7A8A82]" />
+                <span className="truncate rounded bg-[#16A23A]/15 px-2 py-0.5 text-[#0F7A32]">
                   {row.after}
                 </span>
               </div>
@@ -159,10 +159,10 @@ export function LivePayloadPreview() {
           initial={{ opacity: 0.72 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.18 }}
-          className="mt-3 overflow-x-auto rounded-[11px] border border-white/[0.08] bg-[#090B0E] p-3.5 text-[11.5px] leading-relaxed text-[#CBD5E1]"
+          className="mt-3 overflow-x-auto rounded-[11px] border border-[#0F1713]/[0.09] bg-[#F4F7F5] p-3.5 text-[11.5px] leading-relaxed text-[#28362F]"
         >
-          <div className="mb-2 flex items-center justify-between border-b border-white/[0.06] pb-2">
-            <span className="font-mono-num text-[10.5px] uppercase text-[#565860]">
+          <div className="mb-2 flex items-center justify-between border-b border-[#0F1713]/[0.07] pb-2">
+            <span className="font-mono-num text-[10.5px] uppercase text-[#7A8A82]">
               {active.gisLabel} · {format}
             </span>
             <CopyBadge value={formattedCode} label="Копировать" className="text-[11px]" />
@@ -180,9 +180,9 @@ export function LivePayloadPreview() {
               initial={{ opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
-              className="flex items-center gap-2 rounded-[10px] border border-[#10D683]/22 bg-[#16A23A]/10 px-3 py-2 text-[12px] font-medium text-[#34D399]"
+              className="flex items-center gap-2 rounded-[10px] border border-[#16A23A]/22 bg-[#16A23A]/10 px-3 py-2 text-[12px] font-medium text-[#0F7A32]"
             >
-              <KlCircleCheck size={14} className="shrink-0 text-[#10D683]" />
+              <KlCircleCheck size={14} className="shrink-0 text-[#16A23A]" />
               <span>Пакет валиден и готов к подписанию УКЭП / МЧД 003</span>
             </motion.div>
           ) : (
@@ -198,13 +198,13 @@ export function LivePayloadPreview() {
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-start gap-2">
-                      <KlTriangleAlertFill size={14} className="mt-0.5 shrink-0 text-red-400" />
+                      <KlTriangleAlertFill size={14} className="mt-0.5 shrink-0 text-red-600" />
                       <div>
                         <div className="flex items-center gap-1.5 font-mono-num text-[11px]">
-                          <span className="font-semibold text-red-400">{v.code}</span>
-                          <span className="text-[#8A8F98]">· {v.field}</span>
+                          <span className="font-semibold text-red-600">{v.code}</span>
+                          <span className="text-[#5B6B63]">· {v.field}</span>
                         </div>
-                        <p className="mt-0.5 text-[11.5px] leading-snug text-red-200/90">
+                        <p className="mt-0.5 text-[11.5px] leading-snug text-red-800">
                           {v.message}
                         </p>
                       </div>

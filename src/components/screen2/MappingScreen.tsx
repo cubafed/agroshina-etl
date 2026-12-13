@@ -15,7 +15,7 @@ export function MappingScreen() {
       className="space-y-4"
     >
       <div className="flex items-center justify-between">
-        <h1 className="font-display text-[20px] font-semibold text-[#ECEEF2]">Схемы и НСИ</h1>
+        <h1 className="font-display text-[20px] font-semibold text-[#0F1713]">Схемы и НСИ</h1>
       </div>
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">

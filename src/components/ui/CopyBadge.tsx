@@ -34,13 +34,13 @@ export function CopyBadge({
       title={copied ? "Скопировано!" : title}
       className={`group/copy inline-flex items-center gap-1 rounded-[5px] transition ${
         copied
-          ? "text-[#34D399]"
-          : "text-[#8A8F98] hover:bg-white/[0.06] hover:text-[#ECEEF2]"
+          ? "text-[#0F7A32]"
+          : "text-[#5B6B63] hover:bg-white/90 hover:text-[#0F1713]"
       } ${iconOnly ? "p-1" : "px-1.5 py-0.5"} ${className}`}
     >
       {!iconOnly && <span className="font-mono-num">{label ?? value}</span>}
       {copied ? (
-        <Check className="h-3 w-3 shrink-0 text-[#10D683]" />
+        <Check className="h-3 w-3 shrink-0 text-[#16A23A]" />
       ) : (
         <Copy className="h-3 w-3 shrink-0 opacity-60 transition group-hover/copy:opacity-100" />
       )}

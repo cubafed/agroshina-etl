@@ -24,7 +24,7 @@ export function TransferDetailDrawer({ transfer, onClose }: TransferDetailDrawer
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 z-40 bg-black/55 backdrop-blur-[4px]"
+            className="fixed inset-0 z-40 bg-[#0F1713]/20 backdrop-blur-[4px]"
           />
 
           <motion.aside
@@ -36,17 +36,17 @@ export function TransferDetailDrawer({ transfer, onClose }: TransferDetailDrawer
             aria-label={`Детали трансфера ${transfer.code}`}
           >
             {/* Header */}
-            <div className="flex items-start justify-between gap-3 border-b border-white/[0.08] px-5 py-4">
+            <div className="flex items-start justify-between gap-3 border-b border-[#0F1713]/[0.09] px-5 py-4">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="rounded-[6px] bg-white/[0.07] px-1.5 py-0.5 font-mono-num text-[11px] font-semibold text-[#34D399]">
+                  <span className="rounded-[6px] bg-[#0F1713]/[0.06] px-1.5 py-0.5 font-mono-num text-[11px] font-semibold text-[#0F7A32]">
                     {transfer.code}
                   </span>
-                  <span className="rounded-[6px] border border-white/[0.08] px-1.5 py-0.5 text-[11px] text-[#8A8F98]">
+                  <span className="rounded-[6px] border border-[#0F1713]/[0.09] px-1.5 py-0.5 text-[11px] text-[#5B6B63]">
                     {transfer.modeLabel}
                   </span>
                 </div>
-                <h3 className="mt-1.5 font-display text-[15px] font-semibold leading-snug text-[#ECEEF2]">
+                <h3 className="mt-1.5 font-display text-[15px] font-semibold leading-snug text-[#0F1713]">
                   {transfer.name}
                 </h3>
               </div>
@@ -54,7 +54,7 @@ export function TransferDetailDrawer({ transfer, onClose }: TransferDetailDrawer
               <button
                 type="button"
                 onClick={onClose}
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/[0.08] text-[#8A8F98] transition hover:bg-white/[0.08] hover:text-[#ECEEF2]"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#0F1713]/[0.09] text-[#5B6B63] transition hover:bg-[#0F1713]/[0.06] hover:text-[#0F1713]"
               >
                 <KlX size={14} />
               </button>
@@ -62,44 +62,44 @@ export function TransferDetailDrawer({ transfer, onClose }: TransferDetailDrawer
 
             {/* Body */}
             <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
-              <p className="text-[12.5px] leading-relaxed text-[#94A3B8]">
+              <p className="text-[12.5px] leading-relaxed text-[#4A5A52]">
                 {transfer.description}
               </p>
 
               {/* Key Telemetry Grid */}
-              <div className="grid grid-cols-3 divide-x divide-white/[0.07] rounded-[11px] border border-white/[0.07] bg-white/[0.025] py-3">
+              <div className="grid grid-cols-3 divide-x divide-[#0F1713]/[0.08] rounded-[11px] border border-[#0F1713]/[0.08] bg-white/65 py-3">
                 <div className="px-3">
-                  <div className="text-[10.5px] text-[#565860]">Лаг CDC</div>
-                  <div className="mt-0.5 font-mono-num text-[14px] font-semibold text-[#ECEEF2]">
+                  <div className="text-[10.5px] text-[#7A8A82]">Лаг CDC</div>
+                  <div className="mt-0.5 font-mono-num text-[14px] font-semibold text-[#0F1713]">
                     {transfer.lagMs} мс
                   </div>
                 </div>
                 <div className="px-3">
-                  <div className="text-[10.5px] text-[#565860]">Всего перенесено</div>
-                  <div className="mt-0.5 font-mono-num text-[14px] font-semibold text-[#ECEEF2]">
+                  <div className="text-[10.5px] text-[#7A8A82]">Всего перенесено</div>
+                  <div className="mt-0.5 font-mono-num text-[14px] font-semibold text-[#0F1713]">
                     {transfer.totalTransferred.toLocaleString("ru-RU")}
                   </div>
                 </div>
                 <div className="px-3">
-                  <div className="text-[10.5px] text-[#565860]">ФЛК First-Pass</div>
-                  <div className="mt-0.5 font-mono-num text-[14px] font-semibold text-[#34D399]">
+                  <div className="text-[10.5px] text-[#7A8A82]">ФЛК First-Pass</div>
+                  <div className="mt-0.5 font-mono-num text-[14px] font-semibold text-[#0F7A32]">
                     {transfer.flkPassPct}%
                   </div>
                 </div>
               </div>
 
               {/* Route Breakdown */}
-              <div className="rounded-[12px] border border-white/[0.07] bg-white/[0.02] p-3.5">
-                <div className="mb-2 text-[10.5px] font-semibold uppercase tracking-wider text-[#565860]">
+              <div className="rounded-[12px] border border-[#0F1713]/[0.08] bg-[#0F1713]/[0.025] p-3.5">
+                <div className="mb-2 text-[10.5px] font-semibold uppercase tracking-wider text-[#7A8A82]">
                   Маршрут репликации
                 </div>
                 <div className="space-y-2 text-[12px]">
                   <div className="flex items-center justify-between">
-                    <span className="text-[#8A8F98]">Источники</span>
-                    <span className="font-medium text-[#ECEEF2]">{transfer.sourceLabels.join(" + ")}</span>
+                    <span className="text-[#5B6B63]">Источники</span>
+                    <span className="font-medium text-[#0F1713]">{transfer.sourceLabels.join(" + ")}</span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-[#8A8F98]">Целевые ФГИС</span>
+                    <span className="text-[#5B6B63]">Целевые ФГИС</span>
                     <div className="flex items-center gap-1.5">
                       {transfer.targetGis.map((gid) => (
                         <GisAssetIcon key={gid} id={gid} size={22} className="rounded-[6px]" />
@@ -107,8 +107,8 @@ export function TransferDetailDrawer({ transfer, onClose }: TransferDetailDrawer
                     </div>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-[#8A8F98]">Регламент</span>
-                    <span className="font-mono-num text-[#ECEEF2]">{transfer.schedule}</span>
+                    <span className="text-[#5B6B63]">Регламент</span>
+                    <span className="font-mono-num text-[#0F1713]">{transfer.schedule}</span>
                   </div>
                 </div>
               </div>
@@ -116,29 +116,29 @@ export function TransferDetailDrawer({ transfer, onClose }: TransferDetailDrawer
               {/* Execution Logs (JetBrains Mono — neutral enterprise console) */}
               <div>
                 <div className="mb-2 flex items-center justify-between">
-                  <span className="text-[10.5px] font-semibold uppercase tracking-wider text-[#565860]">
+                  <span className="text-[10.5px] font-semibold uppercase tracking-wider text-[#7A8A82]">
                     Журнал выполнения (Live Logs)
                   </span>
-                  <span className="font-mono-num text-[10.5px] text-[#565860]">
+                  <span className="font-mono-num text-[10.5px] text-[#7A8A82]">
                     Посл. синк: {transfer.lastSyncAt}
                   </span>
                 </div>
-                <div className="space-y-1.5 rounded-[12px] border border-white/[0.07] bg-[#090B0E] p-3 font-mono-num text-[11px]">
+                <div className="space-y-1.5 rounded-[12px] border border-[#0F1713]/[0.08] bg-[#F4F7F5] p-3 font-mono-num text-[11px]">
                   {transfer.logs.map((log, i) => (
                     <div key={i} className="flex items-start gap-2 leading-relaxed">
-                      <span className="shrink-0 text-[#565860]">{log.time}</span>
+                      <span className="shrink-0 text-[#7A8A82]">{log.time}</span>
                       <span
                         className={`shrink-0 font-semibold ${
                           log.level === "ERROR"
-                            ? "text-red-400"
+                            ? "text-red-600"
                             : log.level === "WARN"
-                            ? "text-amber-400"
-                            : "text-[#34D399]"
+                            ? "text-amber-700"
+                            : "text-[#0F7A32]"
                         }`}
                       >
                         [{log.level}]
                       </span>
-                      <span className="text-[#CBD5E1]">{log.message}</span>
+                      <span className="text-[#28362F]">{log.message}</span>
                     </div>
                   ))}
                 </div>
@@ -146,11 +146,11 @@ export function TransferDetailDrawer({ transfer, onClose }: TransferDetailDrawer
             </div>
 
             {/* Footer Actions */}
-            <div className="flex items-center justify-between gap-2 border-t border-white/[0.08] bg-white/[0.02] px-5 py-3.5">
+            <div className="flex items-center justify-between gap-2 border-t border-[#0F1713]/[0.09] bg-[#0F1713]/[0.025] px-5 py-3.5">
               <button
                 type="button"
                 onClick={() => toggleTransferPause(transfer.id)}
-                className="inline-flex h-9 items-center gap-1.5 rounded-[9px] border border-white/[0.10] bg-white/[0.04] px-3.5 text-[12.5px] font-medium text-[#ECEEF2] transition hover:bg-white/[0.08]"
+                className="inline-flex h-9 items-center gap-1.5 rounded-[9px] border border-[#0F1713]/[0.11] bg-[#0F1713]/[0.035] px-3.5 text-[12.5px] font-medium text-[#0F1713] transition hover:bg-[#0F1713]/[0.06]"
               >
                 {transfer.status === "paused" ? (
                   <>

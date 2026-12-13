@@ -247,7 +247,7 @@ export function CommandPalette() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.14 }}
             onClick={() => setCommandOpen(false)}
-            className="fixed inset-0 z-[80] bg-black/55 backdrop-blur-[4px]"
+            className="fixed inset-0 z-[80] bg-[#0F1713]/20 backdrop-blur-[4px]"
           />
 
           <motion.div
@@ -260,17 +260,17 @@ export function CommandPalette() {
             aria-label="Командная палитра АгроШина"
           >
             {/* Input Bar */}
-            <div className="flex h-[50px] items-center gap-3 border-b border-white/[0.08] px-4">
-              <KlSearch size={16} className="text-[#8A8F98]" />
+            <div className="flex h-[50px] items-center gap-3 border-b border-[#0F1713]/[0.09] px-4">
+              <KlSearch size={16} className="text-[#5B6B63]" />
               <input
                 ref={inputRef}
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Поиск трансферов, эндпоинтов, СДИЗ/ВСД или команд..."
-                className="flex-1 bg-transparent text-[14.5px] text-[#ECEEF2] placeholder-[#565860] outline-none"
+                className="flex-1 bg-transparent text-[14.5px] text-[#0F1713] placeholder-[#86968E] outline-none"
               />
-              <kbd className="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono-num text-[10.5px] text-[#8A8F98]">
+              <kbd className="rounded bg-[#0F1713]/[0.055] px-1.5 py-0.5 font-mono-num text-[10.5px] text-[#5B6B63]">
                 ESC
               </kbd>
             </div>
@@ -278,7 +278,7 @@ export function CommandPalette() {
             {/* Results List */}
             <div className="max-h-[360px] overflow-y-auto p-2">
               {filtered.length === 0 ? (
-                <div className="py-10 text-center text-[13px] text-[#565860]">
+                <div className="py-10 text-center text-[13px] text-[#7A8A82]">
                   Ничего не найдено по запросу «{query}»
                 </div>
               ) : (
@@ -294,22 +294,22 @@ export function CommandPalette() {
                         setCommandOpen(false);
                       }}
                       className={`relative flex w-full items-center justify-between gap-3 rounded-[8px] px-3 py-2 text-left transition ${
-                        sel ? "bg-white/[0.07] text-[#ECEEF2]" : "text-[#8A8F98]"
+                        sel ? "bg-[#0F1713]/[0.06] text-[#0F1713]" : "text-[#5B6B63]"
                       }`}
                     >
                       {sel && (
-                        <span className="absolute bottom-1.5 left-0 top-1.5 w-[2px] rounded-full bg-[#10D683]" />
+                        <span className="absolute bottom-1.5 left-0 top-1.5 w-[2px] rounded-full bg-[#16A23A]" />
                       )}
                       <div className="flex min-w-0 items-center gap-2.5">
-                        <span className={sel ? "text-[#10D683]" : "text-[#565860]"}>
+                        <span className={sel ? "text-[#16A23A]" : "text-[#7A8A82]"}>
                           {item.icon}
                         </span>
                         <div className="min-w-0">
                           <div className="truncate text-[13px] font-medium">{item.label}</div>
-                          <div className="truncate text-[11px] text-[#565860]">{item.meta}</div>
+                          <div className="truncate text-[11px] text-[#7A8A82]">{item.meta}</div>
                         </div>
                       </div>
-                      <span className="shrink-0 font-mono-num text-[10.5px] text-[#565860]">
+                      <span className="shrink-0 font-mono-num text-[10.5px] text-[#7A8A82]">
                         {item.shortcut ?? item.group}
                       </span>
                     </button>

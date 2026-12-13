@@ -126,7 +126,7 @@ export function SideNav({ collapsed, onToggleCollapse }: SideNavProps) {
             <button
               type="button"
               onClick={() => (collapsed ? onToggleCollapse() : setOrgOpen((v) => !v))}
-              className={`group flex min-w-0 flex-1 items-center gap-2.5 rounded-[11px] p-1 text-left transition hover:bg-white/[0.05] ${
+              className={`group flex min-w-0 flex-1 items-center gap-2.5 rounded-[11px] p-1 text-left transition hover:bg-white/85 ${
                 collapsed ? "justify-center" : ""
               }`}
               title="Агрохолдинг «Кубань-Агро» — выбор профиля"
@@ -135,12 +135,12 @@ export function SideNav({ collapsed, onToggleCollapse }: SideNavProps) {
               {!collapsed && (
                 <div className="min-w-0 flex-1 leading-tight">
                   <div className="flex items-center gap-1">
-                    <span className="truncate font-display text-[13.5px] font-semibold text-[#ECEEF2]">
+                    <span className="truncate font-display text-[13.5px] font-semibold text-[#0F1713]">
                       АгроШина
                     </span>
-                    <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#8A8F98] transition group-hover:text-[#ECEEF2]" />
+                    <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#5B6B63] transition group-hover:text-[#0F1713]" />
                   </div>
-                  <p className="truncate text-[10.5px] text-[#8A8F98]">
+                  <p className="truncate text-[10.5px] text-[#5B6B63]">
                     Кубань-Агро · {PROFILE_META[profile].label}
                   </p>
                 </div>
@@ -152,7 +152,7 @@ export function SideNav({ collapsed, onToggleCollapse }: SideNavProps) {
               onClick={onToggleCollapse}
               aria-label={collapsed ? "Развернуть боковое меню" : "Свернуть боковое меню"}
               title={collapsed ? "Развернуть меню (⌘B)" : "Свернуть меню (⌘B)"}
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-[#8A8F98] transition hover:bg-white/[0.08] hover:text-[#ECEEF2]"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#0F1713]/[0.09] bg-white/70 text-[#5B6B63] transition hover:bg-[#0F1713]/[0.06] hover:text-[#0F1713]"
             >
               {collapsed ? (
                 <PanelLeftOpen className="h-3.5 w-3.5" />
@@ -172,7 +172,7 @@ export function SideNav({ collapsed, onToggleCollapse }: SideNavProps) {
                 transition={SPRINGS.snappy}
                 className="liquid-glass-drawer absolute left-0 right-0 top-[46px] z-50 rounded-[14px] p-1.5"
               >
-                <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#565860]">
+                <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#7A8A82]">
                   Контур хозяйства
                 </div>
                 {(["all", "crop", "livestock"] as FarmProfile[]).map((p) => {
@@ -187,15 +187,15 @@ export function SideNav({ collapsed, onToggleCollapse }: SideNavProps) {
                       }}
                       className={`flex w-full items-center justify-between rounded-[9px] px-2.5 py-2 text-left transition ${
                         active
-                          ? "bg-white/[0.08] text-[#ECEEF2]"
-                          : "text-[#8A8F98] hover:bg-white/[0.04] hover:text-[#ECEEF2]"
+                          ? "bg-[#0F1713]/[0.07] text-[#0F1713]"
+                          : "text-[#5B6B63] hover:bg-[#0F1713]/[0.04] hover:text-[#0F1713]"
                       }`}
                     >
                       <div>
                         <div className="text-[12px] font-medium">{PROFILE_META[p].label}</div>
-                        <div className="text-[10.5px] text-[#565860]">{PROFILE_META[p].scope}</div>
+                        <div className="text-[10.5px] text-[#7A8A82]">{PROFILE_META[p].scope}</div>
                       </div>
-                      {active && <span className="h-1.5 w-1.5 rounded-full bg-[#10D683]" />}
+                      {active && <span className="h-1.5 w-1.5 rounded-full bg-[#16A23A]" />}
                     </button>
                   );
                 })}
@@ -209,7 +209,7 @@ export function SideNav({ collapsed, onToggleCollapse }: SideNavProps) {
           type="button"
           onClick={() => setCommandOpen(true)}
           title="Быстрый поиск и команды (⌘K)"
-          className={`flex items-center rounded-[10px] border border-white/[0.08] bg-white/[0.03] text-[#8A8F98] transition hover:border-white/[0.14] hover:bg-white/[0.06] hover:text-[#ECEEF2] ${
+          className={`flex items-center rounded-[10px] border border-[#0F1713]/[0.09] bg-white/70 text-[#5B6B63] transition hover:border-[#0F1713]/[0.18] hover:bg-white/90 hover:text-[#0F1713] ${
             collapsed ? "h-9 justify-center px-0" : "h-9 justify-between px-2.5"
           }`}
         >
@@ -218,7 +218,7 @@ export function SideNav({ collapsed, onToggleCollapse }: SideNavProps) {
             {!collapsed && <span>Поиск и команды...</span>}
           </span>
           {!collapsed && (
-            <kbd className="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono-num text-[10px] text-[#8A8F98]">
+            <kbd className="rounded bg-[#0F1713]/[0.055] px-1.5 py-0.5 font-mono-num text-[10px] text-[#5B6B63]">
               ⌘K
             </kbd>
           )}
@@ -227,7 +227,7 @@ export function SideNav({ collapsed, onToggleCollapse }: SideNavProps) {
         {/* Primary 4-Section Yandex Data Transfer Navigation */}
         <div className="flex-1 overflow-y-auto overflow-x-hidden">
           {!collapsed && (
-            <div className="mb-1.5 px-2 text-[10px] font-semibold uppercase tracking-wider text-[#565860]">
+            <div className="mb-1.5 px-2 text-[10px] font-semibold uppercase tracking-wider text-[#7A8A82]">
               Data Transfer АПК
             </div>
           )}
@@ -244,8 +244,8 @@ export function SideNav({ collapsed, onToggleCollapse }: SideNavProps) {
                     collapsed ? "h-10 justify-center px-0" : "h-9 justify-between px-2.5"
                   } ${
                     active
-                      ? "text-[#ECEEF2]"
-                      : "text-[#8A8F98] hover:bg-white/[0.04] hover:text-[#ECEEF2]"
+                      ? "text-[#0F1713]"
+                      : "text-[#5B6B63] hover:bg-[#0F1713]/[0.04] hover:text-[#0F1713]"
                   }`}
                 >
                   {active && (
@@ -259,12 +259,12 @@ export function SideNav({ collapsed, onToggleCollapse }: SideNavProps) {
                     <motion.span
                       layoutId="side-nav-dark-bar"
                       transition={SPRINGS.snappy}
-                      className="absolute bottom-2 left-0 top-2 w-[2px] rounded-full bg-[#10D683]"
+                      className="absolute bottom-2 left-0 top-2 w-[2px] rounded-full bg-[#16A23A]"
                     />
                   )}
 
                   <span className="inline-flex items-center gap-2.5">
-                    <span className={active ? "text-[#10D683]" : "text-[#8A8F98]"}>{item.icon}</span>
+                    <span className={active ? "text-[#16A23A]" : "text-[#5B6B63]"}>{item.icon}</span>
                     {!collapsed && <span className="text-[13px] font-medium">{item.label}</span>}
                   </span>
 
@@ -272,10 +272,10 @@ export function SideNav({ collapsed, onToggleCollapse }: SideNavProps) {
                     <span
                       className={`rounded-[6px] px-1.5 py-[1px] font-mono-num text-[10.5px] font-medium ${
                         item.badgeTone === "error"
-                          ? "bg-red-500/14 text-red-400"
+                          ? "bg-red-500/14 text-red-600"
                           : item.badgeTone === "warn"
-                          ? "bg-amber-500/14 text-amber-400"
-                          : "bg-white/[0.06] text-[#8A8F98]"
+                          ? "bg-amber-500/14 text-amber-700"
+                          : "bg-[#0F1713]/[0.055] text-[#5B6B63]"
                       }`}
                     >
                       {item.badge}
@@ -288,14 +288,14 @@ export function SideNav({ collapsed, onToggleCollapse }: SideNavProps) {
 
           {/* Compact GIS Health Indicator List (Expanded only) */}
           {!collapsed && (
-            <div className="mt-5 border-t border-white/[0.06] pt-3.5">
+            <div className="mt-5 border-t border-[#0F1713]/[0.07] pt-3.5">
               <div className="mb-2 flex items-center justify-between px-2">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-[#565860]">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-[#7A8A82]">
                   Шлюзы ФГИС
                 </span>
                 <span
                   className={`font-mono-num text-[10.5px] font-medium ${
-                    hasDegraded ? "text-red-400" : "text-[#34D399]"
+                    hasDegraded ? "text-red-600" : "text-[#0F7A32]"
                   }`}
                 >
                   {healthyGisCount}/{activeGisCount}
@@ -318,17 +318,17 @@ export function SideNav({ collapsed, onToggleCollapse }: SideNavProps) {
                       key={g.id}
                       type="button"
                       onClick={() => setScreen("endpoints")}
-                      className="flex w-full items-center justify-between rounded-[8px] px-1.5 py-1 text-left transition hover:bg-white/[0.04]"
+                      className="flex w-full items-center justify-between rounded-[8px] px-1.5 py-1 text-left transition hover:bg-[#0F1713]/[0.04]"
                     >
                       <span className="inline-flex min-w-0 items-center gap-2">
                         <GisAssetIcon id={g.id} size={18} className="rounded-[5px]" />
-                        <span className="truncate text-[11.5px] text-[#94A3B8]">{g.name}</span>
+                        <span className="truncate text-[11.5px] text-[#4A5A52]">{g.name}</span>
                       </span>
-                      <span className="inline-flex items-center gap-1.5 font-mono-num text-[10px] text-[#565860]">
+                      <span className="inline-flex items-center gap-1.5 font-mono-num text-[10px] text-[#7A8A82]">
                         {isDown ? (
-                          <span className="text-red-400">503</span>
+                          <span className="text-red-600">503</span>
                         ) : isWarn ? (
-                          <span className="text-amber-400">30%</span>
+                          <span className="text-amber-700">30%</span>
                         ) : (
                           <span>{ep?.latencyMs ?? 96}ms</span>
                         )}
@@ -338,7 +338,7 @@ export function SideNav({ collapsed, onToggleCollapse }: SideNavProps) {
                               ? "bg-red-500"
                               : isWarn
                               ? "bg-amber-400"
-                              : "bg-[#10D683]"
+                              : "bg-[#16A23A]"
                           }`}
                         />
                       </span>
@@ -352,29 +352,29 @@ export function SideNav({ collapsed, onToggleCollapse }: SideNavProps) {
       </div>
 
       {/* Bottom: CryptoPro DSS / MChD 003 Status + Engineering Diagnostics */}
-      <div className="mt-2 space-y-1.5 border-t border-white/[0.07] pt-2.5">
+      <div className="mt-2 space-y-1.5 border-t border-[#0F1713]/[0.08] pt-2.5">
         {!collapsed ? (
           <button
             type="button"
             onClick={() => setMchdModalOpen(true)}
             title="Открыть сертификат УКЭП и МЧД формат 003"
-            className="flex w-full items-center justify-between rounded-[10px] border border-white/[0.06] bg-white/[0.025] px-2.5 py-2 text-left transition hover:border-[#10D683]/30 hover:bg-white/[0.05]"
+            className="flex w-full items-center justify-between rounded-[10px] border border-[#0F1713]/[0.07] bg-white/65 px-2.5 py-2 text-left transition hover:border-[#16A23A]/30 hover:bg-white/85"
           >
             <div className="flex items-center gap-2">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#10D683]" />
+              <ShieldCheck className="h-3.5 w-3.5 text-[#16A23A]" />
               <div className="leading-tight">
-                <div className="text-[11px] font-medium text-[#ECEEF2]">УКЭП · МЧД 003</div>
-                <div className="font-mono-num text-[9.5px] text-[#565860]">КриптоПро DSS · OK</div>
+                <div className="text-[11px] font-medium text-[#0F1713]">УКЭП · МЧД 003</div>
+                <div className="font-mono-num text-[9.5px] text-[#7A8A82]">КриптоПро DSS · OK</div>
               </div>
             </div>
-            <span className="h-1.5 w-1.5 rounded-full bg-[#10D683] shadow-[0_0_6px_rgba(16,214,131,0.5)]" />
+            <span className="h-1.5 w-1.5 rounded-full bg-[#16A23A] shadow-[0_0_6px_rgba(16,214,131,0.5)]" />
           </button>
         ) : (
           <button
             type="button"
             onClick={() => setMchdModalOpen(true)}
             title="УКЭП · МЧД 003 (КриптоПро DSS · OK)"
-            className="flex h-9 w-full items-center justify-center rounded-[10px] border border-white/[0.07] bg-white/[0.025] text-[#10D683] transition hover:border-[#10D683]/35 hover:bg-white/[0.06]"
+            className="flex h-9 w-full items-center justify-center rounded-[10px] border border-[#0F1713]/[0.08] bg-white/65 text-[#16A23A] transition hover:border-[#16A23A]/35 hover:bg-white/90"
           >
             <ShieldCheck className="h-4 w-4" />
           </button>
@@ -384,7 +384,7 @@ export function SideNav({ collapsed, onToggleCollapse }: SideNavProps) {
           type="button"
           onClick={() => setDiagnosticsOpen(true)}
           title="Диагностика отказоустойчивости и нагрузки"
-          className={`flex w-full items-center rounded-[10px] border border-white/[0.07] bg-white/[0.02] text-[#8A8F98] transition hover:border-white/[0.14] hover:bg-white/[0.06] hover:text-[#ECEEF2] ${
+          className={`flex w-full items-center rounded-[10px] border border-[#0F1713]/[0.08] bg-[#0F1713]/[0.025] text-[#5B6B63] transition hover:border-[#0F1713]/[0.18] hover:bg-white/90 hover:text-[#0F1713] ${
             collapsed ? "h-9 justify-center px-0" : "h-8 justify-between px-2.5"
           }`}
         >

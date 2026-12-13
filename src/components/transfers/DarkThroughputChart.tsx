@@ -82,10 +82,10 @@ export function DarkThroughputChart() {
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="font-display text-[14px] font-semibold text-[#ECEEF2]">
+          <h3 className="font-display text-[14px] font-semibold text-[#0F1713]">
             Пропускная способность по шлюзам ФГИС (24ч)
           </h3>
-          <p className="text-[11.5px] text-[#8A8F98]">
+          <p className="text-[11.5px] text-[#5B6B63]">
             Документов в час · клик по легенде изолирует канал
           </p>
         </div>
@@ -100,10 +100,10 @@ export function DarkThroughputChart() {
                 onClick={() => setIsolated((p) => (p === s.id ? null : s.id))}
                 className={`inline-flex items-center gap-1.5 rounded-[7px] border px-2 py-1 text-[11px] font-medium transition ${
                   isolated === s.id
-                    ? "border-white/20 bg-white/[0.08] text-[#ECEEF2]"
+                    ? "border-[#0F1713]/[0.18] bg-[#0F1713]/[0.07] text-[#0F1713]"
                     : dim
-                    ? "border-transparent bg-transparent text-[#565860]"
-                    : "border-white/[0.07] bg-white/[0.025] text-[#8A8F98] hover:text-[#ECEEF2]"
+                    ? "border-transparent bg-transparent text-[#7A8A82]"
+                    : "border-[#0F1713]/[0.08] bg-white/65 text-[#5B6B63] hover:text-[#0F1713]"
                 }`}
               >
                 <span className="h-2 w-2 rounded-full" style={{ backgroundColor: s.color }} />
@@ -141,14 +141,14 @@ export function DarkThroughputChart() {
                   x2={W - pad.right}
                   y1={y}
                   y2={y}
-                  stroke="rgba(255,255,255,0.06)"
+                  stroke="rgba(15,23,19,0.08)"
                   strokeDasharray={t === 0 ? undefined : "3 4"}
                 />
                 <text
                   x={pad.left - 8}
                   y={y + 3.5}
                   textAnchor="end"
-                  fill="#565860"
+                  fill="#7A8A82"
                   fontSize="10"
                   fontFamily="JetBrains Mono, monospace"
                 >
@@ -203,7 +203,7 @@ export function DarkThroughputChart() {
                 x2={springX}
                 y1={pad.top}
                 y2={pad.top + plotH}
-                stroke="rgba(255,255,255,0.28)"
+                stroke="rgba(15,23,19,0.28)"
                 strokeWidth={1}
                 strokeDasharray="3 3"
               />
@@ -216,7 +216,7 @@ export function DarkThroughputChart() {
                     cy={yFor(active[s.id])}
                     r={3.5}
                     fill={s.color}
-                    stroke="#0B0E11"
+                    stroke="#FFFFFF"
                     strokeWidth={1.6}
                   />
                 );
@@ -237,18 +237,18 @@ export function DarkThroughputChart() {
               }}
               className="liquid-glass-drawer pointer-events-none absolute top-2 z-20 w-[195px] rounded-[11px] p-2.5"
             >
-              <div className="mb-1.5 flex items-center justify-between border-b border-white/[0.08] pb-1 font-mono-num text-[11px]">
-                <span className="text-[#34D399]">{active.hour}</span>
-                <span className="font-semibold text-[#ECEEF2]">{activeSum.toLocaleString("ru-RU")}</span>
+              <div className="mb-1.5 flex items-center justify-between border-b border-[#0F1713]/[0.09] pb-1 font-mono-num text-[11px]">
+                <span className="text-[#0F7A32]">{active.hour}</span>
+                <span className="font-semibold text-[#0F1713]">{activeSum.toLocaleString("ru-RU")}</span>
               </div>
               <div className="space-y-1">
                 {visible.map((s) => (
                   <div key={s.id} className="flex items-center justify-between text-[11px]">
-                    <span className="inline-flex items-center gap-1.5 text-[#8A8F98]">
+                    <span className="inline-flex items-center gap-1.5 text-[#5B6B63]">
                       <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: s.color }} />
                       {s.label}
                     </span>
-                    <span className="font-mono-num text-[#ECEEF2]">
+                    <span className="font-mono-num text-[#0F1713]">
                       {active[s.id].toLocaleString("ru-RU")}
                     </span>
                   </div>

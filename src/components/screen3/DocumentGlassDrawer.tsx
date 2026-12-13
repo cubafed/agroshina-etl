@@ -190,7 +190,7 @@ export function DocumentGlassDrawer({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
             onClick={onClose}
-            className="fixed inset-0 z-40 bg-black/55 backdrop-blur-[4px]"
+            className="fixed inset-0 z-40 bg-[#0F1713]/20 backdrop-blur-[4px]"
           />
 
           <motion.aside
@@ -202,20 +202,20 @@ export function DocumentGlassDrawer({
             aria-label={`Инспектор документа ${doc.docNumber}`}
           >
             {/* Header */}
-            <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] px-5 py-4">
+            <div className="flex items-center justify-between gap-2 border-b border-[#0F1713]/[0.09] px-5 py-4">
               <div className="flex min-w-0 items-center gap-2.5">
                 <GisAssetIcon id={doc.gisId} size={32} />
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <span className="rounded-[5px] bg-white/[0.07] px-1.5 py-0.5 font-mono-num text-[10.5px] font-medium text-[#CBD5E1]">
+                    <span className="rounded-[5px] bg-[#0F1713]/[0.06] px-1.5 py-0.5 font-mono-num text-[10.5px] font-medium text-[#28362F]">
                       {doc.entityType}
                     </span>
-                    <h3 className="truncate font-display text-[15px] font-semibold text-[#ECEEF2]">
+                    <h3 className="truncate font-display text-[15px] font-semibold text-[#0F1713]">
                       {doc.docNumber}
                     </h3>
                     <CopyBadge value={doc.docNumber} iconOnly title="Скопировать номер документа" />
                   </div>
-                  <p className="mt-0.5 truncate text-[11.5px] text-[#8A8F98]">
+                  <p className="mt-0.5 truncate text-[11.5px] text-[#5B6B63]">
                     {GIS_NAMES[doc.gisId]} · {doc.runId}
                   </p>
                 </div>
@@ -227,7 +227,7 @@ export function DocumentGlassDrawer({
                   disabled={!prevDoc}
                   onClick={() => prevDoc && onSelectDoc(prevDoc.id)}
                   title="Предыдущий (←)"
-                  className="flex h-7 w-7 items-center justify-center rounded-[7px] border border-white/[0.08] text-[#8A8F98] transition hover:bg-white/[0.08] hover:text-[#ECEEF2] disabled:opacity-30"
+                  className="flex h-7 w-7 items-center justify-center rounded-[7px] border border-[#0F1713]/[0.09] text-[#5B6B63] transition hover:bg-[#0F1713]/[0.06] hover:text-[#0F1713] disabled:opacity-30"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" />
                 </button>
@@ -236,7 +236,7 @@ export function DocumentGlassDrawer({
                   disabled={!nextDoc}
                   onClick={() => nextDoc && onSelectDoc(nextDoc.id)}
                   title="Следующий (→)"
-                  className="flex h-7 w-7 items-center justify-center rounded-[7px] border border-white/[0.08] text-[#8A8F98] transition hover:bg-white/[0.08] hover:text-[#ECEEF2] disabled:opacity-30"
+                  className="flex h-7 w-7 items-center justify-center rounded-[7px] border border-[#0F1713]/[0.09] text-[#5B6B63] transition hover:bg-[#0F1713]/[0.06] hover:text-[#0F1713] disabled:opacity-30"
                 >
                   <KlChevronRight size={14} />
                 </button>
@@ -244,7 +244,7 @@ export function DocumentGlassDrawer({
                   type="button"
                   onClick={onClose}
                   title="Закрыть (Esc)"
-                  className="ml-1 flex h-7 w-7 items-center justify-center rounded-[7px] border border-white/[0.08] text-[#8A8F98] transition hover:bg-white/[0.08] hover:text-[#ECEEF2]"
+                  className="ml-1 flex h-7 w-7 items-center justify-center rounded-[7px] border border-[#0F1713]/[0.09] text-[#5B6B63] transition hover:bg-[#0F1713]/[0.06] hover:text-[#0F1713]"
                 >
                   <KlX size={14} />
                 </button>
@@ -252,8 +252,8 @@ export function DocumentGlassDrawer({
             </div>
 
             {/* Subheader */}
-            <div className="flex items-center justify-between border-b border-white/[0.06] px-5 py-2.5">
-              <div className="inline-flex rounded-[8px] border border-white/[0.08] bg-[#0B0D10] p-0.5">
+            <div className="flex items-center justify-between border-b border-[#0F1713]/[0.07] px-5 py-2.5">
+              <div className="inline-flex rounded-[8px] border border-[#0F1713]/[0.09] bg-[#F0F5F2]/90 p-0.5">
                 {(
                   [
                     { id: "visual", label: "Карточка и Lineage" },
@@ -265,7 +265,7 @@ export function DocumentGlassDrawer({
                     type="button"
                     onClick={() => setViewMode(t.id)}
                     className={`relative rounded-[6px] px-2.5 py-1 text-[11.5px] font-medium transition ${
-                      viewMode === t.id ? "text-[#ECEEF2]" : "text-[#8A8F98]"
+                      viewMode === t.id ? "text-[#0F1713]" : "text-[#5B6B63]"
                     }`}
                   >
                     {viewMode === t.id && (
@@ -283,10 +283,10 @@ export function DocumentGlassDrawer({
               <span
                 className={`inline-flex h-[22px] items-center gap-1.5 rounded-[6px] border px-2 text-[11px] font-medium ${
                   doc.status === "delivered"
-                    ? "border-[#10D683]/25 bg-[#16A23A]/14 text-[#34D399]"
+                    ? "border-[#16A23A]/25 bg-[#16A23A]/14 text-[#0F7A32]"
                     : doc.status === "queued"
-                    ? "border-amber-400/25 bg-amber-500/14 text-amber-400"
-                    : "border-red-400/25 bg-red-500/14 text-red-400"
+                    ? "border-amber-400/25 bg-amber-500/14 text-amber-700"
+                    : "border-red-400/25 bg-red-500/14 text-red-600"
                 }`}
               >
                 {doc.status === "delivered"
@@ -300,9 +300,9 @@ export function DocumentGlassDrawer({
             {/* Body */}
             <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
               {viewMode === "raw" ? (
-                <div className="rounded-[12px] border border-white/[0.08] bg-[#090B0E] p-3.5 text-[11.5px] leading-relaxed text-[#CBD5E1]">
-                  <div className="mb-2 flex items-center justify-between border-b border-white/[0.06] pb-2">
-                    <span className="font-mono-num text-[10.5px] text-[#565860]">Canonical Payload JSON</span>
+                <div className="rounded-[12px] border border-[#0F1713]/[0.09] bg-[#F4F7F5] p-3.5 text-[11.5px] leading-relaxed text-[#28362F]">
+                  <div className="mb-2 flex items-center justify-between border-b border-[#0F1713]/[0.07] pb-2">
+                    <span className="font-mono-num text-[10.5px] text-[#7A8A82]">Canonical Payload JSON</span>
                     <CopyBadge value={rawJson} label="Копировать JSON" className="text-[11px]" />
                   </div>
                   <pre className="font-mono-num whitespace-pre-wrap break-all">{rawJson}</pre>
@@ -310,12 +310,12 @@ export function DocumentGlassDrawer({
               ) : (
                 <>
                   {/* Interactive Visual ETL Data Lineage Trace */}
-                  <div className="rounded-[12px] border border-white/[0.07] bg-white/[0.025] p-3.5">
+                  <div className="rounded-[12px] border border-[#0F1713]/[0.08] bg-white/65 p-3.5">
                     <div className="mb-2.5 flex items-center justify-between">
-                      <span className="text-[10.5px] font-semibold uppercase tracking-wider text-[#565860]">
+                      <span className="text-[10.5px] font-semibold uppercase tracking-wider text-[#7A8A82]">
                         ETL Data Lineage (клик по этапу)
                       </span>
-                      <span className="font-mono-num text-[10.5px] text-[#8A8F98]">
+                      <span className="font-mono-num text-[10.5px] text-[#5B6B63]">
                         {doc.status === "delivered" ? "Итого: 245 ms" : "Остановлен"}
                       </span>
                     </div>
@@ -326,19 +326,19 @@ export function DocumentGlassDrawer({
                         const tone =
                           st.state === "ok"
                             ? sel
-                              ? "border-[#10D683]/60 bg-[#16A23A]/20 text-[#34D399]"
-                              : "border-[#10D683]/22 bg-[#16A23A]/10 text-[#34D399]"
+                              ? "border-[#16A23A]/60 bg-[#16A23A]/20 text-[#0F7A32]"
+                              : "border-[#16A23A]/22 bg-[#16A23A]/10 text-[#0F7A32]"
                             : st.state === "error"
                             ? sel
-                              ? "border-red-400/70 bg-red-500/22 text-red-300"
-                              : "border-red-400/30 bg-red-500/12 text-red-400"
+                              ? "border-red-400/70 bg-red-500/22 text-red-700"
+                              : "border-red-400/30 bg-red-500/12 text-red-600"
                             : st.state === "warn"
                             ? sel
-                              ? "border-amber-400/70 bg-amber-500/22 text-amber-300"
-                              : "border-amber-400/30 bg-amber-500/12 text-amber-400"
+                              ? "border-amber-400/70 bg-amber-500/22 text-amber-700"
+                              : "border-amber-400/30 bg-amber-500/12 text-amber-700"
                             : sel
-                            ? "border-white/25 bg-white/[0.08] text-[#CBD5E1]"
-                            : "border-white/[0.07] bg-white/[0.02] text-[#565860]";
+                            ? "border-[#0F1713]/[0.20] bg-[#0F1713]/[0.07] text-[#28362F]"
+                            : "border-[#0F1713]/[0.08] bg-[#0F1713]/[0.025] text-[#7A8A82]";
 
                         return (
                           <button
@@ -355,48 +355,48 @@ export function DocumentGlassDrawer({
                     </div>
 
                     {activeStage && (
-                      <div className="mt-2.5 rounded-[8px] border border-white/[0.06] bg-[#0B0D10] px-3 py-2 text-[11.5px]">
+                      <div className="mt-2.5 rounded-[8px] border border-[#0F1713]/[0.07] bg-[#F0F5F2]/90 px-3 py-2 text-[11.5px]">
                         <div className="flex items-center justify-between">
-                          <span className="font-medium text-[#ECEEF2]">{activeStage.title}</span>
-                          <span className="font-mono-num text-[10.5px] text-[#8A8F98]">{activeStage.ms}</span>
+                          <span className="font-medium text-[#0F1713]">{activeStage.title}</span>
+                          <span className="font-mono-num text-[10.5px] text-[#5B6B63]">{activeStage.ms}</span>
                         </div>
-                        <p className="mt-0.5 text-[11px] leading-relaxed text-[#94A3B8]">
+                        <p className="mt-0.5 text-[11px] leading-relaxed text-[#4A5A52]">
                           {activeStage.detail}
                         </p>
                       </div>
                     )}
                   </div>
 
-                  <div className="rounded-[12px] border border-white/[0.07] bg-white/[0.025] p-3.5">
-                    <div className="mb-2.5 text-[10.5px] font-semibold uppercase tracking-wider text-[#565860]">
+                  <div className="rounded-[12px] border border-[#0F1713]/[0.08] bg-white/65 p-3.5">
+                    <div className="mb-2.5 text-[10.5px] font-semibold uppercase tracking-wider text-[#7A8A82]">
                       Атрибуты репликации (1С → ФГИС)
                     </div>
                     <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-[12px]">
                       <div>
-                        <dt className="text-[11px] text-[#8A8F98]">Культура / Продукция</dt>
-                        <dd className="mt-0.5 font-medium text-[#ECEEF2]">{doc.cultureOrProduct}</dd>
+                        <dt className="text-[11px] text-[#5B6B63]">Культура / Продукция</dt>
+                        <dd className="mt-0.5 font-medium text-[#0F1713]">{doc.cultureOrProduct}</dd>
                       </div>
                       <div>
-                        <dt className="text-[11px] text-[#8A8F98]">Масса / Объём</dt>
-                        <dd className="mt-0.5 font-mono-num font-semibold text-[#34D399]">
+                        <dt className="text-[11px] text-[#5B6B63]">Масса / Объём</dt>
+                        <dd className="mt-0.5 font-mono-num font-semibold text-[#0F7A32]">
                           {doc.weightDisplay}
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-[11px] text-[#8A8F98]">Госномер ТС</dt>
-                        <dd className="mt-0.5 font-mono-num text-[#ECEEF2]">{doc.vehiclePlate}</dd>
+                        <dt className="text-[11px] text-[#5B6B63]">Госномер ТС</dt>
+                        <dd className="mt-0.5 font-mono-num text-[#0F1713]">{doc.vehiclePlate}</dd>
                       </div>
                       <div>
-                        <dt className="text-[11px] text-[#8A8F98]">
+                        <dt className="text-[11px] text-[#5B6B63]">
                           {doc.gisId === "vetis" ? "Температура" : "Влажность"}
                         </dt>
-                        <dd className="mt-0.5 font-mono-num text-[#ECEEF2]">
+                        <dd className="mt-0.5 font-mono-num text-[#0F1713]">
                           {doc.moistureOrTemp} {doc.gisId === "vetis" ? "°C" : "%"}
                         </dd>
                       </div>
                       <div className="col-span-2">
-                        <dt className="text-[11px] text-[#8A8F98]">Поле / Площадка</dt>
-                        <dd className="mt-0.5 text-[#CBD5E1]">{doc.fieldOrSite}</dd>
+                        <dt className="text-[11px] text-[#5B6B63]">Поле / Площадка</dt>
+                        <dd className="mt-0.5 text-[#28362F]">{doc.fieldOrSite}</dd>
                       </div>
                     </dl>
                   </div>
@@ -404,31 +404,31 @@ export function DocumentGlassDrawer({
                   {doc.status === "error" && doc.flkError && (
                     <div className="rounded-[12px] border border-red-400/25 bg-red-500/[0.08] p-3.5">
                       <div className="flex items-start gap-2.5">
-                        <KlTriangleAlertFill size={15} className="mt-0.5 shrink-0 text-red-400" />
+                        <KlTriangleAlertFill size={15} className="mt-0.5 shrink-0 text-red-600" />
                         <div>
-                          <div className="font-mono-num text-[11.5px] font-semibold text-red-400">
+                          <div className="font-mono-num text-[11.5px] font-semibold text-red-600">
                             {doc.flkError.code} — остановлено в Карантине до отправки
                           </div>
-                          <p className="mt-1 text-[12px] leading-relaxed text-red-200/90">
+                          <p className="mt-1 text-[12px] leading-relaxed text-red-800">
                             {doc.flkError.message}
                           </p>
                         </div>
                       </div>
 
                       <div className="mt-3 space-y-2">
-                        <label className="block text-[11px] text-[#8A8F98]">
+                        <label className="block text-[11px] text-[#5B6B63]">
                           Корректировка поля ({doc.flkError.field}):
                         </label>
                         <input
                           type="text"
                           value={editVal}
                           onChange={(e) => setEditVal(e.target.value)}
-                          className="font-mono-num w-full rounded-[8px] border border-white/[0.12] bg-[#0B0D10] px-3 py-2 text-[12.5px] text-[#ECEEF2] outline-none focus:border-[#10D683]/50"
+                          className="font-mono-num w-full rounded-[8px] border border-[#0F1713]/[0.13] bg-[#F0F5F2]/90 px-3 py-2 text-[12.5px] text-[#0F1713] outline-none focus:border-[#16A23A]/50"
                         />
                         <button
                           type="button"
                           onClick={() => setEditVal(String(doc.flkError!.suggestedFixValue))}
-                          className="inline-flex items-center gap-1.5 rounded-[7px] border border-[#10D683]/25 bg-[#16A23A]/14 px-2.5 py-1 text-[11.5px] font-medium text-[#34D399] transition hover:bg-[#16A23A]/22"
+                          className="inline-flex items-center gap-1.5 rounded-[7px] border border-[#16A23A]/25 bg-[#16A23A]/14 px-2.5 py-1 text-[11.5px] font-medium text-[#0F7A32] transition hover:bg-[#16A23A]/22"
                         >
                           <KlZap size={12} />
                           <span>Автофикс: {doc.flkError.suggestedFixLabel}</span>
@@ -438,7 +438,7 @@ export function DocumentGlassDrawer({
                   )}
 
                   {dispatchStep > 0 && doc.status !== "delivered" && (
-                    <div className="rounded-[12px] border border-white/[0.08] bg-white/[0.025] p-3.5">
+                    <div className="rounded-[12px] border border-[#0F1713]/[0.09] bg-white/65 p-3.5">
                       <div className="space-y-2">
                         {[
                           { s: 1, text: "Проверка ФЛК и подписание КриптоПро DSS (МЧД 003)" },
@@ -450,13 +450,13 @@ export function DocumentGlassDrawer({
                           return (
                             <div key={item.s} className="flex items-center gap-2.5 text-[12px]">
                               {done ? (
-                                <KlCircleCheck size={14} className="text-[#10D683]" />
+                                <KlCircleCheck size={14} className="text-[#16A23A]" />
                               ) : curr ? (
-                                <KlRefreshCw size={14} className="animate-spin text-[#34D399]" />
+                                <KlRefreshCw size={14} className="animate-spin text-[#0F7A32]" />
                               ) : (
-                                <span className="h-3 w-3 rounded-full border border-white/20" />
+                                <span className="h-3 w-3 rounded-full border border-[#0F1713]/[0.18]" />
                               )}
-                              <span className={done || curr ? "text-[#ECEEF2]" : "text-[#565860]"}>
+                              <span className={done || curr ? "text-[#0F1713]" : "text-[#7A8A82]"}>
                                 {item.text}
                               </span>
                             </div>
@@ -471,21 +471,21 @@ export function DocumentGlassDrawer({
                       initial={{ opacity: 0, y: 6 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={SPRINGS.snappy}
-                      className="rounded-[14px] border border-[#10D683]/25 bg-[#16A23A]/[0.07] p-3.5"
+                      className="rounded-[14px] border border-[#16A23A]/25 bg-[#16A23A]/[0.07] p-3.5"
                     >
                       <div className="flex items-center gap-3.5">
                         <QrCodeSvg seed={doc.receiptUuid} size={96} />
                         <div className="min-w-0 flex-1">
-                          <div className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-[#34D399]">
-                            <KlShieldCheckTwoTone size={15} className="text-[#10D683]" />
+                          <div className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-[#0F7A32]">
+                            <KlShieldCheckTwoTone size={15} className="text-[#16A23A]" />
                             <span>Квитанция Write-Back в 1С</span>
                           </div>
-                          <div className="mt-1.5 flex items-center justify-between gap-2 rounded-[7px] border border-white/[0.1] bg-[#0B0D10] px-2.5 py-1.5 font-mono-num text-[11.5px] font-semibold text-[#ECEEF2]">
+                          <div className="mt-1.5 flex items-center justify-between gap-2 rounded-[7px] border border-[#0F1713]/[0.11] bg-[#F0F5F2]/90 px-2.5 py-1.5 font-mono-num text-[11.5px] font-semibold text-[#0F1713]">
                             <span className="truncate">{doc.receiptUuid}</span>
                             <CopyBadge value={doc.receiptUuid} iconOnly title="Скопировать UUID квитанции" />
                           </div>
-                          <div className="mt-2 flex items-center gap-1.5 text-[11px] text-[#8A8F98]">
-                            <KlQrCode size={12} className="text-[#10D683]" />
+                          <div className="mt-2 flex items-center gap-1.5 text-[11px] text-[#5B6B63]">
+                            <KlQrCode size={12} className="text-[#16A23A]" />
                             <span>Подписано УКЭП в {doc.signedAt} · QR готов</span>
                           </div>
                         </div>
@@ -497,7 +497,7 @@ export function DocumentGlassDrawer({
             </div>
 
             {doc.status !== "delivered" && (
-              <div className="border-t border-white/[0.08] bg-white/[0.02] px-5 py-3.5">
+              <div className="border-t border-[#0F1713]/[0.09] bg-[#0F1713]/[0.025] px-5 py-3.5">
                 <button
                   type="button"
                   disabled={dispatchStep > 0}

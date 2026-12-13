@@ -7,6 +7,7 @@ import { LiveTailBar } from "@/components/layout/LiveTailBar";
 import { MchdModal } from "@/components/layout/MchdModal";
 import { ShortcutsModal } from "@/components/layout/ShortcutsModal";
 import { SideNav } from "@/components/layout/SideNav";
+import { SilkAmbientBackdrop } from "@/components/layout/SilkAmbientBackdrop";
 import { ToastStack } from "@/components/layout/ToastStack";
 import { TopHeader } from "@/components/layout/TopHeader";
 import { MappingScreen } from "@/components/screen2/MappingScreen";
@@ -22,8 +23,8 @@ function AgroShell() {
 
   return (
     <div className="relative min-h-screen pb-14">
-      {/* Calm Obsidian Architectural Canvas */}
-      <div className="obsidian-backdrop" aria-hidden="true" />
+      {/* Apple Mesh Silk Animated Backdrop */}
+      <SilkAmbientBackdrop />
 
       {/* Collapsible Dark Liquid Glass Sidebar */}
       <SideNav

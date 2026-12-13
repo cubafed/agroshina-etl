@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, ShieldCheck } from "lucide-react";
-import { KlArrowRight, KlDatabaseDuotone, KlX } from "@/components/icons";
+import { KlArrowRight, KlX } from "@/components/icons";
 import { GisAssetIcon } from "@/components/ui/GisAssetIcon";
 import { SPRINGS } from "@/lib/motion";
 import { useAgro } from "@/store/AgroContext";
@@ -112,7 +112,7 @@ export function CreateTransferModal() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={resetAndClose}
-            className="fixed inset-0 z-[80] bg-black/60 backdrop-blur-[4px]"
+            className="fixed inset-0 z-[80] bg-[#0F1713]/22 backdrop-blur-[4px]"
           />
 
           <motion.div
@@ -125,26 +125,26 @@ export function CreateTransferModal() {
             className="liquid-glass-drawer fixed left-1/2 top-1/2 z-[85] w-[540px] max-w-[calc(100vw-24px)] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-[16px]"
           >
             {/* Header */}
-            <div className="flex items-center justify-between border-b border-white/[0.08] px-5 py-4">
+            <div className="flex items-center justify-between border-b border-[#0F1713]/[0.09] px-5 py-4">
               <div>
-                <h2 className="font-display text-[15.5px] font-semibold text-[#ECEEF2]">
+                <h2 className="font-display text-[15.5px] font-semibold text-[#0F1713]">
                   Создать трансфер репликации
                 </h2>
-                <p className="text-[11.5px] text-[#8A8F98]">
+                <p className="text-[11.5px] text-[#5B6B63]">
                   Настройка маршрута N + M без двойного ввода данных
                 </p>
               </div>
               <button
                 type="button"
                 onClick={resetAndClose}
-                className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/[0.08] text-[#8A8F98] hover:text-[#ECEEF2]"
+                className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#0F1713]/[0.09] text-[#5B6B63] hover:text-[#0F1713]"
               >
                 <KlX size={14} />
               </button>
             </div>
 
             {/* 3-Step Indicator */}
-            <div className="grid grid-cols-3 border-b border-white/[0.06] bg-white/[0.015] px-5 py-2.5 text-[11.5px]">
+            <div className="grid grid-cols-3 border-b border-[#0F1713]/[0.07] bg-[#0F1713]/[0.02] px-5 py-2.5 text-[11.5px]">
               {(
                 [
                   { s: 1, label: "1. Источник" },
@@ -160,7 +160,7 @@ export function CreateTransferModal() {
                     type="button"
                     onClick={() => setStep(item.s)}
                     className={`flex items-center gap-1.5 font-medium transition ${
-                      active ? "text-[#ECEEF2]" : done ? "text-[#34D399]" : "text-[#565860]"
+                      active ? "text-[#0F1713]" : done ? "text-[#0F7A32]" : "text-[#7A8A82]"
                     }`}
                   >
                     <span
@@ -168,8 +168,8 @@ export function CreateTransferModal() {
                         done
                           ? "bg-[#16A23A] text-white"
                           : active
-                          ? "border border-[#10D683] text-[#10D683]"
-                          : "border border-white/15 text-[#565860]"
+                          ? "border border-[#10D683] text-[#16A23A]"
+                          : "border border-[#0F1713]/[0.15] text-[#7A8A82]"
                       }`}
                     >
                       {done ? <Check className="h-2.5 w-2.5" /> : item.s}
@@ -184,7 +184,7 @@ export function CreateTransferModal() {
             <div className="p-5">
               {step === 1 && (
                 <div className="space-y-2.5">
-                  <div className="text-[11.5px] font-medium text-[#8A8F98]">
+                  <div className="text-[11.5px] font-medium text-[#5B6B63]">
                     Выберите систему-источник первичного учёта:
                   </div>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -197,16 +197,14 @@ export function CreateTransferModal() {
                           onClick={() => setSourceId(src.id)}
                           className={`flex items-start gap-2.5 rounded-[11px] border p-3 text-left transition ${
                             sel
-                              ? "border-[#10D683]/45 bg-[#16A23A]/12 text-[#ECEEF2]"
-                              : "border-white/[0.08] bg-white/[0.02] text-[#94A3B8] hover:border-white/[0.15]"
+                              ? "border-[#16A23A]/45 bg-[#16A23A]/12 text-[#0F1713]"
+                              : "border-[#0F1713]/[0.09] bg-[#0F1713]/[0.025] text-[#4A5A52] hover:border-[#0F1713]/[0.18]"
                           }`}
                         >
-                          <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] border border-white/[0.1] bg-[#0B0D10]">
-                            <KlDatabaseDuotone size={14} className={sel ? "text-[#10D683]" : ""} />
-                          </span>
+                          <GisAssetIcon id={src.id} size={28} className="mt-0.5 rounded-[7px]" />
                           <div className="min-w-0">
-                            <div className="text-[12.5px] font-medium text-[#ECEEF2]">{src.label}</div>
-                            <div className="mt-0.5 font-mono-num text-[10.5px] text-[#8A8F98]">
+                            <div className="text-[12.5px] font-medium text-[#0F1713]">{src.label}</div>
+                            <div className="mt-0.5 font-mono-num text-[10.5px] text-[#5B6B63]">
                               {src.protocol}
                             </div>
                           </div>
@@ -220,10 +218,10 @@ export function CreateTransferModal() {
               {step === 2 && (
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between text-[11.5px]">
-                    <span className="font-medium text-[#8A8F98]">
+                    <span className="font-medium text-[#5B6B63]">
                       Выберите 1–4 целевых ФГИС для веерной доставки:
                     </span>
-                    <span className="font-mono-num text-[#34D399]">Выбрано: {targetGis.length}</span>
+                    <span className="font-mono-num text-[#0F7A32]">Выбрано: {targetGis.length}</span>
                   </div>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {GIS_OPTIONS.map((g) => {
@@ -235,22 +233,22 @@ export function CreateTransferModal() {
                           onClick={() => toggleGis(g.id)}
                           className={`flex items-center justify-between rounded-[11px] border p-3 text-left transition ${
                             sel
-                              ? "border-[#10D683]/45 bg-[#16A23A]/12"
-                              : "border-white/[0.08] bg-white/[0.02] hover:border-white/[0.15]"
+                              ? "border-[#16A23A]/45 bg-[#16A23A]/12"
+                              : "border-[#0F1713]/[0.09] bg-[#0F1713]/[0.025] hover:border-[#0F1713]/[0.18]"
                           }`}
                         >
                           <div className="flex items-center gap-2.5">
                             <GisAssetIcon id={g.id} size={28} />
                             <div>
-                              <div className="text-[12.5px] font-medium text-[#ECEEF2]">{g.name}</div>
-                              <div className="text-[10.5px] text-[#8A8F98]">{g.desc}</div>
+                              <div className="text-[12.5px] font-medium text-[#0F1713]">{g.name}</div>
+                              <div className="text-[10.5px] text-[#5B6B63]">{g.desc}</div>
                             </div>
                           </div>
                           <span
                             className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
                               sel
                                 ? "border-[#10D683] bg-[#16A23A] text-white"
-                                : "border-white/20"
+                                : "border-[#0F1713]/[0.18]"
                             }`}
                           >
                             {sel && <Check className="h-2.5 w-2.5" />}
@@ -265,7 +263,7 @@ export function CreateTransferModal() {
               {step === 3 && (
                 <div className="space-y-3.5">
                   <label className="block">
-                    <span className="mb-1 block text-[11px] font-medium text-[#8A8F98]">
+                    <span className="mb-1 block text-[11px] font-medium text-[#5B6B63]">
                       Название трансфера
                     </span>
                     <input
@@ -273,12 +271,12 @@ export function CreateTransferModal() {
                       value={customName}
                       onChange={(e) => setCustomName(e.target.value)}
                       placeholder={autoName}
-                      className="w-full rounded-[9px] border border-white/[0.1] bg-[#0B0D10] px-3 py-2 text-[12.5px] text-[#ECEEF2] placeholder-[#565860] outline-none focus:border-[#10D683]/50"
+                      className="w-full rounded-[9px] border border-[#0F1713]/[0.11] bg-[#F0F5F2]/90 px-3 py-2 text-[12.5px] text-[#0F1713] placeholder-[#86968E] outline-none focus:border-[#16A23A]/50"
                     />
                   </label>
 
                   <div className="space-y-1.5">
-                    <span className="block text-[11px] font-medium text-[#8A8F98]">
+                    <span className="block text-[11px] font-medium text-[#5B6B63]">
                       Режим репликации
                     </span>
                     {MODE_OPTIONS.map((m, idx) => {
@@ -290,15 +288,15 @@ export function CreateTransferModal() {
                           onClick={() => setModeIdx(idx)}
                           className={`flex w-full items-center justify-between rounded-[9px] border px-3 py-2 text-left transition ${
                             sel
-                              ? "border-[#10D683]/40 bg-[#16A23A]/12"
-                              : "border-white/[0.08] bg-white/[0.02] hover:border-white/[0.14]"
+                              ? "border-[#16A23A]/40 bg-[#16A23A]/12"
+                              : "border-[#0F1713]/[0.09] bg-[#0F1713]/[0.025] hover:border-[#0F1713]/[0.18]"
                           }`}
                         >
                           <div>
-                            <div className="text-[12.5px] font-medium text-[#ECEEF2]">{m.label}</div>
-                            <div className="text-[11px] text-[#8A8F98]">{m.desc}</div>
+                            <div className="text-[12.5px] font-medium text-[#0F1713]">{m.label}</div>
+                            <div className="text-[11px] text-[#5B6B63]">{m.desc}</div>
                           </div>
-                          <span className="shrink-0 font-mono-num text-[10.5px] text-[#8A8F98]">
+                          <span className="shrink-0 font-mono-num text-[10.5px] text-[#5B6B63]">
                             {m.schedule}
                           </span>
                         </button>
@@ -306,9 +304,9 @@ export function CreateTransferModal() {
                     })}
                   </div>
 
-                  <label className="flex cursor-pointer items-center justify-between rounded-[9px] border border-white/[0.08] bg-white/[0.02] px-3 py-2.5">
-                    <span className="flex items-center gap-2 text-[12px] text-[#ECEEF2]">
-                      <ShieldCheck className="h-4 w-4 text-[#10D683]" />
+                  <label className="flex cursor-pointer items-center justify-between rounded-[9px] border border-[#0F1713]/[0.09] bg-[#0F1713]/[0.025] px-3 py-2.5">
+                    <span className="flex items-center gap-2 text-[12px] text-[#0F1713]">
+                      <ShieldCheck className="h-4 w-4 text-[#16A23A]" />
                       <span>Pre-Flight ФЛК + Outbox буфер при 503 + УКЭП DSS</span>
                     </span>
                     <input
@@ -323,11 +321,11 @@ export function CreateTransferModal() {
             </div>
 
             {/* Footer */}
-            <div className="flex items-center justify-between border-t border-white/[0.08] bg-white/[0.015] px-5 py-3.5">
-              <div className="flex items-center gap-1.5 text-[11px] text-[#8A8F98]">
+            <div className="flex items-center justify-between border-t border-[#0F1713]/[0.09] bg-[#0F1713]/[0.02] px-5 py-3.5">
+              <div className="flex items-center gap-1.5 text-[11px] text-[#5B6B63]">
                 <span className="truncate max-w-[160px]">{selectedSource.label}</span>
-                <KlArrowRight size={11} className="text-[#565860]" />
-                <span className="font-mono-num text-[#34D399]">{targetGis.length} ФГИС</span>
+                <KlArrowRight size={11} className="text-[#7A8A82]" />
+                <span className="font-mono-num text-[#0F7A32]">{targetGis.length} ФГИС</span>
               </div>
 
               <div className="flex items-center gap-2">
@@ -335,7 +333,7 @@ export function CreateTransferModal() {
                   <button
                     type="button"
                     onClick={() => setStep((s) => (s === 3 ? 2 : 1))}
-                    className="h-8 rounded-[8px] border border-white/[0.1] px-3 text-[12px] font-medium text-[#94A3B8] hover:text-[#ECEEF2]"
+                    className="h-8 rounded-[8px] border border-[#0F1713]/[0.11] px-3 text-[12px] font-medium text-[#4A5A52] hover:text-[#0F1713]"
                   >
                     Назад
                   </button>
@@ -343,7 +341,7 @@ export function CreateTransferModal() {
                   <button
                     type="button"
                     onClick={resetAndClose}
-                    className="h-8 rounded-[8px] border border-white/[0.1] px-3 text-[12px] font-medium text-[#94A3B8] hover:text-[#ECEEF2]"
+                    className="h-8 rounded-[8px] border border-[#0F1713]/[0.11] px-3 text-[12px] font-medium text-[#4A5A52] hover:text-[#0F1713]"
                   >
                     Отмена
                   </button>

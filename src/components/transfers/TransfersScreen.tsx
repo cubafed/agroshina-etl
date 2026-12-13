@@ -172,8 +172,8 @@ export function TransfersScreen() {
       {/* Page Action Header (Yandex Data Transfer style) */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <h1 className="font-display text-[20px] font-semibold text-[#ECEEF2]">Трансферы</h1>
-          <span className="rounded-[6px] bg-white/[0.06] px-2 py-0.5 font-mono-num text-[11.5px] text-[#8A8F98]">
+          <h1 className="font-display text-[20px] font-semibold text-[#0F1713]">Трансферы</h1>
+          <span className="rounded-[6px] bg-[#0F1713]/[0.055] px-2 py-0.5 font-mono-num text-[11.5px] text-[#5B6B63]">
             {visibleTransfers.length}
           </span>
         </div>
@@ -182,7 +182,7 @@ export function TransfersScreen() {
           <button
             type="button"
             onClick={() => setDiagnosticsOpen(true)}
-            className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-white/[0.09] bg-white/[0.03] px-3 text-[12px] font-medium text-[#94A3B8] transition hover:border-white/[0.16] hover:text-[#ECEEF2]"
+            className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-[#0F1713]/[0.10] bg-white/70 px-3 text-[12px] font-medium text-[#4A5A52] transition hover:border-[#0F1713]/[0.20] hover:text-[#0F1713]"
           >
             <Wrench className="h-3.5 w-3.5" />
             <span>Тест отказа / Нагрузка</span>
@@ -201,41 +201,41 @@ export function TransfersScreen() {
       {/* Unified 4-Metric Hairline Telemetry Rail */}
       <section
         onMouseMove={spotlightMove}
-        className="spotlight-border dark-surface grid grid-cols-2 divide-x divide-y divide-white/[0.07] rounded-[14px] lg:grid-cols-4 lg:divide-y-0"
+        className="spotlight-border dark-surface grid grid-cols-2 divide-x divide-y divide-[#0F1713]/[0.08] rounded-[14px] lg:grid-cols-4 lg:divide-y-0"
       >
         <div className="p-4">
-          <div className="text-[11px] font-medium text-[#8A8F98]">Перенесено в ФГИС</div>
-          <div className="mt-1 font-display text-[22px] font-semibold text-[#ECEEF2]">
+          <div className="text-[11px] font-medium text-[#5B6B63]">Перенесено в ФГИС</div>
+          <div className="mt-1 font-display text-[22px] font-semibold text-[#0F1713]">
             <AnimatedNumber value={total24h} />
           </div>
-          <div className="mt-0.5 text-[11px] text-[#565860]">партий, СДИЗ, ВСД и контуров</div>
+          <div className="mt-0.5 text-[11px] text-[#7A8A82]">партий, СДИЗ, ВСД и контуров</div>
         </div>
 
         <div className="p-4">
-          <div className="text-[11px] font-medium text-[#8A8F98]">Средний лаг CDC</div>
-          <div className="mt-1 font-display text-[22px] font-semibold text-[#ECEEF2]">
+          <div className="text-[11px] font-medium text-[#5B6B63]">Средний лаг CDC</div>
+          <div className="mt-1 font-display text-[22px] font-semibold text-[#0F1713]">
             <AnimatedNumber value={avgLag} suffix=" мс" />
           </div>
-          <div className="mt-0.5 text-[11px] text-[#34D399]">SLA &lt; 2 000 мс · в норме</div>
+          <div className="mt-0.5 text-[11px] text-[#0F7A32]">SLA &lt; 2 000 мс · в норме</div>
         </div>
 
         <div className="p-4">
-          <div className="text-[11px] font-medium text-[#8A8F98]">Исключено двойных вводов</div>
-          <div className="mt-1 font-display text-[22px] font-semibold text-[#34D399]">
+          <div className="text-[11px] font-medium text-[#5B6B63]">Исключено двойных вводов</div>
+          <div className="mt-1 font-display text-[22px] font-semibold text-[#0F7A32]">
             <AnimatedNumber value={savedOps} />
           </div>
-          <div className="mt-0.5 text-[11px] text-[#565860]">
+          <div className="mt-0.5 text-[11px] text-[#7A8A82]">
             ~{savedHours.toLocaleString("ru-RU")} ч ручной работы операторов
           </div>
         </div>
 
         <div className="p-4">
-          <div className="text-[11px] font-medium text-[#8A8F98]">Буфер Outbox / Карантин</div>
-          <div className="mt-1 flex items-baseline gap-2 font-display text-[22px] font-semibold text-[#ECEEF2]">
+          <div className="text-[11px] font-medium text-[#5B6B63]">Буфер Outbox / Карантин</div>
+          <div className="mt-1 flex items-baseline gap-2 font-display text-[22px] font-semibold text-[#0F1713]">
             <AnimatedNumber value={totalQueued} />
-            <span className="font-mono-num text-[12px] font-normal text-[#8A8F98]">в очереди</span>
+            <span className="font-mono-num text-[12px] font-normal text-[#5B6B63]">в очереди</span>
           </div>
-          <div className="mt-0.5 text-[11px] text-[#565860]">
+          <div className="mt-0.5 text-[11px] text-[#7A8A82]">
             {totalQueued > 0 ? "Автодосылка при восстановлении ГИС" : "Потерь данных: 0"}
           </div>
         </div>
@@ -248,7 +248,7 @@ export function TransfersScreen() {
       >
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[11px]">
           <div className="flex items-center gap-2">
-            <span className="font-semibold uppercase tracking-wider text-[#565860]">
+            <span className="font-semibold uppercase tracking-wider text-[#7A8A82]">
               Сквозная топология N + M (1 ввод в 1С → {visibleGis.length} отраслевых ГИС)
             </span>
             {(pinnedGis || pinnedSource) && (
@@ -258,21 +258,21 @@ export function TransfersScreen() {
                   setPinnedGis(null);
                   setPinnedSource(null);
                 }}
-                className="rounded-[5px] border border-[#10D683]/30 bg-[#16A23A]/15 px-1.5 py-0.5 font-mono-num text-[10px] text-[#34D399] hover:bg-[#16A23A]/25"
+                className="rounded-[5px] border border-[#16A23A]/30 bg-[#16A23A]/15 px-1.5 py-0.5 font-mono-num text-[10px] text-[#0F7A32] hover:bg-[#16A23A]/25"
               >
                 Сбросить фильтр маршрута ×
               </button>
             )}
           </div>
-          <span className="inline-flex items-center gap-1.5 font-mono-num text-[#34D399]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#10D683] shadow-[0_0_6px_rgba(16,214,131,0.6)]" />
+          <span className="inline-flex items-center gap-1.5 font-mono-num text-[#0F7A32]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#16A23A] shadow-[0_0_6px_rgba(16,214,131,0.6)]" />
             {hoveredTr ? `Маршрут ${hoveredTr.code}` : "CDC Replication Active"}
           </span>
         </div>
 
-        <div className="grid grid-cols-1 items-center gap-3 lg:grid-cols-[1fr_52px_228px_52px_252px] xl:grid-cols-[1fr_72px_236px_72px_276px]">
-          {/* Left: Clickable Sources */}
-          <div className="flex flex-wrap items-center gap-1.5">
+        <div className="grid grid-cols-1 items-center gap-3 lg:grid-cols-[1fr_52px_228px_52px_252px] xl:grid-cols-[1fr_68px_236px_68px_276px]">
+          {/* Left: Clickable Sources with v2 Nano Banana Icons */}
+          <div className="grid grid-cols-2 gap-1.5">
             {BUS_SOURCES.map((s) => {
               const isMatch = !activeSourceSet || activeSourceSet.has(s.id);
               const isPinned = pinnedSource === s.id;
@@ -281,15 +281,16 @@ export function TransfersScreen() {
                   key={s.id}
                   type="button"
                   onClick={() => setPinnedSource((cur) => (cur === s.id ? null : s.id))}
-                  className={`whitespace-nowrap rounded-[8px] border px-2.5 py-1.5 text-[11.5px] font-medium transition ${
+                  className={`flex items-center gap-2 whitespace-nowrap rounded-[10px] border px-2.5 py-1.5 text-left text-[11.5px] font-medium transition ${
                     isPinned || (highlightActive && isMatch)
-                      ? "border-[#10D683]/45 bg-[#16A23A]/14 text-[#ECEEF2] shadow-[0_0_12px_rgba(16,214,131,0.14)]"
+                      ? "border-[#16A23A]/45 bg-[#16A23A]/12 text-[#0F1713] shadow-[0_6px_18px_rgba(22,162,58,0.14)]"
                       : highlightActive
-                      ? "border-white/[0.05] bg-white/[0.015] text-[#565860] opacity-40"
-                      : "border-white/[0.08] bg-white/[0.03] text-[#CBD5E1] hover:border-white/[0.16]"
+                      ? "border-[#0F1713]/[0.06] bg-white/40 text-[#7A8A82] opacity-40"
+                      : "border-[#0F1713]/[0.09] bg-white/80 text-[#28362F] hover:border-[#16A23A]/35 hover:bg-white"
                   }`}
                 >
-                  {s.label}
+                  <GisAssetIcon id={s.id} size={20} className="rounded-[6px]" />
+                  <span className="truncate">{s.label}</span>
                 </button>
               );
             })}
@@ -300,8 +301,8 @@ export function TransfersScreen() {
             <defs>
               <linearGradient id="pulseL" x1="0%" y1="0%" x2="100%" y2="0%">
                 <stop offset="0%" stopColor="#16A23A" stopOpacity="0" />
-                <stop offset="50%" stopColor="#10D683" />
-                <stop offset="100%" stopColor="#2DF9FC" stopOpacity="0" />
+                <stop offset="50%" stopColor="#16A23A" />
+                <stop offset="100%" stopColor="#10B981" stopOpacity="0" />
               </linearGradient>
             </defs>
             <line
@@ -309,7 +310,7 @@ export function TransfersScreen() {
               y1="12"
               x2="90"
               y2="12"
-              stroke={highlightActive ? "rgba(16,214,131,0.35)" : "rgba(255,255,255,0.1)"}
+              stroke={highlightActive ? "rgba(22,162,58,0.42)" : "rgba(15,23,19,0.12)"}
               strokeWidth="1.5"
             />
             <motion.line
@@ -318,28 +319,28 @@ export function TransfersScreen() {
               x2="90"
               y2="12"
               stroke="url(#pulseL)"
-              strokeWidth="2.5"
+              strokeWidth="2.8"
               strokeLinecap="round"
               initial={{ pathLength: 0.35, pathOffset: 0 }}
               animate={{ pathOffset: [0, 1] }}
-              transition={{ duration: highlightActive ? 1.1 : 1.8, repeat: Infinity, ease: "linear" }}
+              transition={{ duration: highlightActive ? 1.05 : 1.75, repeat: Infinity, ease: "linear" }}
             />
           </svg>
 
           {/* Center Core */}
           <div
-            className={`flex items-center gap-3 rounded-[12px] border px-3.5 py-2.5 transition ${
+            className={`flex items-center gap-3 rounded-[14px] border px-3.5 py-2.5 transition ${
               highlightActive
-                ? "border-[#10D683]/45 bg-[#10D683]/[0.1] shadow-[0_0_20px_rgba(16,214,131,0.16)]"
-                : "border-[#10D683]/25 bg-[#10D683]/[0.06]"
+                ? "border-[#16A23A]/45 bg-emerald-50/90 shadow-[0_10px_28px_rgba(22,162,58,0.16)]"
+                : "border-[#16A23A]/25 bg-white/85 shadow-[0_8px_22px_rgba(22,162,58,0.08)]"
             }`}
           >
             <GisAssetIcon id="agroshina" size={32} />
             <div className="min-w-0 leading-tight">
-              <div className="whitespace-nowrap font-display text-[13px] font-semibold text-[#ECEEF2]">
+              <div className="whitespace-nowrap font-display text-[13px] font-semibold text-[#0F1713]">
                 Ядро АгроШина
               </div>
-              <div className="whitespace-nowrap font-mono-num text-[10.5px] text-[#8A8F98]">
+              <div className="whitespace-nowrap font-mono-num text-[10.5px] text-[#5B6B63]">
                 MDM · ФЛК · Outbox · УКЭП
               </div>
             </div>
@@ -352,7 +353,7 @@ export function TransfersScreen() {
               y1="12"
               x2="90"
               y2="12"
-              stroke={highlightActive ? "rgba(16,214,131,0.35)" : "rgba(255,255,255,0.1)"}
+              stroke={highlightActive ? "rgba(22,162,58,0.42)" : "rgba(15,23,19,0.12)"}
               strokeWidth="1.5"
             />
             <motion.line
@@ -361,7 +362,7 @@ export function TransfersScreen() {
               x2="90"
               y2="12"
               stroke="url(#pulseL)"
-              strokeWidth="2.5"
+              strokeWidth="2.8"
               strokeLinecap="round"
               initial={{ pathLength: 0.35, pathOffset: 0 }}
               animate={{ pathOffset: [0, 1] }}
@@ -383,20 +384,20 @@ export function TransfersScreen() {
                     g.health === "down"
                       ? "border-red-500/30 bg-red-500/10"
                       : isPinned || (highlightActive && isMatch)
-                      ? "border-[#10D683]/45 bg-[#16A23A]/14 shadow-[0_0_12px_rgba(16,214,131,0.14)]"
+                      ? "border-[#16A23A]/45 bg-[#16A23A]/14 shadow-[0_0_12px_rgba(16,214,131,0.14)]"
                       : highlightActive
-                      ? "border-white/[0.05] bg-white/[0.015] opacity-35"
+                      ? "border-[#0F1713]/[0.06] bg-[#0F1713]/[0.02] opacity-35"
                       : g.health === "throttled"
                       ? "border-amber-500/30 bg-amber-500/10"
-                      : "border-white/[0.08] bg-white/[0.025] hover:border-white/[0.18]"
+                      : "border-[#0F1713]/[0.09] bg-white/65 hover:border-[#0F1713]/[0.22]"
                   }`}
                 >
                   <GisAssetIcon id={g.id} size={22} className="rounded-[6px]" />
                   <div className="min-w-0 leading-tight">
-                    <div className="whitespace-nowrap text-[11.5px] font-medium text-[#ECEEF2]">
+                    <div className="whitespace-nowrap text-[11.5px] font-medium text-[#0F1713]">
                       {GIS_SHORT[g.id]}
                     </div>
-                    <div className="whitespace-nowrap font-mono-num text-[10px] text-[#8A8F98]">
+                    <div className="whitespace-nowrap font-mono-num text-[10px] text-[#5B6B63]">
                       {g.health === "down" ? "503" : `${g.latencyMs}ms`}
                     </div>
                   </div>
@@ -409,20 +410,20 @@ export function TransfersScreen() {
 
       {/* Main Yandex Data Transfer Pipelines Table */}
       <section className="dark-surface overflow-hidden rounded-[14px]">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] px-4 py-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#0F1713]/[0.08] px-4 py-2.5">
           <div className="flex items-center gap-2">
-            <span className="text-[13px] font-semibold text-[#ECEEF2]">Активные пайплайны репликации</span>
-            <span className="hidden text-[11px] text-[#565860] sm:inline">
+            <span className="text-[13px] font-semibold text-[#0F1713]">Активные пайплайны репликации</span>
+            <span className="hidden text-[11px] text-[#7A8A82] sm:inline">
               · Наведите строку для подсветки маршрута · J/K + Enter
             </span>
           </div>
 
-          <div className="inline-flex rounded-[7px] border border-white/[0.08] bg-[#0B0D10] p-0.5 text-[11px]">
+          <div className="inline-flex rounded-[7px] border border-[#0F1713]/[0.09] bg-[#F0F5F2]/90 p-0.5 text-[11px]">
             <button
               type="button"
               onClick={() => setCompact(false)}
               className={`rounded-[5px] px-2 py-0.5 font-medium transition ${
-                !compact ? "bg-white/[0.1] text-[#ECEEF2]" : "text-[#8A8F98]"
+                !compact ? "bg-white shadow-xs text-[#0F1713]" : "text-[#5B6B63]"
               }`}
             >
               Стандарт
@@ -431,7 +432,7 @@ export function TransfersScreen() {
               type="button"
               onClick={() => setCompact(true)}
               className={`rounded-[5px] px-2 py-0.5 font-medium transition ${
-                compact ? "bg-white/[0.1] text-[#ECEEF2]" : "text-[#8A8F98]"
+                compact ? "bg-white shadow-xs text-[#0F1713]" : "text-[#5B6B63]"
               }`}
             >
               Компакт
@@ -442,7 +443,7 @@ export function TransfersScreen() {
         <div className="overflow-x-auto">
           <table className="w-full text-left">
             <thead>
-              <tr className="h-[36px] border-b border-white/[0.07] bg-white/[0.015] text-[11px] font-medium uppercase tracking-wider text-[#8A8F98]">
+              <tr className="h-[36px] border-b border-[#0F1713]/[0.08] bg-[#0F1713]/[0.02] text-[11px] font-medium uppercase tracking-wider text-[#5B6B63]">
                 <th className="whitespace-nowrap px-4">Трансфер / ID</th>
                 <th className="whitespace-nowrap px-3">Статус</th>
                 <th className="whitespace-nowrap px-3">Маршрут (Источник → ФГИС)</th>
@@ -451,8 +452,8 @@ export function TransfersScreen() {
                   <button
                     type="button"
                     onClick={() => toggleSort("lag")}
-                    className={`inline-flex items-center gap-1 uppercase transition hover:text-[#ECEEF2] ${
-                      sortField === "lag" ? "text-[#34D399]" : ""
+                    className={`inline-flex items-center gap-1 uppercase transition hover:text-[#0F1713] ${
+                      sortField === "lag" ? "text-[#0F7A32]" : ""
                     }`}
                   >
                     <span>Лаг</span>
@@ -463,8 +464,8 @@ export function TransfersScreen() {
                   <button
                     type="button"
                     onClick={() => toggleSort("total")}
-                    className={`inline-flex items-center gap-1 uppercase transition hover:text-[#ECEEF2] ${
-                      sortField === "total" ? "text-[#34D399]" : ""
+                    className={`inline-flex items-center gap-1 uppercase transition hover:text-[#0F1713] ${
+                      sortField === "total" ? "text-[#0F7A32]" : ""
                     }`}
                   >
                     <span>Перенесено</span>
@@ -474,7 +475,7 @@ export function TransfersScreen() {
                 <th className="whitespace-nowrap px-4 text-right">Действия</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/[0.06] text-[13px]">
+            <tbody className="divide-y divide-[#0F1713]/[0.07] text-[13px]">
               {visibleTransfers.map((tr, idx) => {
                 const isFocused = idx === focusedIdx;
                 const isSyncing = tr.status === "syncing";
@@ -492,18 +493,18 @@ export function TransfersScreen() {
                       isSyncing
                         ? "bg-sky-500/[0.07]"
                         : isFocused
-                        ? "bg-white/[0.05] ring-1 ring-inset ring-[#10D683]/30"
-                        : "hover:bg-[#1B1D22]"
+                        ? "bg-[#0F1713]/[0.045] ring-1 ring-inset ring-[#16A23A]/30"
+                        : "hover:bg-[#16A23A]/[0.045]"
                     }`}
                   >
                     <td className={`px-4 ${padY}`}>
-                      <div className="font-medium text-[#ECEEF2] group-hover:text-white">
+                      <div className="font-medium text-[#0F1713] group-hover:text-[#015421]">
                         {tr.name}
                       </div>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-mono-num text-[11px] text-[#565860]">
+                      <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-mono-num text-[11px] text-[#7A8A82]">
                         <CopyBadge
                           value={tr.code}
-                          className="-ml-1 text-[11px] text-[#8A8F98]"
+                          className="-ml-1 text-[11px] text-[#5B6B63]"
                           title="Скопировать ID трансфера"
                         />
                         <span>·</span>
@@ -513,22 +514,22 @@ export function TransfersScreen() {
 
                     <td className={`whitespace-nowrap px-3 ${padY}`}>
                       {tr.status === "active" ? (
-                        <span className="inline-flex h-[22px] items-center gap-1.5 whitespace-nowrap rounded-[6px] border border-[#10D683]/22 bg-[#16A23A]/12 px-2 text-[11.5px] font-medium text-[#34D399]">
-                          <span className="h-1.5 w-1.5 rounded-full bg-[#10D683]" />
+                        <span className="inline-flex h-[22px] items-center gap-1.5 whitespace-nowrap rounded-[6px] border border-[#16A23A]/22 bg-[#16A23A]/12 px-2 text-[11.5px] font-medium text-[#0F7A32]">
+                          <span className="h-1.5 w-1.5 rounded-full bg-[#16A23A]" />
                           Active
                         </span>
                       ) : tr.status === "syncing" ? (
-                        <span className="inline-flex h-[22px] items-center gap-1.5 whitespace-nowrap rounded-[6px] border border-sky-400/25 bg-sky-500/12 px-2 text-[11.5px] font-medium text-sky-400">
+                        <span className="inline-flex h-[22px] items-center gap-1.5 whitespace-nowrap rounded-[6px] border border-sky-400/25 bg-sky-500/12 px-2 text-[11.5px] font-medium text-sky-700">
                           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-sky-400" />
                           Syncing
                         </span>
                       ) : tr.status === "degraded" ? (
-                        <span className="inline-flex h-[22px] items-center gap-1.5 whitespace-nowrap rounded-[6px] border border-red-400/25 bg-red-500/12 px-2 text-[11.5px] font-medium text-red-400">
+                        <span className="inline-flex h-[22px] items-center gap-1.5 whitespace-nowrap rounded-[6px] border border-red-400/25 bg-red-500/12 px-2 text-[11.5px] font-medium text-red-600">
                           <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
                           Outbox 503
                         </span>
                       ) : (
-                        <span className="inline-flex h-[22px] items-center gap-1.5 whitespace-nowrap rounded-[6px] border border-white/10 bg-white/[0.05] px-2 text-[11.5px] font-medium text-[#8A8F98]">
+                        <span className="inline-flex h-[22px] items-center gap-1.5 whitespace-nowrap rounded-[6px] border border-[#0F1713]/[0.11] bg-[#0F1713]/[0.045] px-2 text-[11.5px] font-medium text-[#5B6B63]">
                           <span className="h-1.5 w-1.5 rounded-full bg-[#565860]" />
                           Paused
                         </span>
@@ -536,14 +537,14 @@ export function TransfersScreen() {
                     </td>
 
                     <td className={`whitespace-nowrap px-3 ${padY}`}>
-                      <div className="flex items-center gap-2 text-[12px] text-[#94A3B8]">
+                      <div className="flex items-center gap-2 text-[12px] text-[#4A5A52]">
                         <span className="max-w-[132px] truncate">{tr.sourceLabels[0]}</span>
-                        <KlArrowRight size={12} className="shrink-0 text-[#565860]" />
+                        <KlArrowRight size={12} className="shrink-0 text-[#7A8A82]" />
                         <div className="flex items-center gap-1.5">
                           {tr.targetGis.map((gid) => (
                             <span
                               key={gid}
-                              className="inline-flex items-center gap-1 whitespace-nowrap rounded-[6px] border border-white/[0.08] bg-white/[0.03] px-1.5 py-0.5 text-[11px] text-[#ECEEF2]"
+                              className="inline-flex items-center gap-1 whitespace-nowrap rounded-[6px] border border-[#0F1713]/[0.09] bg-white/70 px-1.5 py-0.5 text-[11px] text-[#0F1713]"
                             >
                               <GisAssetIcon id={gid} size={15} className="rounded-[4px]" />
                               {GIS_SHORT[gid]}
@@ -553,15 +554,15 @@ export function TransfersScreen() {
                       </div>
                     </td>
 
-                    <td className={`whitespace-nowrap px-3 text-[12px] text-[#8A8F98] ${padY}`}>
+                    <td className={`whitespace-nowrap px-3 text-[12px] text-[#5B6B63] ${padY}`}>
                       {tr.modeLabel}
                     </td>
 
-                    <td className={`whitespace-nowrap px-3 text-right font-mono-num text-[12px] text-[#ECEEF2] ${padY}`}>
+                    <td className={`whitespace-nowrap px-3 text-right font-mono-num text-[12px] text-[#0F1713] ${padY}`}>
                       {tr.status === "paused" ? "—" : `${tr.lagMs} ms`}
                     </td>
 
-                    <td className={`whitespace-nowrap px-3 text-right font-mono-num text-[12px] font-medium text-[#ECEEF2] ${padY}`}>
+                    <td className={`whitespace-nowrap px-3 text-right font-mono-num text-[12px] font-medium text-[#0F1713] ${padY}`}>
                       {tr.totalTransferred.toLocaleString("ru-RU")}
                     </td>
 
@@ -573,9 +574,9 @@ export function TransfersScreen() {
                         type="button"
                         disabled={isSyncing}
                         onClick={() => syncTransferNow(tr.id)}
-                        className="inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-[7px] border border-white/[0.09] bg-white/[0.03] px-2.5 text-[11.5px] font-medium text-[#ECEEF2] transition hover:border-[#10D683]/40 hover:bg-[#16A23A]/15 hover:text-[#34D399] disabled:opacity-50"
+                        className="inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-[7px] border border-[#0F1713]/[0.10] bg-white/70 px-2.5 text-[11.5px] font-medium text-[#0F1713] transition hover:border-[#16A23A]/40 hover:bg-[#16A23A]/15 hover:text-[#015421] disabled:opacity-50"
                       >
-                        <KlRefreshCw size={12} className={isSyncing ? "animate-spin text-sky-400" : ""} />
+                        <KlRefreshCw size={12} className={isSyncing ? "animate-spin text-sky-700" : ""} />
                         <span>{isSyncing ? "Синк..." : "Синк"}</span>
                       </button>
                     </td>
@@ -599,57 +600,57 @@ export function TransfersScreen() {
         >
           <div>
             <div className="flex items-center justify-between">
-              <h3 className="font-display text-[14px] font-semibold text-[#ECEEF2]">
+              <h3 className="font-display text-[14px] font-semibold text-[#0F1713]">
                 Устранение двойного ввода
               </h3>
-              <span className="rounded-[6px] border border-[#10D683]/22 bg-[#16A23A]/12 px-2 py-0.5 font-mono-num text-[11px] font-medium text-[#34D399]">
+              <span className="rounded-[6px] border border-[#16A23A]/22 bg-[#16A23A]/12 px-2 py-0.5 font-mono-num text-[11px] font-medium text-[#0F7A32]">
                 1 → {activeMultiplier} ГИС
               </span>
             </div>
-            <p className="mt-0.5 text-[11.5px] text-[#8A8F98]">
+            <p className="mt-0.5 text-[11.5px] text-[#5B6B63]">
               Сравнение ручного дублирования операций в порталах и единого ETL-контура
             </p>
 
             <div className="mt-4 space-y-3">
-              <div className="rounded-[10px] border border-white/[0.07] bg-white/[0.02] p-3">
+              <div className="rounded-[10px] border border-[#0F1713]/[0.08] bg-[#0F1713]/[0.025] p-3">
                 <div className="flex items-center justify-between text-[12px]">
-                  <span className="text-[#8A8F98]">Ручной ввод (1С + {activeMultiplier} ГИС)</span>
-                  <span className="font-mono-num font-medium text-red-400">
+                  <span className="text-[#5B6B63]">Ручной ввод (1С + {activeMultiplier} ГИС)</span>
+                  <span className="font-mono-num font-medium text-red-600">
                     {(total24h * (1 + activeMultiplier)).toLocaleString("ru-RU")} опер.
                   </span>
                 </div>
-                <div className="mt-2 h-1.5 w-full rounded-full bg-white/[0.06]">
+                <div className="mt-2 h-1.5 w-full rounded-full bg-[#0F1713]/[0.055]">
                   <div className="h-full w-full rounded-full bg-red-500/70" />
                 </div>
               </div>
 
-              <div className="rounded-[10px] border border-[#10D683]/20 bg-[#16A23A]/[0.07] p-3">
+              <div className="rounded-[10px] border border-[#16A23A]/20 bg-[#16A23A]/[0.07] p-3">
                 <div className="flex items-center justify-between text-[12px]">
-                  <span className="font-medium text-[#ECEEF2]">АгроШина (1 запись в 1С)</span>
-                  <span className="font-mono-num font-semibold text-[#34D399]">
+                  <span className="font-medium text-[#0F1713]">АгроШина (1 запись в 1С)</span>
+                  <span className="font-mono-num font-semibold text-[#0F7A32]">
                     {total24h.toLocaleString("ru-RU")} опер.
                   </span>
                 </div>
-                <div className="mt-2 h-1.5 w-full rounded-full bg-white/[0.06]">
+                <div className="mt-2 h-1.5 w-full rounded-full bg-[#0F1713]/[0.055]">
                   <div
                     style={{ width: `${Math.round((1 / (1 + activeMultiplier)) * 100)}%` }}
-                    className="h-full rounded-full bg-[#10D683]"
+                    className="h-full rounded-full bg-[#16A23A]"
                   />
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="mt-4 grid grid-cols-2 divide-x divide-white/[0.07] rounded-[10px] border border-white/[0.07] bg-white/[0.02] py-2.5">
+          <div className="mt-4 grid grid-cols-2 divide-x divide-[#0F1713]/[0.08] rounded-[10px] border border-[#0F1713]/[0.08] bg-[#0F1713]/[0.025] py-2.5">
             <div className="px-3">
-              <div className="text-[10.5px] text-[#565860]">Экономия ФОТ / часов</div>
-              <div className="mt-0.5 font-mono-num text-[16px] font-semibold text-[#ECEEF2]">
+              <div className="text-[10.5px] text-[#7A8A82]">Экономия ФОТ / часов</div>
+              <div className="mt-0.5 font-mono-num text-[16px] font-semibold text-[#0F1713]">
                 {savedHours.toLocaleString("ru-RU")} ч
               </div>
             </div>
             <div className="px-3">
-              <div className="text-[10.5px] text-[#565860]">Снижение дублей</div>
-              <div className="mt-0.5 font-mono-num text-[16px] font-semibold text-[#34D399]">
+              <div className="text-[10.5px] text-[#7A8A82]">Снижение дублей</div>
+              <div className="mt-0.5 font-mono-num text-[16px] font-semibold text-[#0F7A32]">
                 −{Math.round((activeMultiplier / (1 + activeMultiplier)) * 100)}%
               </div>
             </div>

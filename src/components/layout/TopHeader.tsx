@@ -87,7 +87,7 @@ export function TopHeader() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="pointer-events-none absolute inset-x-0 top-0 h-[2px] overflow-hidden bg-white/[0.04]"
+              className="pointer-events-none absolute inset-x-0 top-0 h-[2px] overflow-hidden bg-[#0F1713]/[0.035]"
             >
               <motion.div
                 initial={{ x: "-45%" }}
@@ -101,33 +101,33 @@ export function TopHeader() {
 
         {/* Left: Breadcrumb */}
         <div className="flex min-w-0 items-center gap-2">
-          <div className="flex shrink-0 items-center gap-1.5 text-[12px] text-[#8A8F98]">
-            <span className="font-medium text-[#8A8F98]">АО «Агропромцифра»</span>
-            <KlChevronRight size={13} className="text-[#565860]" />
-            <span className="whitespace-nowrap font-display text-[14px] font-semibold text-[#ECEEF2]">
+          <div className="flex shrink-0 items-center gap-1.5 text-[12px] text-[#5B6B63]">
+            <span className="font-medium text-[#5B6B63]">АО «Агропромцифра»</span>
+            <KlChevronRight size={13} className="text-[#7A8A82]" />
+            <span className="whitespace-nowrap font-display text-[14px] font-semibold text-[#0F1713]">
               {meta.title}
             </span>
           </div>
-          <span className="hidden h-3.5 w-px bg-white/[0.08] xl:inline-block" />
-          <span className="hidden truncate text-[12px] text-[#8A8F98] xl:inline">
+          <span className="hidden h-3.5 w-px bg-[#0F1713]/[0.07] xl:inline-block" />
+          <span className="hidden truncate text-[12px] text-[#5B6B63] xl:inline">
             {meta.subtitle}
           </span>
         </div>
 
         {/* Right: Single-Entry Badge + Contextual Deep-Links + Live Tail + ? + @keyline/bell */}
         <div className="flex shrink-0 items-center gap-2">
-          <div className="hidden items-center gap-1.5 rounded-[8px] border border-white/[0.07] bg-white/[0.03] px-2.5 py-1 text-[11.5px] text-[#94A3B8] md:inline-flex">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#10D683]" />
+          <div className="hidden items-center gap-1.5 rounded-[8px] border border-[#0F1713]/[0.08] bg-white/70 px-2.5 py-1 text-[11.5px] text-[#4A5A52] md:inline-flex">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#16A23A]" />
             <span>1 ввод 1С</span>
-            <KlArrowRight size={11} className="text-[#565860]" />
-            <span className="font-mono-num font-medium text-[#ECEEF2]">{activeGisCount} ГИС</span>
+            <KlArrowRight size={11} className="text-[#7A8A82]" />
+            <span className="font-mono-num font-medium text-[#0F1713]">{activeGisCount} ГИС</span>
           </div>
 
           {screen !== "schemas" && nsiConflicts.length > 0 && (
             <button
               type="button"
               onClick={() => setScreen("schemas")}
-              className="hidden items-center gap-1.5 rounded-[8px] border border-amber-500/20 bg-amber-500/10 px-2.5 py-1 text-[11.5px] font-medium text-amber-400 transition hover:bg-amber-500/18 lg:inline-flex"
+              className="hidden items-center gap-1.5 rounded-[8px] border border-amber-500/20 bg-amber-500/10 px-2.5 py-1 text-[11.5px] font-medium text-amber-700 transition hover:bg-amber-500/18 lg:inline-flex"
             >
               <span>НСИ: {nsiConflicts.length}</span>
               <KlArrowRight size={11} />
@@ -138,7 +138,7 @@ export function TopHeader() {
             <button
               type="button"
               onClick={() => navigateToRegistryFiltered({ status: "error" })}
-              className="hidden items-center gap-1.5 rounded-[8px] border border-red-500/22 bg-red-500/10 px-2.5 py-1 text-[11.5px] font-medium text-red-400 transition hover:bg-red-500/18 lg:inline-flex"
+              className="hidden items-center gap-1.5 rounded-[8px] border border-red-500/22 bg-red-500/10 px-2.5 py-1 text-[11.5px] font-medium text-red-600 transition hover:bg-red-500/18 lg:inline-flex"
             >
               <span>Карантин ФЛК: {flkErrors}</span>
               <KlArrowRight size={11} />
@@ -151,8 +151,8 @@ export function TopHeader() {
             title="Live Tail событий (L)"
             className={`flex h-8 w-8 items-center justify-center rounded-[9px] border transition ${
               liveTailOpen
-                ? "border-[#10D683]/35 bg-[#16A23A]/14 text-[#34D399]"
-                : "border-white/[0.08] bg-white/[0.03] text-[#94A3B8] hover:border-white/[0.14] hover:text-[#ECEEF2]"
+                ? "border-[#16A23A]/35 bg-[#16A23A]/14 text-[#0F7A32]"
+                : "border-[#0F1713]/[0.09] bg-white/70 text-[#4A5A52] hover:border-[#0F1713]/[0.18] hover:text-[#0F1713]"
             }`}
           >
             <Terminal className="h-3.5 w-3.5" />
@@ -162,7 +162,7 @@ export function TopHeader() {
             type="button"
             onClick={() => setShortcutsOpen(true)}
             title="Горячие клавиши (?)"
-            className="hidden h-8 w-8 items-center justify-center rounded-[9px] border border-white/[0.08] bg-white/[0.03] font-mono-num text-[12px] font-semibold text-[#94A3B8] transition hover:border-white/[0.14] hover:text-[#ECEEF2] sm:flex"
+            className="hidden h-8 w-8 items-center justify-center rounded-[9px] border border-[#0F1713]/[0.09] bg-white/70 font-mono-num text-[12px] font-semibold text-[#4A5A52] transition hover:border-[#0F1713]/[0.18] hover:text-[#0F1713] sm:flex"
           >
             ?
           </button>
@@ -176,8 +176,8 @@ export function TopHeader() {
               aria-label="Центр уведомлений"
               className={`relative flex h-8 w-8 items-center justify-center rounded-[9px] border transition ${
                 bellOpen
-                  ? "border-white/20 bg-white/12 text-[#ECEEF2]"
-                  : "border-white/[0.08] bg-white/[0.03] text-[#94A3B8] hover:border-white/[0.14] hover:text-[#ECEEF2]"
+                  ? "border-[#0F1713]/[0.18] bg-white shadow-xs text-[#0F1713]"
+                  : "border-[#0F1713]/[0.09] bg-white/70 text-[#4A5A52] hover:border-[#0F1713]/[0.18] hover:text-[#0F1713]"
               }`}
             >
               <motion.span
@@ -189,13 +189,13 @@ export function TopHeader() {
                 {bellOpen ? (
                   <KlBellSharpFill size={15} />
                 ) : unreadCount > 0 ? (
-                  <KlBellFill size={15} className="text-[#ECEEF2]" />
+                  <KlBellFill size={15} className="text-[#0F1713]" />
                 ) : (
                   <KlBell size={15} strokeWidth={1.8} />
                 )}
               </motion.span>
               {unreadCount > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 font-mono-num text-[9.5px] font-bold text-white ring-2 ring-[#0E1014]">
+                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 font-mono-num text-[9.5px] font-bold text-white ring-2 ring-white">
                   {unreadCount}
                 </span>
               )}
@@ -210,10 +210,10 @@ export function TopHeader() {
                   transition={SPRINGS.snappy}
                   className="liquid-glass-drawer absolute right-0 top-[42px] z-50 w-[370px] rounded-[14px] p-3"
                 >
-                  <div className="mb-2.5 flex items-center justify-between border-b border-white/[0.07] px-1 pb-2">
+                  <div className="mb-2.5 flex items-center justify-between border-b border-[#0F1713]/[0.08] px-1 pb-2">
                     <div className="flex items-center gap-2">
-                      <KlBellFill size={14} className="text-[#10D683]" />
-                      <span className="font-display text-[13px] font-semibold text-[#ECEEF2]">
+                      <KlBellFill size={14} className="text-[#16A23A]" />
+                      <span className="font-display text-[13px] font-semibold text-[#0F1713]">
                         События и алерты шины
                       </span>
                     </div>
@@ -221,7 +221,7 @@ export function TopHeader() {
                       <button
                         type="button"
                         onClick={markAllNotificationsRead}
-                        className="text-[11px] font-medium text-[#34D399] hover:underline"
+                        className="text-[11px] font-medium text-[#0F7A32] hover:underline"
                       >
                         Прочитать все
                       </button>
@@ -233,32 +233,32 @@ export function TopHeader() {
                         key={n.id}
                         className={`rounded-[10px] border p-2.5 transition ${
                           n.read
-                            ? "border-white/[0.05] bg-white/[0.015]"
-                            : "border-white/[0.10] bg-white/[0.04]"
+                            ? "border-[#0F1713]/[0.06] bg-[#0F1713]/[0.02]"
+                            : "border-[#0F1713]/[0.11] bg-[#0F1713]/[0.035]"
                         }`}
                       >
                         <div className="flex items-start gap-2.5">
                           <span className="mt-0.5 shrink-0">
                             {n.type === "error" ? (
-                              <KlTriangleAlertFill size={14} className="text-red-400" />
+                              <KlTriangleAlertFill size={14} className="text-red-600" />
                             ) : n.type === "warning" ? (
-                              <KlTriangleAlertFill size={14} className="text-amber-400" />
+                              <KlTriangleAlertFill size={14} className="text-amber-700" />
                             ) : n.type === "success" ? (
-                              <KlCircleCheck size={14} className="text-[#10D683]" />
+                              <KlCircleCheck size={14} className="text-[#16A23A]" />
                             ) : (
-                              <KlActivity size={14} className="text-sky-400" />
+                              <KlActivity size={14} className="text-sky-700" />
                             )}
                           </span>
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center justify-between gap-2">
-                              <p className="text-[12px] font-medium leading-snug text-[#ECEEF2]">
+                              <p className="text-[12px] font-medium leading-snug text-[#0F1713]">
                                 {n.title}
                               </p>
-                              <span className="shrink-0 text-[10px] text-[#565860]">
+                              <span className="shrink-0 text-[10px] text-[#7A8A82]">
                                 {n.timestamp}
                               </span>
                             </div>
-                            <p className="mt-0.5 text-[11px] leading-relaxed text-[#8A8F98]">
+                            <p className="mt-0.5 text-[11px] leading-relaxed text-[#5B6B63]">
                               {n.description}
                             </p>
                             {n.action && (
@@ -268,7 +268,7 @@ export function TopHeader() {
                                   triggerNotificationAction(n);
                                   setBellOpen(false);
                                 }}
-                                className="mt-2 inline-flex items-center gap-1 rounded-[7px] border border-white/[0.08] bg-white/[0.05] px-2 py-1 text-[11px] font-medium text-[#ECEEF2] transition hover:border-[#10D683]/35 hover:text-[#34D399]"
+                                className="mt-2 inline-flex items-center gap-1 rounded-[7px] border border-[#0F1713]/[0.09] bg-[#0F1713]/[0.045] px-2 py-1 text-[11px] font-medium text-[#0F1713] transition hover:border-[#16A23A]/35 hover:text-[#015421]"
                               >
                                 {n.action.label}
                               </button>

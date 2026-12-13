@@ -21,25 +21,25 @@ export function ToastStack() {
           >
             <span className="mt-0.5 shrink-0">
               {t.tone === "success" ? (
-                <KlCircleCheck size={15} className="text-[#10D683]" />
+                <KlCircleCheck size={15} className="text-[#16A23A]" />
               ) : t.tone === "error" ? (
-                <KlTriangleAlertFill size={15} className="text-red-400" />
+                <KlTriangleAlertFill size={15} className="text-red-600" />
               ) : t.tone === "warning" ? (
-                <KlTriangleAlertFill size={15} className="text-amber-400" />
+                <KlTriangleAlertFill size={15} className="text-amber-700" />
               ) : (
-                <KlActivity size={15} className="text-sky-400" />
+                <KlActivity size={15} className="text-sky-700" />
               )}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-[12.5px] font-medium leading-snug text-[#ECEEF2]">{t.title}</p>
+              <p className="text-[12.5px] font-medium leading-snug text-[#0F1713]">{t.title}</p>
               {t.subtitle && (
-                <p className="mt-0.5 text-[11px] leading-snug text-[#8A8F98]">{t.subtitle}</p>
+                <p className="mt-0.5 text-[11px] leading-snug text-[#5B6B63]">{t.subtitle}</p>
               )}
             </div>
             <button
               type="button"
               onClick={() => dismissToast(t.id)}
-              className="rounded-md p-1 text-[#565860] transition hover:bg-white/[0.07] hover:text-[#ECEEF2]"
+              className="rounded-md p-1 text-[#7A8A82] transition hover:bg-white/90 hover:text-[#0F1713]"
             >
               <KlX size={12} />
             </button>
