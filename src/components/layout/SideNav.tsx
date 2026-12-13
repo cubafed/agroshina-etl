@@ -32,6 +32,7 @@ export function SideNav({ collapsed, onToggleCollapse }: SideNavProps) {
     setProfile,
     setCommandOpen,
     setDiagnosticsOpen,
+    setMchdModalOpen,
     nsiConflicts,
     docs,
     transfers,
@@ -352,8 +353,13 @@ export function SideNav({ collapsed, onToggleCollapse }: SideNavProps) {
 
       {/* Bottom: CryptoPro DSS / MChD 003 Status + Engineering Diagnostics */}
       <div className="mt-2 space-y-1.5 border-t border-white/[0.07] pt-2.5">
-        {!collapsed && (
-          <div className="flex items-center justify-between rounded-[10px] border border-white/[0.06] bg-white/[0.025] px-2.5 py-2">
+        {!collapsed ? (
+          <button
+            type="button"
+            onClick={() => setMchdModalOpen(true)}
+            title="Открыть сертификат УКЭП и МЧД формат 003"
+            className="flex w-full items-center justify-between rounded-[10px] border border-white/[0.06] bg-white/[0.025] px-2.5 py-2 text-left transition hover:border-[#10D683]/30 hover:bg-white/[0.05]"
+          >
             <div className="flex items-center gap-2">
               <ShieldCheck className="h-3.5 w-3.5 text-[#10D683]" />
               <div className="leading-tight">
@@ -362,7 +368,16 @@ export function SideNav({ collapsed, onToggleCollapse }: SideNavProps) {
               </div>
             </div>
             <span className="h-1.5 w-1.5 rounded-full bg-[#10D683] shadow-[0_0_6px_rgba(16,214,131,0.5)]" />
-          </div>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setMchdModalOpen(true)}
+            title="УКЭП · МЧД 003 (КриптоПро DSS · OK)"
+            className="flex h-9 w-full items-center justify-center rounded-[10px] border border-white/[0.07] bg-white/[0.025] text-[#10D683] transition hover:border-[#10D683]/35 hover:bg-white/[0.06]"
+          >
+            <ShieldCheck className="h-4 w-4" />
+          </button>
         )}
 
         <button

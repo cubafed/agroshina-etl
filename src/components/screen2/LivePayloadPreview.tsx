@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { KlArrowRight, KlCircleCheck, KlShieldCheck, KlTriangleAlertFill } from "@/components/icons";
+import { CopyBadge } from "@/components/ui/CopyBadge";
 import { GisAssetIcon } from "@/components/ui/GisAssetIcon";
 import { SPRINGS } from "@/lib/motion";
 import { useAgro } from "@/store/AgroContext";
@@ -160,6 +161,12 @@ export function LivePayloadPreview() {
           transition={{ duration: 0.18 }}
           className="mt-3 overflow-x-auto rounded-[11px] border border-white/[0.08] bg-[#090B0E] p-3.5 text-[11.5px] leading-relaxed text-[#CBD5E1]"
         >
+          <div className="mb-2 flex items-center justify-between border-b border-white/[0.06] pb-2">
+            <span className="font-mono-num text-[10.5px] uppercase text-[#565860]">
+              {active.gisLabel} · {format}
+            </span>
+            <CopyBadge value={formattedCode} label="Копировать" className="text-[11px]" />
+          </div>
           <pre className="font-mono-num whitespace-pre-wrap break-all">{formattedCode}</pre>
         </motion.div>
       )}

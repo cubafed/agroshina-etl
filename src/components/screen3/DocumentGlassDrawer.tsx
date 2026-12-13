@@ -13,6 +13,7 @@ import {
   KlZap,
 } from "@/components/icons";
 import { GisAssetIcon } from "@/components/ui/GisAssetIcon";
+import { CopyBadge } from "@/components/ui/CopyBadge";
 import { QrCodeSvg } from "./QrCodeSvg";
 import { SPRINGS } from "@/lib/motion";
 import { useAgro } from "@/store/AgroContext";
@@ -42,6 +43,7 @@ export function DocumentGlassDrawer({
   const [viewMode, setViewMode] = useState<"visual" | "raw">("visual");
   const [editVal, setEditVal] = useState<string>("");
   const [dispatchStep, setDispatchStep] = useState<0 | 1 | 2 | 3>(0);
+  const [selectedStageIdx, setSelectedStageIdx] = useState<number>(2);
 
   const currentIdx = doc ? filteredDocs.findIndex((d) => d.id === doc.id) : -1;
   const prevDoc = currentIdx > 0 ? filteredDocs[currentIdx - 1] : null;
@@ -50,6 +52,7 @@ export function DocumentGlassDrawer({
   useEffect(() => {
     if (!doc) return;
     setDispatchStep(0);
+    setSelectedStageIdx(doc.status === "error" ? 2 : doc.status === "queued" ? 4 : 5);
     if (doc.flkError) {
       setEditVal(String(doc[doc.flkError.field] ?? ""));
     } else {
@@ -87,6 +90,73 @@ export function DocumentGlassDrawer({
       updateDocFieldAndSend(doc.id, patch);
     }, 720);
   };
+
+  const lineageStages = doc
+    ? [
+        {
+          short: "1С",
+          title: "Захват проводки (CDC / OData)",
+          ms: "12 ms",
+          state: "ok" as const,
+          detail: `Получена запись ${doc.docNumber} из учётного контура (${doc.weightDisplay}, ТС ${doc.vehiclePlate}).`,
+        },
+        {
+          short: "MDM",
+          title: "Нормализация Smart MDM",
+          ms: "18 ms",
+          state: "ok" as const,
+          detail: `Номенклатура «${doc.cultureOrProduct}» сверена с Золотым словарём ОКПД2/ГОСТ.`,
+        },
+        {
+          short: "ФЛК",
+          title: "Pre-Flight проверка ФЛК",
+          ms: "24 ms",
+          state: doc.status === "error" ? ("error" as const) : ("ok" as const),
+          detail:
+            doc.status === "error" && doc.flkError
+              ? `${doc.flkError.code}: ${doc.flkError.message}`
+              : "Все инварианты массы, влажности/температуры и формата ТС пройдены чисто.",
+        },
+        {
+          short: "УКЭП",
+          title: "КриптоПро DSS + МЧД 003",
+          ms: doc.status === "error" ? "—" : "68 ms",
+          state: doc.status === "error" ? ("pending" as const) : ("ok" as const),
+          detail:
+            doc.status === "error"
+              ? "Ожидает исправления ФЛК перед передачей в Signing-Gate."
+              : "Пакетная подпись УКЭП подтверждена по МЧД 003 (реестр ФНС OK).",
+        },
+        {
+          short: "ФГИС",
+          title: `Шлюз ${GIS_NAMES[doc.gisId]}`,
+          ms: doc.status === "delivered" ? "114 ms" : "—",
+          state:
+            doc.status === "delivered"
+              ? ("ok" as const)
+              : doc.status === "queued"
+              ? ("warn" as const)
+              : ("pending" as const),
+          detail:
+            doc.status === "delivered"
+              ? `HTTP 200 OK · Документ зарегистрирован в ${GIS_NAMES[doc.gisId]}.`
+              : doc.status === "queued"
+              ? "Шлюз временно недоступен — пакет сохранён в Outbox с гарантией автодосылки."
+              : "Отправка заблокирована до прохождения ФЛК.",
+        },
+        {
+          short: "1С QR",
+          title: "Write-Back UUID + QR",
+          ms: doc.status === "delivered" ? "9 ms" : "—",
+          state: doc.status === "delivered" ? ("ok" as const) : ("pending" as const),
+          detail: doc.receiptUuid
+            ? `Квитанция ${doc.receiptUuid} записана в регистр сведений 1С (.cfe).`
+            : "Квитанция будет возвращена в 1С сразу после ответа ФГИС.",
+        },
+      ]
+    : [];
+
+  const activeStage = lineageStages[selectedStageIdx] ?? lineageStages[0];
 
   const rawJson = doc
     ? JSON.stringify(
@@ -128,7 +198,7 @@ export function DocumentGlassDrawer({
             animate={{ x: 0, opacity: 1 }}
             exit={{ x: "105%", opacity: 0.65 }}
             transition={SPRINGS.liquid}
-            className="liquid-glass-drawer fixed bottom-3 right-3 top-3 z-50 flex w-[470px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-[18px]"
+            className="liquid-glass-drawer fixed bottom-3 right-3 top-3 z-50 flex w-[480px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-[18px]"
             aria-label={`Инспектор документа ${doc.docNumber}`}
           >
             {/* Header */}
@@ -136,13 +206,14 @@ export function DocumentGlassDrawer({
               <div className="flex min-w-0 items-center gap-2.5">
                 <GisAssetIcon id={doc.gisId} size={32} />
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5">
                     <span className="rounded-[5px] bg-white/[0.07] px-1.5 py-0.5 font-mono-num text-[10.5px] font-medium text-[#CBD5E1]">
                       {doc.entityType}
                     </span>
                     <h3 className="truncate font-display text-[15px] font-semibold text-[#ECEEF2]">
                       {doc.docNumber}
                     </h3>
+                    <CopyBadge value={doc.docNumber} iconOnly title="Скопировать номер документа" />
                   </div>
                   <p className="mt-0.5 truncate text-[11.5px] text-[#8A8F98]">
                     {GIS_NAMES[doc.gisId]} · {doc.runId}
@@ -185,7 +256,7 @@ export function DocumentGlassDrawer({
               <div className="inline-flex rounded-[8px] border border-white/[0.08] bg-[#0B0D10] p-0.5">
                 {(
                   [
-                    { id: "visual", label: "Карточка и ФЛК" },
+                    { id: "visual", label: "Карточка и Lineage" },
                     { id: "raw", label: "Raw JSON" },
                   ] as const
                 ).map((t) => (
@@ -230,10 +301,72 @@ export function DocumentGlassDrawer({
             <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
               {viewMode === "raw" ? (
                 <div className="rounded-[12px] border border-white/[0.08] bg-[#090B0E] p-3.5 text-[11.5px] leading-relaxed text-[#CBD5E1]">
+                  <div className="mb-2 flex items-center justify-between border-b border-white/[0.06] pb-2">
+                    <span className="font-mono-num text-[10.5px] text-[#565860]">Canonical Payload JSON</span>
+                    <CopyBadge value={rawJson} label="Копировать JSON" className="text-[11px]" />
+                  </div>
                   <pre className="font-mono-num whitespace-pre-wrap break-all">{rawJson}</pre>
                 </div>
               ) : (
                 <>
+                  {/* Interactive Visual ETL Data Lineage Trace */}
+                  <div className="rounded-[12px] border border-white/[0.07] bg-white/[0.025] p-3.5">
+                    <div className="mb-2.5 flex items-center justify-between">
+                      <span className="text-[10.5px] font-semibold uppercase tracking-wider text-[#565860]">
+                        ETL Data Lineage (клик по этапу)
+                      </span>
+                      <span className="font-mono-num text-[10.5px] text-[#8A8F98]">
+                        {doc.status === "delivered" ? "Итого: 245 ms" : "Остановлен"}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-6 gap-1">
+                      {lineageStages.map((st, idx) => {
+                        const sel = idx === selectedStageIdx;
+                        const tone =
+                          st.state === "ok"
+                            ? sel
+                              ? "border-[#10D683]/60 bg-[#16A23A]/20 text-[#34D399]"
+                              : "border-[#10D683]/22 bg-[#16A23A]/10 text-[#34D399]"
+                            : st.state === "error"
+                            ? sel
+                              ? "border-red-400/70 bg-red-500/22 text-red-300"
+                              : "border-red-400/30 bg-red-500/12 text-red-400"
+                            : st.state === "warn"
+                            ? sel
+                              ? "border-amber-400/70 bg-amber-500/22 text-amber-300"
+                              : "border-amber-400/30 bg-amber-500/12 text-amber-400"
+                            : sel
+                            ? "border-white/25 bg-white/[0.08] text-[#CBD5E1]"
+                            : "border-white/[0.07] bg-white/[0.02] text-[#565860]";
+
+                        return (
+                          <button
+                            key={st.short}
+                            type="button"
+                            onClick={() => setSelectedStageIdx(idx)}
+                            className={`flex flex-col items-center rounded-[8px] border px-1 py-1.5 text-center transition ${tone}`}
+                          >
+                            <span className="font-mono-num text-[10px] font-semibold">{st.short}</span>
+                            <span className="mt-0.5 font-mono-num text-[9px] opacity-75">{st.ms}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {activeStage && (
+                      <div className="mt-2.5 rounded-[8px] border border-white/[0.06] bg-[#0B0D10] px-3 py-2 text-[11.5px]">
+                        <div className="flex items-center justify-between">
+                          <span className="font-medium text-[#ECEEF2]">{activeStage.title}</span>
+                          <span className="font-mono-num text-[10.5px] text-[#8A8F98]">{activeStage.ms}</span>
+                        </div>
+                        <p className="mt-0.5 text-[11px] leading-relaxed text-[#94A3B8]">
+                          {activeStage.detail}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
                   <div className="rounded-[12px] border border-white/[0.07] bg-white/[0.025] p-3.5">
                     <div className="mb-2.5 text-[10.5px] font-semibold uppercase tracking-wider text-[#565860]">
                       Атрибуты репликации (1С → ФГИС)
@@ -347,8 +480,9 @@ export function DocumentGlassDrawer({
                             <KlShieldCheckTwoTone size={15} className="text-[#10D683]" />
                             <span>Квитанция Write-Back в 1С</span>
                           </div>
-                          <div className="mt-1.5 break-all rounded-[7px] border border-white/[0.1] bg-[#0B0D10] px-2.5 py-1.5 font-mono-num text-[11.5px] font-semibold text-[#ECEEF2]">
-                            {doc.receiptUuid}
+                          <div className="mt-1.5 flex items-center justify-between gap-2 rounded-[7px] border border-white/[0.1] bg-[#0B0D10] px-2.5 py-1.5 font-mono-num text-[11.5px] font-semibold text-[#ECEEF2]">
+                            <span className="truncate">{doc.receiptUuid}</span>
+                            <CopyBadge value={doc.receiptUuid} iconOnly title="Скопировать UUID квитанции" />
                           </div>
                           <div className="mt-2 flex items-center gap-1.5 text-[11px] text-[#8A8F98]">
                             <KlQrCode size={12} className="text-[#10D683]" />

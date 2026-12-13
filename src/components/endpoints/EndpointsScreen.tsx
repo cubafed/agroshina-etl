@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { Plus } from "lucide-react";
 import { KlDatabaseDuotone, KlRefreshCw, KlX } from "@/components/icons";
+import { CopyBadge } from "@/components/ui/CopyBadge";
 import { GisAssetIcon } from "@/components/ui/GisAssetIcon";
 import { PAGE_VARIANTS, SPRINGS } from "@/lib/motion";
 import { useAgro } from "@/store/AgroContext";
@@ -123,7 +124,12 @@ export function EndpointsScreen() {
               {visible.map((ep) => {
                 const pinging = pingingEndpointId === ep.id;
                 return (
-                  <tr key={ep.id} className="transition-colors hover:bg-[#1B1D22]">
+                  <tr
+                    key={ep.id}
+                    className={`transition-colors ${
+                      pinging ? "bg-[#16A23A]/[0.08]" : "hover:bg-[#1B1D22]"
+                    }`}
+                  >
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2.5">
                         {ep.gisId ? (
@@ -154,8 +160,11 @@ export function EndpointsScreen() {
 
                     <td className="px-3 py-3">
                       <div className="whitespace-nowrap text-[12px] text-[#CBD5E1]">{ep.protocol}</div>
-                      <div className="mt-0.5 max-w-[240px] truncate font-mono-num text-[11px] text-[#565860]">
-                        {ep.host}
+                      <div className="mt-0.5 flex items-center gap-1">
+                        <span className="max-w-[215px] truncate font-mono-num text-[11px] text-[#565860]">
+                          {ep.host}
+                        </span>
+                        <CopyBadge value={ep.host} iconOnly title="Скопировать хост эндпоинта" />
                       </div>
                     </td>
 

@@ -3,11 +3,15 @@ import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { EndpointsScreen } from "@/components/endpoints/EndpointsScreen";
 import { CommandPalette } from "@/components/layout/CommandPalette";
 import { DiagnosticsModal } from "@/components/layout/DiagnosticsModal";
+import { LiveTailBar } from "@/components/layout/LiveTailBar";
+import { MchdModal } from "@/components/layout/MchdModal";
+import { ShortcutsModal } from "@/components/layout/ShortcutsModal";
 import { SideNav } from "@/components/layout/SideNav";
 import { ToastStack } from "@/components/layout/ToastStack";
 import { TopHeader } from "@/components/layout/TopHeader";
 import { MappingScreen } from "@/components/screen2/MappingScreen";
 import { RegistryScreen } from "@/components/screen3/RegistryScreen";
+import { CreateTransferModal } from "@/components/transfers/CreateTransferModal";
 import { TransfersScreen } from "@/components/transfers/TransfersScreen";
 import { SPRINGS } from "@/lib/motion";
 import { AgroProvider, useAgro } from "@/store/AgroContext";
@@ -17,7 +21,7 @@ function AgroShell() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   return (
-    <div className="relative min-h-screen pb-10">
+    <div className="relative min-h-screen pb-14">
       {/* Calm Obsidian Architectural Canvas */}
       <div className="obsidian-backdrop" aria-hidden="true" />
 
@@ -48,7 +52,11 @@ function AgroShell() {
         </div>
       </motion.div>
 
+      <LiveTailBar sidebarCollapsed={sidebarCollapsed} />
       <CommandPalette />
+      <CreateTransferModal />
+      <MchdModal />
+      <ShortcutsModal />
       <DiagnosticsModal />
       <ToastStack />
     </div>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { Wrench } from "lucide-react";
+import { Keyboard, Plus, ShieldCheck, Terminal, Wrench } from "lucide-react";
 import {
   KlDatabase,
   KlGitBranch,
@@ -28,6 +28,11 @@ export function CommandPalette() {
     setCommandOpen,
     setScreen,
     setDiagnosticsOpen,
+    setCreateTransferOpen,
+    setMchdModalOpen,
+    setShortcutsOpen,
+    liveTailOpen,
+    setLiveTailOpen,
     transfers,
     setActiveTransferId,
     endpoints,
@@ -50,6 +55,17 @@ export function CommandPalette() {
 
   const allItems = useMemo<CmdItem[]>(() => {
     const items: CmdItem[] = [
+      {
+        id: "act-create-transfer",
+        group: "Быстрые действия",
+        label: "Создать новый трансфер (Wizard N + M)",
+        meta: "Подключить 1С / Весовую / СЕЛЭКС к 1–4 ФГИС",
+        icon: <Plus className="h-3.5 w-3.5" />,
+        run: () => {
+          setScreen("transfers");
+          setCreateTransferOpen(true);
+        },
+      },
       {
         id: "nav-transfers",
         group: "Разделы",
@@ -87,6 +103,23 @@ export function CommandPalette() {
         run: () => setScreen("registry"),
       },
       {
+        id: "act-live-tail",
+        group: "Быстрые действия",
+        label: liveTailOpen ? "Свернуть Live Tail логов" : "Открыть консоль Live Tail логов",
+        meta: "Поток событий CDC, ФЛК, КриптоПро DSS и Write-Back",
+        shortcut: "L",
+        icon: <Terminal className="h-3.5 w-3.5" />,
+        run: () => setLiveTailOpen(!liveTailOpen),
+      },
+      {
+        id: "act-mchd",
+        group: "Быстрые действия",
+        label: "Сертификат УКЭП и МЧД формат 003",
+        meta: "Проверка полномочий КриптоПро DSS в реестре ФНС",
+        icon: <ShieldCheck className="h-3.5 w-3.5" />,
+        run: () => setMchdModalOpen(true),
+      },
+      {
         id: "act-diag",
         group: "Быстрые действия",
         label: "Диагностика отказоустойчивости (Тест 503 / Нагрузка)",
@@ -94,6 +127,15 @@ export function CommandPalette() {
         shortcut: "D",
         icon: <Wrench className="h-3.5 w-3.5" />,
         run: () => setDiagnosticsOpen(true),
+      },
+      {
+        id: "act-shortcuts",
+        group: "Быстрые действия",
+        label: "Шпаргалка горячих клавиш",
+        meta: "Навигация 1–4, J/K, Enter, L, D",
+        shortcut: "?",
+        icon: <Keyboard className="h-3.5 w-3.5" />,
+        run: () => setShortcutsOpen(true),
       },
       {
         id: "act-flk",
@@ -149,8 +191,13 @@ export function CommandPalette() {
     transfers,
     endpoints,
     docs,
+    liveTailOpen,
     setScreen,
     setDiagnosticsOpen,
+    setCreateTransferOpen,
+    setMchdModalOpen,
+    setShortcutsOpen,
+    setLiveTailOpen,
     setActiveTransferId,
     setActiveDrawerDocId,
     navigateToRegistryFiltered,

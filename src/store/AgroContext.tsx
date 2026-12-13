@@ -46,6 +46,16 @@ export interface ToastItem {
   subtitle?: string;
 }
 
+export type LiveTailTag = "CDC" | "FLK" | "DSS" | "WRITE-BACK" | "OUTBOX";
+
+export interface LiveTailEvent {
+  id: string;
+  time: string;
+  tag: LiveTailTag;
+  message: string;
+  gisId?: GisId;
+}
+
 interface AgroContextValue {
   // Navigation, Profile & Global Modals
   screen: ScreenId;
@@ -56,6 +66,21 @@ interface AgroContextValue {
   setCommandOpen: (v: boolean) => void;
   diagnosticsOpen: boolean;
   setDiagnosticsOpen: (v: boolean) => void;
+  createTransferOpen: boolean;
+  setCreateTransferOpen: (v: boolean) => void;
+  mchdModalOpen: boolean;
+  setMchdModalOpen: (v: boolean) => void;
+  shortcutsOpen: boolean;
+  setShortcutsOpen: (v: boolean) => void;
+  topProgressBusy: boolean;
+
+  // Live Tail Console
+  liveTailOpen: boolean;
+  setLiveTailOpen: (v: boolean) => void;
+  liveTailPaused: boolean;
+  setLiveTailPaused: (v: boolean) => void;
+  liveTailEvents: LiveTailEvent[];
+  clearLiveTail: () => void;
 
   // Transfers & Endpoints (Yandex Data Transfer Model)
   transfers: TransferPipeline[];
@@ -63,6 +88,17 @@ interface AgroContextValue {
   setActiveTransferId: (id: string | null) => void;
   syncTransferNow: (transferId: string) => void;
   toggleTransferPause: (transferId: string) => void;
+  addTransfer: (input: {
+    name: string;
+    sourceId: SourceId;
+    sourceLabel: string;
+    targetGis: GisId[];
+    mode: TransferPipeline["mode"];
+    modeLabel: string;
+    schedule: string;
+    profile: FarmProfile;
+    strictFlk: boolean;
+  }) => void;
 
   endpoints: EndpointConfig[];
   pingingEndpointId: string | null;
@@ -144,6 +180,14 @@ interface AgroContextValue {
   dismissToast: (id: string) => void;
 }
 
+const INITIAL_LIVE_TAIL: LiveTailEvent[] = [
+  { id: "lt-1", time: "14:22:18", tag: "WRITE-BACK", gisId: "zerno", message: "СДИЗ-RU-23-99481204 записан в регистр 1С:Агрокомплекс (9 ms)" },
+  { id: "lt-2", time: "14:22:14", tag: "DSS", gisId: "zerno", message: "КриптоПро DSS: пакетная подпись УКЭП + МЧД 003 (14 док., 68 ms)" },
+  { id: "lt-3", time: "14:22:09", tag: "CDC", gisId: "vetis", message: "TRF-02 Saga: -40.0 т Зерно → +40.0 т ВетИС МТФ-2 (STK-9921) OK" },
+  { id: "lt-4", time: "14:21:58", tag: "FLK", gisId: "zerno", message: "ФЛК-309 перехват: влажность 16.8% > 14.5% (СДИЗ-2026-04178 → Карантин)" },
+  { id: "lt-5", time: "14:21:42", tag: "CDC", gisId: "zemlya", message: "ЕФИС ЗСН: синхронизирован контур Поле №14 (КН 23:15:0401001:48, 84 ms)" },
+];
+
 const AgroContext = createContext<AgroContextValue | null>(null);
 
 export function AgroProvider({ children }: { children: React.ReactNode }) {
@@ -151,6 +195,12 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfileState] = useState<FarmProfile>("all");
   const [commandOpen, setCommandOpen] = useState(false);
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
+  const [createTransferOpen, setCreateTransferOpen] = useState(false);
+  const [mchdModalOpen, setMchdModalOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [liveTailOpen, setLiveTailOpen] = useState(false);
+  const [liveTailPaused, setLiveTailPaused] = useState(false);
+  const [liveTailEvents, setLiveTailEvents] = useState<LiveTailEvent[]>(INITIAL_LIVE_TAIL);
 
   // Transfers & Endpoints
   const [transfers, setTransfers] = useState<TransferPipeline[]>(INITIAL_TRANSFERS);
@@ -224,12 +274,68 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
     setBellShakeKey((k) => k + 1);
   }, []);
 
-  // Global Cmd+K shortcut for Command Palette
+  const pushLiveTail = useCallback((tag: LiveTailTag, message: string, gisId?: GisId) => {
+    const time = new Date().toTimeString().slice(0, 8);
+    const id = `lt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    setLiveTailEvents((prev) => [{ id, time, tag, message, gisId }, ...prev].slice(0, 40));
+  }, []);
+
+  const clearLiveTail = useCallback(() => {
+    setLiveTailEvents([]);
+  }, []);
+
+  // Live Tail subtle background CDC stream when open & not paused
+  useEffect(() => {
+    if (!liveTailOpen || liveTailPaused) return;
+    const SAMPLES: { tag: LiveTailTag; message: string; gisId: GisId }[] = [
+      { tag: "CDC", gisId: "zerno", message: "1С OData delta: партия ячменя 38.4 т (КПП-1) → ФГИС «Зерно» (340 ms)" },
+      { tag: "DSS", gisId: "zerno", message: "КриптоПро DSS: подписано 12 СДИЗ по МЧД 003 · реестр ФНС OK (64 ms)" },
+      { tag: "WRITE-BACK", gisId: "vetis", message: "эВСД-МТФ2-884102 (молоко 12.8 т, 4.1°C) → регистр 1С обновлён (11 ms)" },
+      { tag: "CDC", gisId: "zemlya", message: "ЕФИС ЗСН: подтверждён полигон Поле №14-Юг · 120.4 га (88 ms)" },
+      { tag: "CDC", gisId: "semena", message: "ФГИС «Семеноводство»: списание 6.4 т элиты сорт «Вакула» OK (95 ms)" },
+    ];
+    let idx = 0;
+    const t = window.setInterval(() => {
+      const s = SAMPLES[idx % SAMPLES.length];
+      idx += 1;
+      pushLiveTail(s.tag, s.message, s.gisId);
+    }, 4200);
+    return () => window.clearInterval(t);
+  }, [liveTailOpen, liveTailPaused, pushLiveTail]);
+
+  // Global Keyboard-First shortcuts (Linear / Raycast style)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setCommandOpen((v) => !v);
+        return;
+      }
+      if (e.key === "Escape") {
+        setShortcutsOpen(false);
+        setMchdModalOpen(false);
+        setCreateTransferOpen(false);
+        return;
+      }
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (e.target as HTMLElement | null)?.isContentEditable) {
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      if (e.key === "1") setScreen("transfers");
+      else if (e.key === "2") setScreen("endpoints");
+      else if (e.key === "3") setScreen("schemas");
+      else if (e.key === "4") setScreen("registry");
+      else if (e.key === "?" || (e.shiftKey && e.key === "/")) {
+        e.preventDefault();
+        setShortcutsOpen((v) => !v);
+      } else if (e.key.toLowerCase() === "l") {
+        e.preventDefault();
+        setLiveTailOpen((v) => !v);
+      } else if (e.key.toLowerCase() === "d") {
+        e.preventDefault();
+        setDiagnosticsOpen((v) => !v);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -257,6 +363,7 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
         prev.map((t) => (t.id === transferId ? { ...t, status: "syncing" } : t))
       );
       pushToast("info", `Запущена синхронизация ${target.code}`, target.name);
+      pushLiveTail("CDC", `Старт ручной синхронизации ${target.code} (${target.sourceLabels[0]})`, target.targetGis[0]);
 
       window.setTimeout(() => {
         const added = Math.floor(180 + Math.random() * 440);
@@ -291,10 +398,11 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
           next[next.length - 1] = last;
           return next;
         });
+        pushLiveTail("WRITE-BACK", `${target.code} завершён: +${added} записей, квитанции записаны в 1С`, target.targetGis[0]);
         pushToast("success", `${target.code} синхронизирован`, `Доставлено +${added} записей без двойного ввода`);
       }, 950);
     },
-    [transfers, pushToast]
+    [transfers, pushToast, pushLiveTail]
   );
 
   const toggleTransferPause = useCallback((transferId: string) => {
@@ -306,6 +414,64 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
       )
     );
   }, []);
+
+  const addTransfer = useCallback(
+    (input: {
+      name: string;
+      sourceId: SourceId;
+      sourceLabel: string;
+      targetGis: GisId[];
+      mode: TransferPipeline["mode"];
+      modeLabel: string;
+      schedule: string;
+      profile: FarmProfile;
+      strictFlk: boolean;
+    }) => {
+      const codeNum = String(transfers.length + 1).padStart(2, "0");
+      const code = `TRF-${codeNum}`;
+      const nowTime = new Date().toTimeString().slice(0, 8);
+      const created: TransferPipeline = {
+        id: `trf-custom-${Date.now()}`,
+        code,
+        name: input.name,
+        description: `Автоматическая репликация ${input.sourceLabel} → ${input.targetGis.length} ФГИС (${input.modeLabel})`,
+        profile: input.profile,
+        sourceLabels: [input.sourceLabel],
+        targetGis: input.targetGis,
+        mode: input.mode,
+        modeLabel: input.modeLabel,
+        status: "active",
+        lagMs: input.mode === "batch" ? 740 : 310,
+        rowsPerHour: input.mode === "batch" ? 4200 : 1850,
+        totalTransferred: 1240,
+        flkPassPct: input.strictFlk ? 99.6 : 97.4,
+        lastSyncAt: "Только что",
+        schedule: input.schedule,
+        logs: [
+          {
+            time: nowTime,
+            level: "INFO",
+            message: `Пайплайн ${code} создан и активирован (${input.modeLabel}${input.strictFlk ? " · Pre-Flight ФЛК ON" : ""}).`,
+          },
+          {
+            time: nowTime,
+            level: "INFO",
+            message: `Первичная репликация ${input.sourceLabel} → ${input.targetGis.length} ФГИС: 1 240 записей OK.`,
+          },
+        ],
+      };
+      setTransfers((prev) => [created, ...prev]);
+      pushLiveTail("CDC", `Активирован новый трансфер ${code}: ${input.name}`, input.targetGis[0]);
+      pushNotification({
+        type: "success",
+        title: `Создан пайплайн ${code}`,
+        description: `${input.name} (${input.modeLabel})`,
+        action: { label: "Открыть Трансферы →", targetScreen: "transfers" },
+      });
+      pushToast("success", `Пайплайн ${code} запущен`, `${input.sourceLabel} → ${input.targetGis.length} ФГИС`);
+    },
+    [transfers.length, pushLiveTail, pushNotification, pushToast]
+  );
 
   // Endpoint actions
   const pingEndpoint = useCallback(
@@ -859,6 +1025,13 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const unreadCount = useMemo(() => notifications.filter((n) => !n.read).length, [notifications]);
+  const topProgressBusy = useMemo(
+    () =>
+      pingingEndpointId !== null ||
+      runStatus === "running" ||
+      transfers.some((t) => t.status === "syncing"),
+    [pingingEndpointId, runStatus, transfers]
+  );
 
   const value: AgroContextValue = {
     screen,
@@ -869,11 +1042,25 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
     setCommandOpen,
     diagnosticsOpen,
     setDiagnosticsOpen,
+    createTransferOpen,
+    setCreateTransferOpen,
+    mchdModalOpen,
+    setMchdModalOpen,
+    shortcutsOpen,
+    setShortcutsOpen,
+    topProgressBusy,
+    liveTailOpen,
+    setLiveTailOpen,
+    liveTailPaused,
+    setLiveTailPaused,
+    liveTailEvents,
+    clearLiveTail,
     transfers,
     activeTransferId,
     setActiveTransferId,
     syncTransferNow,
     toggleTransferPause,
+    addTransfer,
     endpoints,
     pingingEndpointId,
     pingEndpoint,

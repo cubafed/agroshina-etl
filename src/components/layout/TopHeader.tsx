@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { Terminal } from "lucide-react";
 import {
   KlActivity,
   KlArrowRight,
@@ -47,6 +48,10 @@ export function TopHeader() {
     bellShakeKey,
     markAllNotificationsRead,
     triggerNotificationAction,
+    topProgressBusy,
+    liveTailOpen,
+    setLiveTailOpen,
+    setShortcutsOpen,
   } = useAgro();
 
   const [bellOpen, setBellOpen] = useState(false);
@@ -74,7 +79,26 @@ export function TopHeader() {
 
   return (
     <header className="sticky top-3 z-20 mb-4">
-      <div className="liquid-glass-dark flex h-[52px] items-center justify-between gap-3 rounded-[14px] px-4">
+      <div className="liquid-glass-dark relative flex h-[52px] items-center justify-between gap-3 overflow-hidden rounded-[14px] px-4">
+        {/* Linear/GitHub Top Activity Progress Bar */}
+        <AnimatePresence>
+          {topProgressBusy && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="pointer-events-none absolute inset-x-0 top-0 h-[2px] overflow-hidden bg-white/[0.04]"
+            >
+              <motion.div
+                initial={{ x: "-45%" }}
+                animate={{ x: "145%" }}
+                transition={{ duration: 1.05, repeat: Infinity, ease: "easeInOut" }}
+                className="h-full w-[42%] bg-gradient-to-r from-transparent via-[#10D683] to-transparent"
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         {/* Left: Breadcrumb */}
         <div className="flex min-w-0 items-center gap-2">
           <div className="flex shrink-0 items-center gap-1.5 text-[12px] text-[#8A8F98]">
@@ -90,7 +114,7 @@ export function TopHeader() {
           </span>
         </div>
 
-        {/* Right: Single-Entry Badge + Contextual Deep-Links + @keyline/bell */}
+        {/* Right: Single-Entry Badge + Contextual Deep-Links + Live Tail + ? + @keyline/bell */}
         <div className="flex shrink-0 items-center gap-2">
           <div className="hidden items-center gap-1.5 rounded-[8px] border border-white/[0.07] bg-white/[0.03] px-2.5 py-1 text-[11.5px] text-[#94A3B8] md:inline-flex">
             <span className="h-1.5 w-1.5 rounded-full bg-[#10D683]" />
@@ -120,6 +144,28 @@ export function TopHeader() {
               <KlArrowRight size={11} />
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={() => setLiveTailOpen(!liveTailOpen)}
+            title="Live Tail событий (L)"
+            className={`flex h-8 w-8 items-center justify-center rounded-[9px] border transition ${
+              liveTailOpen
+                ? "border-[#10D683]/35 bg-[#16A23A]/14 text-[#34D399]"
+                : "border-white/[0.08] bg-white/[0.03] text-[#94A3B8] hover:border-white/[0.14] hover:text-[#ECEEF2]"
+            }`}
+          >
+            <Terminal className="h-3.5 w-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShortcutsOpen(true)}
+            title="Горячие клавиши (?)"
+            className="hidden h-8 w-8 items-center justify-center rounded-[9px] border border-white/[0.08] bg-white/[0.03] font-mono-num text-[12px] font-semibold text-[#94A3B8] transition hover:border-white/[0.14] hover:text-[#ECEEF2] sm:flex"
+          >
+            ?
+          </button>
 
           {/* @keyline/bell Notification Center */}
           <div className="relative" ref={bellRef}>
