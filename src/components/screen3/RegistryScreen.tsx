@@ -1,0 +1,562 @@
+import { useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { AnimatePresence, motion } from "framer-motion";
+import { Download, FileSpreadsheet } from "lucide-react";
+import {
+  KlCircleCheck,
+  KlListFilter,
+  KlSearch,
+  KlShieldCheckTwoTone,
+  KlTable,
+  KlTriangleAlertFill,
+  KlUpload,
+  KlX,
+  KlZap,
+} from "@/components/icons";
+import { GisAssetIcon } from "@/components/ui/GisAssetIcon";
+import { downloadCsvTemplate } from "@/data/generators";
+import { PAGE_VARIANTS, SPRINGS } from "@/lib/motion";
+import { useAgro } from "@/store/AgroContext";
+import type { DocStatus, GisId } from "@/types/etl";
+import { DocumentGlassDrawer } from "./DocumentGlassDrawer";
+import { RunsHistoryView } from "./RunsHistoryView";
+
+const PAGE_SIZE = 20;
+
+const GIS_SHORT: Record<GisId, string> = {
+  zerno: "Зерно",
+  semena: "Семена",
+  zemlya: "ЕФИС",
+  vetis: "ВетИС",
+};
+
+export function RegistryScreen() {
+  const {
+    profile,
+    registryTab,
+    setRegistryTab,
+    docs,
+    runsHistory,
+    docFilterStatus,
+    setDocFilterStatus,
+    docFilterGis,
+    setDocFilterGis,
+    docFilterRunId,
+    setDocFilterRunId,
+    docSearch,
+    setDocSearch,
+    activeDrawerDocId,
+    setActiveDrawerDocId,
+    loadDemoCsv500,
+    importCsvFile,
+    bulkAutofixAndSend,
+  } = useAgro();
+
+  const [page, setPage] = useState(1);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [isDragging, setIsDragging] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const filteredDocs = useMemo(() => {
+    const q = docSearch.trim().toLowerCase();
+    return docs.filter((d) => {
+      if (profile !== "all" && d.profile !== profile) return false;
+      if (docFilterStatus !== "all" && d.status !== docFilterStatus) return false;
+      if (docFilterGis !== "all" && d.gisId !== docFilterGis) return false;
+      if (docFilterRunId && d.runId !== docFilterRunId) return false;
+      if (q) {
+        const hay = `${d.docNumber} ${d.cultureOrProduct} ${d.vehiclePlate} ${d.fieldOrSite} ${d.receiptUuid ?? ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [docs, profile, docFilterStatus, docFilterGis, docFilterRunId, docSearch]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredDocs.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pageDocs = filteredDocs.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
+  const errorDocsInView = useMemo(
+    () => filteredDocs.filter((d) => d.status === "error"),
+    [filteredDocs]
+  );
+
+  const activeDoc = useMemo(
+    () => docs.find((d) => d.id === activeDrawerDocId) ?? null,
+    [docs, activeDrawerDocId]
+  );
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const handleFile = (file: File | undefined) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      importCsvFile(file.name, String(reader.result ?? ""));
+      setPage(1);
+    };
+    reader.readAsText(file, "utf-8");
+  };
+
+  const handleExportSelectedCsv = () => {
+    const chosen = docs.filter((d) => selectedIds.has(d.id));
+    if (chosen.length === 0) return;
+    const header = "doc_number;entity_type;gis;product;weight_display;vehicle_plate;status;receipt_uuid";
+    const rows = chosen.map(
+      (d) =>
+        `${d.docNumber};${d.entityType};${d.gisId};${d.cultureOrProduct};${d.weightDisplay};${d.vehiclePlate};${d.status};${d.receiptUuid ?? ""}`
+    );
+    const blob = new Blob(["\uFEFF" + [header, ...rows].join("\n")], {
+      type: "text/csv;charset=utf-8;",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `agroshina_export_${chosen.length}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <motion.div
+      variants={PAGE_VARIANTS}
+      initial="initial"
+      animate="animate"
+      exit="exit"
+      onDragOver={(e) => {
+        e.preventDefault();
+        setIsDragging(true);
+      }}
+      onDragLeave={(e) => {
+        if (e.currentTarget === e.target) setIsDragging(false);
+      }}
+      onDrop={(e) => {
+        e.preventDefault();
+        setIsDragging(false);
+        handleFile(e.dataTransfer.files?.[0]);
+      }}
+      className="relative space-y-4 pb-16"
+    >
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".csv,text/csv"
+        className="hidden"
+        onChange={(e) => {
+          handleFile(e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
+
+      <AnimatePresence>
+        {isDragging && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="liquid-glass-drawer fixed inset-4 z-50 flex flex-col items-center justify-center rounded-[20px] border-2 border-dashed border-[#10D683]/60"
+          >
+            <KlUpload size={38} className="text-[#10D683]" />
+            <p className="mt-3 font-display text-[18px] font-semibold text-[#ECEEF2]">
+              Отпустите CSV-файл выгрузки 1С
+            </p>
+            <p className="mt-1 text-[12.5px] text-[#8A8F98]">
+              Строки пройдут проверку ФЛК и распределятся по целевым ФГИС
+            </p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Page Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <h1 className="font-display text-[20px] font-semibold text-[#ECEEF2]">
+            Реестр и Карантин
+          </h1>
+          <span className="rounded-[6px] bg-white/[0.06] px-2 py-0.5 font-mono-num text-[11.5px] text-[#8A8F98]">
+            {filteredDocs.length}
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={downloadCsvTemplate}
+            className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-white/[0.09] bg-white/[0.03] px-3 text-[12px] font-medium text-[#CBD5E1] transition hover:border-white/[0.16] hover:text-[#ECEEF2]"
+          >
+            <Download className="h-3.5 w-3.5 text-[#8A8F98]" />
+            <span>Шаблон CSV</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              loadDemoCsv500();
+              setPage(1);
+            }}
+            className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-white/[0.09] bg-white/[0.03] px-3 text-[12px] font-medium text-[#CBD5E1] transition hover:border-[#10D683]/40 hover:text-[#34D399]"
+          >
+            <FileSpreadsheet className="h-3.5 w-3.5 text-[#10D683]" />
+            <span>Пакет 1С (500 строк)</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="btn-agro-primary inline-flex h-8 items-center gap-1.5 rounded-[8px] px-3.5 text-[12px] font-medium text-white"
+          >
+            <KlUpload size={13} />
+            <span>Импорт CSV</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Filter Toolbar */}
+      <section className="dark-surface rounded-[14px] p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="inline-flex rounded-[9px] border border-white/[0.08] bg-[#0B0D10] p-0.5">
+            <button
+              type="button"
+              onClick={() => setRegistryTab("docs")}
+              className={`relative inline-flex items-center gap-1.5 rounded-[7px] px-3 py-1 text-[12px] font-medium transition ${
+                registryTab === "docs" ? "text-[#ECEEF2]" : "text-[#8A8F98]"
+              }`}
+            >
+              {registryTab === "docs" && (
+                <motion.span
+                  layoutId="reg-dark-tab"
+                  transition={SPRINGS.snappy}
+                  className="dark-pill-active absolute inset-0 -z-10 rounded-[7px]"
+                />
+              )}
+              <KlTable size={13} />
+              <span>Документы</span>
+              <span className="font-mono-num text-[10.5px] text-[#8A8F98]">{filteredDocs.length}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setRegistryTab("runs")}
+              className={`relative inline-flex items-center gap-1.5 rounded-[7px] px-3 py-1 text-[12px] font-medium transition ${
+                registryTab === "runs" ? "text-[#ECEEF2]" : "text-[#8A8F98]"
+              }`}
+            >
+              {registryTab === "runs" && (
+                <motion.span
+                  layoutId="reg-dark-tab"
+                  transition={SPRINGS.snappy}
+                  className="dark-pill-active absolute inset-0 -z-10 rounded-[7px]"
+                />
+              )}
+              <span>История пакетов</span>
+              <span className="font-mono-num text-[10.5px] text-[#8A8F98]">{runsHistory.length}</span>
+            </button>
+          </div>
+
+          {registryTab === "docs" && errorDocsInView.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setSelectedIds(new Set(errorDocsInView.map((d) => d.id)))}
+              className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-red-400/25 bg-red-500/10 px-3 text-[11.5px] font-medium text-red-400 transition hover:bg-red-500/18"
+            >
+              <KlZap size={12} />
+              <span>Выбрать весь Карантин ФЛК ({errorDocsInView.length})</span>
+            </button>
+          )}
+        </div>
+
+        {registryTab === "docs" && (
+          <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-white/[0.06] pt-2.5">
+            <div className="relative w-[240px]">
+              <KlSearch
+                size={13}
+                className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[#565860]"
+              />
+              <input
+                type="text"
+                value={docSearch}
+                onChange={(e) => {
+                  setDocSearch(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="Номер, культура, ТС, UUID..."
+                className="h-8 w-full rounded-[8px] border border-white/[0.09] bg-[#0B0D10] pl-8 pr-2.5 text-[12px] text-[#ECEEF2] placeholder-[#565860] outline-none focus:border-[#10D683]/50"
+              />
+            </div>
+
+            <div className="inline-flex rounded-[8px] border border-white/[0.08] bg-[#0B0D10] p-0.5">
+              {(
+                [
+                  { id: "all", label: "Все" },
+                  { id: "delivered", label: "Доставлено" },
+                  { id: "queued", label: "Outbox" },
+                  { id: "error", label: "Карантин ФЛК" },
+                ] as { id: DocStatus | "all"; label: string }[]
+              ).map((st) => (
+                <button
+                  key={st.id}
+                  type="button"
+                  onClick={() => {
+                    setDocFilterStatus(st.id);
+                    setPage(1);
+                  }}
+                  className={`rounded-[6px] px-2.5 py-1 text-[11.5px] font-medium transition ${
+                    docFilterStatus === st.id
+                      ? "bg-white/[0.09] text-[#ECEEF2]"
+                      : "text-[#8A8F98] hover:text-[#ECEEF2]"
+                  }`}
+                >
+                  {st.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="inline-flex items-center gap-1.5">
+              <KlListFilter size={13} className="text-[#565860]" />
+              <select
+                aria-label="Фильтр по ГИС"
+                value={docFilterGis}
+                onChange={(e) => {
+                  setDocFilterGis(e.target.value as GisId | "all");
+                  setPage(1);
+                }}
+                className="h-8 rounded-[8px] border border-white/[0.09] bg-[#0B0D10] px-2.5 text-[11.5px] text-[#ECEEF2] outline-none"
+              >
+                <option value="all">Все ФГИС</option>
+                <option value="zerno">ФГИС «Зерно»</option>
+                <option value="semena">ФГИС «Семеноводство»</option>
+                <option value="zemlya">ЕФИС ЗСН (Земля)</option>
+                <option value="vetis">ФГИС «ВетИС»</option>
+              </select>
+            </div>
+
+            {docFilterRunId && (
+              <span className="inline-flex items-center gap-1 rounded-[7px] border border-[#10D683]/25 bg-[#16A23A]/14 px-2 py-1 font-mono-num text-[11px] text-[#34D399]">
+                Пакет: {docFilterRunId}
+                <button type="button" onClick={() => setDocFilterRunId(null)}>
+                  <KlX size={11} />
+                </button>
+              </span>
+            )}
+          </div>
+        )}
+      </section>
+
+      {registryTab === "runs" ? (
+        <RunsHistoryView />
+      ) : (
+        <section className="dark-surface overflow-hidden rounded-[14px]">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left">
+              <thead>
+                <tr className="h-[36px] border-b border-white/[0.07] bg-white/[0.015] text-[11px] font-medium uppercase tracking-wider text-[#8A8F98]">
+                  <th className="w-10 px-3.5">
+                    <input
+                      type="checkbox"
+                      aria-label="Выбрать страницу"
+                      checked={pageDocs.length > 0 && pageDocs.every((d) => selectedIds.has(d.id))}
+                      onChange={(e) =>
+                        setSelectedIds(e.target.checked ? new Set(pageDocs.map((d) => d.id)) : new Set())
+                      }
+                      className="h-3.5 w-3.5 accent-[#16A23A]"
+                    />
+                  </th>
+                  <th className="px-3">Документ и ГИС</th>
+                  <th className="px-3">Культура / Продукция</th>
+                  <th className="px-3">Масса и ТС</th>
+                  <th className="px-3">Статус и ФЛК</th>
+                  <th className="px-4 text-right">Квитанция Write-Back</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/[0.06] text-[13px]">
+                {pageDocs.map((doc) => {
+                  const checked = selectedIds.has(doc.id);
+                  return (
+                    <tr
+                      key={doc.id}
+                      onClick={() => setActiveDrawerDocId(doc.id)}
+                      className={`cursor-pointer transition-colors ${
+                        checked
+                          ? "bg-[#16A23A]/[0.09]"
+                          : doc.status === "error"
+                          ? "bg-red-500/[0.03] hover:bg-red-500/[0.07]"
+                          : "hover:bg-[#1B1D22]"
+                      }`}
+                    >
+                      <td className="px-3.5 py-2.5" onClick={(e) => e.stopPropagation()}>
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleSelect(doc.id)}
+                          aria-label={`Выбрать ${doc.docNumber}`}
+                          className="h-3.5 w-3.5 accent-[#16A23A]"
+                        />
+                      </td>
+
+                      <td className="px-3 py-2.5">
+                        <div className="flex items-center gap-2">
+                          <GisAssetIcon id={doc.gisId} size={20} className="rounded-[5px]" />
+                          <div>
+                            <div className="font-mono-num text-[12px] font-medium text-[#ECEEF2]">
+                              {doc.docNumber}
+                            </div>
+                            <div className="text-[11px] text-[#565860]">
+                              {GIS_SHORT[doc.gisId]} · {doc.entityType} · {doc.createdAt}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+
+                      <td className="px-3 py-2.5">
+                        <div className="font-medium text-[#ECEEF2]">{doc.cultureOrProduct}</div>
+                        <div className="mt-0.5 max-w-[230px] truncate text-[11px] text-[#8A8F98]">
+                          {doc.fieldOrSite}
+                        </div>
+                      </td>
+
+                      <td className="px-3 py-2.5">
+                        <div className="font-mono-num text-[12px] font-medium text-[#ECEEF2]">
+                          {doc.weightDisplay}
+                        </div>
+                        <div className="mt-0.5 font-mono-num text-[11px] text-[#565860]">
+                          ТС: {doc.vehiclePlate}
+                        </div>
+                      </td>
+
+                      <td className="px-3 py-2.5">
+                        {doc.status === "delivered" ? (
+                          <span className="inline-flex h-[22px] items-center gap-1.5 rounded-[6px] border border-[#10D683]/22 bg-[#16A23A]/12 px-2 text-[11px] font-medium text-[#34D399]">
+                            <KlCircleCheck size={11} className="text-[#10D683]" />
+                            Доставлено
+                          </span>
+                        ) : doc.status === "queued" ? (
+                          <span className="inline-flex h-[22px] items-center rounded-[6px] border border-amber-400/25 bg-amber-500/12 px-2 text-[11px] font-medium text-amber-400">
+                            Outbox
+                          </span>
+                        ) : (
+                          <div>
+                            <span className="inline-flex h-[22px] items-center gap-1 rounded-[6px] border border-red-400/25 bg-red-500/14 px-2 font-mono-num text-[11px] font-medium text-red-400">
+                              <KlTriangleAlertFill size={10} />
+                              {doc.flkError?.code ?? "ФЛК"}
+                            </span>
+                            <div className="mt-0.5 max-w-[220px] truncate text-[10.5px] text-red-300/75">
+                              {doc.flkError?.message}
+                            </div>
+                          </div>
+                        )}
+                      </td>
+
+                      <td className="px-4 py-2.5 text-right">
+                        {doc.receiptUuid ? (
+                          <span className="font-mono-num text-[11px] text-[#34D399]">
+                            {doc.receiptUuid}
+                          </span>
+                        ) : (
+                          <span className="rounded-[6px] border border-white/[0.08] bg-white/[0.03] px-2 py-1 text-[11px] text-[#CBD5E1]">
+                            Инспектор →
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="flex items-center justify-between border-t border-white/[0.07] bg-white/[0.015] px-4 py-2.5 text-[11.5px] text-[#8A8F98]">
+            <span>
+              Показано <strong className="font-mono-num text-[#ECEEF2]">{pageDocs.length}</strong> из{" "}
+              <strong className="font-mono-num text-[#ECEEF2]">{filteredDocs.length}</strong>
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={safePage <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="rounded-[7px] border border-white/[0.09] bg-white/[0.03] px-2.5 py-1 text-[#ECEEF2] disabled:opacity-35"
+              >
+                Назад
+              </button>
+              <span className="font-mono-num px-2 text-[#ECEEF2]">
+                {safePage} / {totalPages}
+              </span>
+              <button
+                type="button"
+                disabled={safePage >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                className="rounded-[7px] border border-white/[0.09] bg-white/[0.03] px-2.5 py-1 text-[#ECEEF2] disabled:opacity-35"
+              >
+                Далее
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Floating Dark Liquid Glass Bulk Action Bar */}
+      {createPortal(
+        <AnimatePresence>
+          {selectedIds.size > 0 && (
+            <motion.div
+              initial={{ opacity: 0, y: 24, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 20, scale: 0.97 }}
+              transition={SPRINGS.snappy}
+              className="liquid-glass-drawer fixed bottom-5 left-1/2 z-30 flex -translate-x-1/2 flex-wrap items-center gap-3 rounded-[14px] px-4 py-2.5"
+            >
+              <span className="font-mono-num text-[12px] font-semibold text-[#ECEEF2]">
+                Выбрано: {selectedIds.size}
+              </span>
+
+              <button
+                type="button"
+                onClick={() => {
+                  bulkAutofixAndSend(Array.from(selectedIds));
+                  setSelectedIds(new Set());
+                }}
+                className="btn-agro-primary inline-flex h-8 items-center gap-1.5 rounded-[8px] px-3 text-[12px] font-medium text-white"
+              >
+                <KlShieldCheckTwoTone size={14} />
+                <span>Автофикс + Подписать УКЭП (DSS)</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleExportSelectedCsv}
+                className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-white/[0.1] bg-white/[0.04] px-3 text-[12px] font-medium text-[#ECEEF2] transition hover:bg-white/[0.08]"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>Экспорт CSV</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSelectedIds(new Set())}
+                className="rounded-md p-1 text-[#8A8F98] hover:bg-white/[0.08] hover:text-[#ECEEF2]"
+                title="Снять выделение"
+              >
+                <KlX size={14} />
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>,
+        document.body
+      )}
+
+      <DocumentGlassDrawer
+        doc={activeDoc}
+        filteredDocs={filteredDocs}
+        onClose={() => setActiveDrawerDocId(null)}
+        onSelectDoc={(id) => setActiveDrawerDocId(id)}
+      />
+    </motion.div>
+  );
+}
