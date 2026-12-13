@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { Keyboard, Plus, ShieldCheck, Terminal, Wrench } from "lucide-react";
+import { Keyboard, Moon, Plus, ScrollText, ShieldCheck, SlidersHorizontal, Sun } from "lucide-react";
 import {
   KlDatabase,
   KlGitBranch,
@@ -24,6 +24,8 @@ interface CmdItem {
 
 export function CommandPalette() {
   const {
+    theme,
+    toggleTheme,
     commandOpen,
     setCommandOpen,
     setScreen,
@@ -58,8 +60,8 @@ export function CommandPalette() {
       {
         id: "act-create-transfer",
         group: "Быстрые действия",
-        label: "Создать новый трансфер (Wizard N + M)",
-        meta: "Подключить 1С / Весовую / СЕЛЭКС к 1–4 ФГИС",
+        label: "Создать новый трансфер",
+        meta: "Подключить 1С, весовую или СЕЛЭКС к 1–4 ФГИС",
         icon: <Plus className="h-3.5 w-3.5" />,
         run: () => {
           setScreen("transfers");
@@ -67,10 +69,18 @@ export function CommandPalette() {
         },
       },
       {
+        id: "act-theme",
+        group: "Быстрые действия",
+        label: theme === "dark" ? "Переключить на светлую тему" : "Переключить на тёмную тему",
+        meta: "Смена оформления интерфейса (Фарфор / Обсидиан)",
+        icon: theme === "dark" ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />,
+        run: () => toggleTheme(),
+      },
+      {
         id: "nav-transfers",
         group: "Разделы",
         label: "Трансферы",
-        meta: "Активные ETL-пайплайны и метрики",
+        meta: "Активные потоки обмена, маршрут и график",
         shortcut: "1",
         icon: <KlWorkflow size={15} />,
         run: () => setScreen("transfers"),
@@ -78,8 +88,8 @@ export function CommandPalette() {
       {
         id: "nav-endpoints",
         group: "Разделы",
-        label: "Эндпоинты",
-        meta: "Подключения 1С, Весовые и 4 ГИС",
+        label: "Подключения",
+        meta: "Источники 1С, весовые и шлюзы 4 ФГИС",
         shortcut: "2",
         icon: <KlDatabase size={15} />,
         run: () => setScreen("endpoints"),
@@ -88,7 +98,7 @@ export function CommandPalette() {
         id: "nav-schemas",
         group: "Разделы",
         label: "Схемы и НСИ",
-        meta: "Маппинг полей и Золотой словарь",
+        meta: "Правила ФЛК и единый словарь справочников",
         shortcut: "3",
         icon: <KlGitBranch size={15} />,
         run: () => setScreen("schemas"),
@@ -96,7 +106,7 @@ export function CommandPalette() {
       {
         id: "nav-registry",
         group: "Разделы",
-        label: "Реестр и Карантин ФЛК",
+        label: "Реестр и карантин",
         meta: "Партии, СДИЗ, ВСД и пакетная подпись УКЭП",
         shortcut: "4",
         icon: <KlTable size={15} />,
@@ -105,16 +115,16 @@ export function CommandPalette() {
       {
         id: "act-live-tail",
         group: "Быстрые действия",
-        label: liveTailOpen ? "Свернуть Live Tail логов" : "Открыть консоль Live Tail логов",
-        meta: "Поток событий CDC, ФЛК, КриптоПро DSS и Write-Back",
+        label: liveTailOpen ? "Закрыть журнал событий" : "Открыть журнал событий",
+        meta: "Лента обмена, проверок ФЛК, подписей и буфера",
         shortcut: "L",
-        icon: <Terminal className="h-3.5 w-3.5" />,
+        icon: <ScrollText className="h-3.5 w-3.5" />,
         run: () => setLiveTailOpen(!liveTailOpen),
       },
       {
         id: "act-mchd",
         group: "Быстрые действия",
-        label: "Сертификат УКЭП и МЧД формат 003",
+        label: "Подпись УКЭП и доверенность МЧД 003",
         meta: "Проверка полномочий КриптоПро DSS в реестре ФНС",
         icon: <ShieldCheck className="h-3.5 w-3.5" />,
         run: () => setMchdModalOpen(true),
@@ -122,17 +132,17 @@ export function CommandPalette() {
       {
         id: "act-diag",
         group: "Быстрые действия",
-        label: "Диагностика отказоустойчивости (Тест 503 / Нагрузка)",
-        meta: "Проверка Outbox-буфера и пикового прогона уборочной",
+        label: "Проверка отказов и нагрузочный прогон",
+        meta: "Имитация сбоя 503 и пикового объёма уборочной",
         shortcut: "D",
-        icon: <Wrench className="h-3.5 w-3.5" />,
+        icon: <SlidersHorizontal className="h-3.5 w-3.5" />,
         run: () => setDiagnosticsOpen(true),
       },
       {
         id: "act-shortcuts",
         group: "Быстрые действия",
-        label: "Шпаргалка горячих клавиш",
-        meta: "Навигация 1–4, J/K, Enter, L, D",
+        label: "Горячие клавиши",
+        meta: "Навигация 1–4, ↑/↓, L, D",
         shortcut: "?",
         icon: <Keyboard className="h-3.5 w-3.5" />,
         run: () => setShortcutsOpen(true),
@@ -140,7 +150,7 @@ export function CommandPalette() {
       {
         id: "act-flk",
         group: "Быстрые действия",
-        label: "Открыть Карантин ошибок ФЛК",
+        label: "Открыть карантин ошибок ФЛК",
         meta: "Показать все перехваченные документы",
         icon: <KlTable size={15} />,
         run: () => navigateToRegistryFiltered({ status: "error" }),
@@ -152,7 +162,7 @@ export function CommandPalette() {
         id: `tr-${tr.id}`,
         group: "Трансферы",
         label: `${tr.code} · ${tr.name}`,
-        meta: `${tr.modeLabel} · лаг ${tr.lagMs} мс`,
+        meta: `${tr.modeLabel} · задержка ${tr.lagMs} мс`,
         icon: <KlWorkflow size={15} />,
         run: () => {
           setScreen("transfers");

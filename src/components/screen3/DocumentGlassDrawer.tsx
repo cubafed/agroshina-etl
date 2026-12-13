@@ -82,9 +82,10 @@ export function DocumentGlassDrawer({
       if (doc.flkError) {
         const f = doc.flkError.field;
         if (f === "moistureOrTemp" || f === "weightKg") {
-          patch[f] = Number(editVal) || Number(doc.flkError.suggestedFixValue);
+          const parsedNum = Number(editVal.replace(",", ".").trim());
+          patch[f] = Number.isFinite(parsedNum) && parsedNum > 0 ? parsedNum : Number(doc.flkError.suggestedFixValue);
         } else {
-          patch[f] = editVal || String(doc.flkError.suggestedFixValue);
+          patch[f] = editVal.trim() || String(doc.flkError.suggestedFixValue);
         }
       }
       updateDocFieldAndSend(doc.id, patch);
@@ -95,42 +96,42 @@ export function DocumentGlassDrawer({
     ? [
         {
           short: "1С",
-          title: "Захват проводки (CDC / OData)",
-          ms: "12 ms",
+          title: "Захват проводки из учётной системы",
+          ms: "12 мс",
           state: "ok" as const,
           detail: `Получена запись ${doc.docNumber} из учётного контура (${doc.weightDisplay}, ТС ${doc.vehiclePlate}).`,
         },
         {
-          short: "MDM",
-          title: "Нормализация Smart MDM",
-          ms: "18 ms",
+          short: "НСИ",
+          title: "Нормализация справочников НСИ",
+          ms: "18 мс",
           state: "ok" as const,
-          detail: `Номенклатура «${doc.cultureOrProduct}» сверена с Золотым словарём ОКПД2/ГОСТ.`,
+          detail: `Номенклатура «${doc.cultureOrProduct}» сверена с Единым словарём ОКПД2/ГОСТ.`,
         },
         {
           short: "ФЛК",
-          title: "Pre-Flight проверка ФЛК",
-          ms: "24 ms",
+          title: "Проверка правил ФЛК",
+          ms: "24 мс",
           state: doc.status === "error" ? ("error" as const) : ("ok" as const),
           detail:
             doc.status === "error" && doc.flkError
               ? `${doc.flkError.code}: ${doc.flkError.message}`
-              : "Все инварианты массы, влажности/температуры и формата ТС пройдены чисто.",
+              : "Все проверки массы, влажности/температуры и формата ТС пройдены.",
         },
         {
           short: "УКЭП",
           title: "КриптоПро DSS + МЧД 003",
-          ms: doc.status === "error" ? "—" : "68 ms",
+          ms: doc.status === "error" ? "—" : "68 мс",
           state: doc.status === "error" ? ("pending" as const) : ("ok" as const),
           detail:
             doc.status === "error"
-              ? "Ожидает исправления ФЛК перед передачей в Signing-Gate."
-              : "Пакетная подпись УКЭП подтверждена по МЧД 003 (реестр ФНС OK).",
+              ? "Ожидает исправления ошибки ФЛК перед подписанием."
+              : "Пакетная подпись УКЭП подтверждена по МЧД 003 (реестр ФНС подтверждён).",
         },
         {
           short: "ФГИС",
           title: `Шлюз ${GIS_NAMES[doc.gisId]}`,
-          ms: doc.status === "delivered" ? "114 ms" : "—",
+          ms: doc.status === "delivered" ? "114 мс" : "—",
           state:
             doc.status === "delivered"
               ? ("ok" as const)
@@ -139,19 +140,19 @@ export function DocumentGlassDrawer({
               : ("pending" as const),
           detail:
             doc.status === "delivered"
-              ? `HTTP 200 OK · Документ зарегистрирован в ${GIS_NAMES[doc.gisId]}.`
+              ? `Документ зарегистрирован в ${GIS_NAMES[doc.gisId]}.`
               : doc.status === "queued"
-              ? "Шлюз временно недоступен — пакет сохранён в Outbox с гарантией автодосылки."
-              : "Отправка заблокирована до прохождения ФЛК.",
+              ? "Шлюз временно недоступен — пакет сохранён в буфере ожидания с автодоотправкой."
+              : "Отправка остановлена до исправления ошибки ФЛК.",
         },
         {
           short: "1С QR",
-          title: "Write-Back UUID + QR",
-          ms: doc.status === "delivered" ? "9 ms" : "—",
+          title: "Возврат квитанции и QR в 1С",
+          ms: doc.status === "delivered" ? "9 мс" : "—",
           state: doc.status === "delivered" ? ("ok" as const) : ("pending" as const),
           detail: doc.receiptUuid
-            ? `Квитанция ${doc.receiptUuid} записана в регистр сведений 1С (.cfe).`
-            : "Квитанция будет возвращена в 1С сразу после ответа ФГИС.",
+            ? `Квитанция ${doc.receiptUuid} записана в регистр сведений 1С.`
+            : "Квитанция вернётся в 1С сразу после ответа ФГИС.",
         },
       ]
     : [];
@@ -256,8 +257,8 @@ export function DocumentGlassDrawer({
               <div className="inline-flex rounded-[8px] border border-[#0F1713]/[0.09] bg-[#F0F5F2]/90 p-0.5">
                 {(
                   [
-                    { id: "visual", label: "Карточка и Lineage" },
-                    { id: "raw", label: "Raw JSON" },
+                    { id: "visual", label: "Карточка и этапы" },
+                    { id: "raw", label: "Пакет JSON" },
                   ] as const
                 ).map((t) => (
                   <button
@@ -292,7 +293,7 @@ export function DocumentGlassDrawer({
                 {doc.status === "delivered"
                   ? "Доставлено"
                   : doc.status === "queued"
-                  ? "В очереди Outbox"
+                  ? "В очереди"
                   : "Карантин ФЛК"}
               </span>
             </div>
@@ -302,7 +303,7 @@ export function DocumentGlassDrawer({
               {viewMode === "raw" ? (
                 <div className="rounded-[12px] border border-[#0F1713]/[0.09] bg-[#F4F7F5] p-3.5 text-[11.5px] leading-relaxed text-[#28362F]">
                   <div className="mb-2 flex items-center justify-between border-b border-[#0F1713]/[0.07] pb-2">
-                    <span className="font-mono-num text-[10.5px] text-[#7A8A82]">Canonical Payload JSON</span>
+                    <span className="font-mono-num text-[10.5px] text-[#7A8A82]">Канонический пакет JSON</span>
                     <CopyBadge value={rawJson} label="Копировать JSON" className="text-[11px]" />
                   </div>
                   <pre className="font-mono-num whitespace-pre-wrap break-all">{rawJson}</pre>
@@ -313,10 +314,10 @@ export function DocumentGlassDrawer({
                   <div className="rounded-[12px] border border-[#0F1713]/[0.08] bg-white/65 p-3.5">
                     <div className="mb-2.5 flex items-center justify-between">
                       <span className="text-[10.5px] font-semibold uppercase tracking-wider text-[#7A8A82]">
-                        ETL Data Lineage (клик по этапу)
+                        Этапы обработки (клик по этапу)
                       </span>
                       <span className="font-mono-num text-[10.5px] text-[#5B6B63]">
-                        {doc.status === "delivered" ? "Итого: 245 ms" : "Остановлен"}
+                        {doc.status === "delivered" ? "Итого: 245 мс" : "Остановлен"}
                       </span>
                     </div>
 
@@ -443,7 +444,7 @@ export function DocumentGlassDrawer({
                         {[
                           { s: 1, text: "Проверка ФЛК и подписание КриптоПро DSS (МЧД 003)" },
                           { s: 2, text: `Передача пакета в ${GIS_NAMES[doc.gisId]}` },
-                          { s: 3, text: "Запись Write-Back UUID в регистр 1С" },
+                          { s: 3, text: "Запись квитанции в регистр 1С" },
                         ].map((item) => {
                           const done = dispatchStep > item.s;
                           const curr = dispatchStep === item.s;
@@ -478,11 +479,11 @@ export function DocumentGlassDrawer({
                         <div className="min-w-0 flex-1">
                           <div className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-[#0F7A32]">
                             <KlShieldCheckTwoTone size={15} className="text-[#16A23A]" />
-                            <span>Квитанция Write-Back в 1С</span>
+                            <span>Квитанция записана в 1С</span>
                           </div>
                           <div className="mt-1.5 flex items-center justify-between gap-2 rounded-[7px] border border-[#0F1713]/[0.11] bg-[#F0F5F2]/90 px-2.5 py-1.5 font-mono-num text-[11.5px] font-semibold text-[#0F1713]">
                             <span className="truncate">{doc.receiptUuid}</span>
-                            <CopyBadge value={doc.receiptUuid} iconOnly title="Скопировать UUID квитанции" />
+                            <CopyBadge value={doc.receiptUuid} iconOnly title="Скопировать номер квитанции" />
                           </div>
                           <div className="mt-2 flex items-center gap-1.5 text-[11px] text-[#5B6B63]">
                             <KlQrCode size={12} className="text-[#16A23A]" />
@@ -510,7 +511,7 @@ export function DocumentGlassDrawer({
                       ? "Подписание УКЭП и отправка..."
                       : doc.status === "error"
                       ? "Исправить, подписать УКЭП и отправить"
-                      : "Доотправить из Outbox сейчас"}
+                      : "Доотправить из очереди сейчас"}
                   </span>
                 </button>
               </div>

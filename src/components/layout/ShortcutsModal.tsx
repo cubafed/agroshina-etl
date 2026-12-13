@@ -11,21 +11,21 @@ const GROUPS = [
     items: [
       { keys: ["⌘", "K"], label: "Командная палитра и поиск" },
       { keys: ["1"], label: "Раздел «Трансферы»" },
-      { keys: ["2"], label: "Раздел «Эндпоинты»" },
+      { keys: ["2"], label: "Раздел «Подключения»" },
       { keys: ["3"], label: "Раздел «Схемы и НСИ»" },
-      { keys: ["4"], label: "Раздел «Реестр и Карантин»" },
-      { keys: ["⌘", "B"], label: "Свернуть / развернуть сайдбар (или [)" },
+      { keys: ["4"], label: "Раздел «Реестр и карантин»" },
+      { keys: ["⌘", "B"], label: "Свернуть / развернуть меню (или [)" },
     ],
   },
   {
-    title: "Таблицы и консоль",
+    title: "Потоки и журнал",
     items: [
-      { keys: ["J", "K"], label: "Перемещение по строкам таблицы" },
-      { keys: ["Enter"], label: "Открыть инспектор выбранной строки" },
-      { keys: ["←", "→"], label: "Листать документы внутри Drawer" },
-      { keys: ["L"], label: "Открыть / свернуть Live Tail логов" },
-      { keys: ["D"], label: "Панель «Диагностика / Тест 503»" },
-      { keys: ["?"], label: "Показать эту шпаргалку" },
+      { keys: ["↑", "↓"], label: "Переключение потоков в списке" },
+      { keys: ["←", "→"], label: "Листать документы в инспекторе" },
+      { keys: ["L"], label: "Открыть / закрыть журнал событий" },
+      { keys: ["D"], label: "Проверка отказов и нагрузка" },
+      { keys: ["?"], label: "Показать горячие клавиши" },
+      { keys: ["Esc"], label: "Закрыть окно или панель" },
     ],
   },
 ];
@@ -57,8 +57,8 @@ export function ShortcutsModal() {
             <div className="flex items-center justify-between border-b border-[#0F1713]/[0.09] px-5 py-3.5">
               <div className="flex items-center gap-2">
                 <Keyboard className="h-4 w-4 text-[#16A23A]" />
-                <h2 className="font-display text-[14.5px] font-semibold text-[#0F1713]">
-                  Горячие клавиши (Keyboard-First)
+                <h2 className="font-display text-[14.5px] font-medium text-[#141A17]">
+                  Горячие клавиши
                 </h2>
               </div>
               <button

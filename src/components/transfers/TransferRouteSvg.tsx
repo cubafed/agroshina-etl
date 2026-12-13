@@ -73,7 +73,7 @@ export function TransferRouteSvg({ transfer }: TransferRouteSvgProps) {
                 <path
                   d={d}
                   fill="none"
-                  stroke="rgba(20, 26, 23, 0.1)"
+                  stroke="var(--border-control)"
                   strokeWidth={1.5}
                   strokeDasharray={stopped ? "3 4" : undefined}
                 />
@@ -162,7 +162,7 @@ export function TransferRouteSvg({ transfer }: TransferRouteSvgProps) {
                 <path
                   d={d}
                   fill="none"
-                  stroke={edgeDown ? "rgba(217, 119, 6, 0.34)" : "rgba(20, 26, 23, 0.1)"}
+                  stroke={edgeDown ? "rgba(217, 119, 6, 0.42)" : "var(--border-control)"}
                   strokeWidth={1.5}
                   strokeDasharray={stopped ? "3 4" : undefined}
                 />

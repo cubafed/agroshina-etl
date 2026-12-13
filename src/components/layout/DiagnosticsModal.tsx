@@ -52,11 +52,11 @@ export function DiagnosticsModal() {
                   <Wrench className="h-4 w-4" />
                 </span>
                 <div>
-                  <h2 className="font-display text-[15px] font-semibold text-[#0F1713]">
-                    Диагностика отказоустойчивости и нагрузки
+                  <h2 className="font-display text-[15px] font-medium text-[#141A17]">
+                    Проверка отказов и нагрузочный прогон
                   </h2>
-                  <p className="text-[11.5px] text-[#5B6B63]">
-                    Тестирование Circuit Breaker, Outbox-очереди и пиковых нагрузок уборочной
+                  <p className="text-[12px] text-[#4F5B54]">
+                    Устойчивость при сбоях шлюзов ФГИС, буфер ожидания и пиковые объёмы уборочной
                   </p>
                 </div>
               </div>
@@ -69,10 +69,10 @@ export function DiagnosticsModal() {
               </button>
             </div>
 
-            {/* Section 1: GIS Failover / Outbox Test */}
+            {/* Раздел 1: Проверка отказов шлюзов */}
             <div className="mt-4">
-              <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[#7A8A82]">
-                1. Тест отказа шлюзов ФГИС (Circuit Breaker → Outbox)
+              <div className="mb-2 text-[12px] font-medium text-[#4F5B54]">
+                1. Состояние шлюзов ФГИС (буфер ожидания при сбое)
               </div>
               <div className="space-y-1.5">
                 {gisNodes.map((g) => (
@@ -81,14 +81,14 @@ export function DiagnosticsModal() {
                     className="flex items-center justify-between gap-3 rounded-[10px] border border-[#0F1713]/[0.08] bg-white/65 px-3 py-2"
                   >
                     <div className="flex items-center gap-2.5">
-                      <GisAssetIcon id={g.id} size={24} className="rounded-[6px]" />
+                      <GisAssetIcon id={g.id} size={24} />
                       <div>
                         <div className="text-[12.5px] font-medium text-[#0F1713]">{g.fullName}</div>
-                        <div className="font-mono-num text-[10.5px] text-[#5B6B63]">
-                          {g.health === "down" ? "503 Service Unavailable" : `${g.latencyMs} мс`}
+                        <div className="font-mono-num text-[11px] text-[#5B6B63]">
+                          {g.health === "down" ? "Шлюз недоступен (503)" : `${g.latencyMs} мс`}
                           {g.queuedCount > 0 && (
                             <span className="ml-2 text-amber-700">
-                              · Outbox: {g.queuedCount.toLocaleString("ru-RU")}
+                              · В буфере: {g.queuedCount.toLocaleString("ru-RU")}
                             </span>
                           )}
                         </div>
@@ -99,7 +99,7 @@ export function DiagnosticsModal() {
                       {(
                         [
                           { h: "healthy", label: "Штатно" },
-                          { h: "throttled", label: "Лимит 30%" },
+                          { h: "throttled", label: "Лимит 35%" },
                           { h: "down", label: "Сбой 503" },
                         ] as { h: GisHealth; label: string }[]
                       ).map((opt) => (
@@ -126,9 +126,9 @@ export function DiagnosticsModal() {
               </div>
             </div>
 
-            {/* Section 2: Peak Harvest Load Run */}
+            {/* Раздел 2: Нагрузочный прогон */}
             <div className="mt-5 border-t border-[#0F1713]/[0.08] pt-4">
-              <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[#7A8A82]">
+              <div className="mb-2 text-[12px] font-medium text-[#4F5B54]">
                 2. Нагрузочный прогон большого пакета (пик уборочной)
               </div>
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#0F1713]/[0.08] bg-white/65 p-3">
@@ -143,7 +143,7 @@ export function DiagnosticsModal() {
                           volumePreset === v ? "bg-white shadow-xs text-[#0F1713]" : "text-[#5B6B63]"
                         }`}
                       >
-                        {(v / 1000).toFixed(0)}k
+                        {v.toLocaleString("ru-RU")}
                       </button>
                     ))}
                   </div>
@@ -157,7 +157,7 @@ export function DiagnosticsModal() {
                           runMode === m ? "bg-white shadow-xs text-[#0F1713]" : "text-[#5B6B63]"
                         }`}
                       >
-                        {m === "stream" ? "CDC Поток" : "Батч ×500"}
+                        {m === "stream" ? "Потоком" : "Пакетами ×500"}
                       </button>
                     ))}
                   </div>

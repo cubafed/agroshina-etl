@@ -147,7 +147,9 @@ function deriveTransferState(
 }
 
 interface AgroContextValue {
-  // Навигация, профиль и диалоги
+  // Навигация, тема, профиль и диалоги
+  theme: "light" | "dark";
+  toggleTheme: () => void;
   screen: ScreenId;
   setScreen: (s: ScreenId) => void;
   profile: FarmProfile;
@@ -344,6 +346,25 @@ const INITIAL_EVENTS: EngineEventLog[] = [
 const AgroContext = createContext<AgroContextValue | null>(null);
 
 export function AgroProvider({ children }: { children: React.ReactNode }) {
+  const [theme, setTheme] = useState<"light" | "dark">(() => {
+    try {
+      return window.localStorage.getItem("agroshina-theme") === "dark" ? "dark" : "light";
+    } catch {
+      return "light";
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      window.localStorage.setItem("agroshina-theme", theme);
+    } catch {}
+  }, [theme]);
+
+  const toggleTheme = useCallback(() => {
+    setTheme((t) => (t === "dark" ? "light" : "dark"));
+  }, []);
+
   const [screen, setScreen] = useState<ScreenId>("transfers");
   const [profile, setProfileState] = useState<FarmProfile>("all");
   const [commandOpen, setCommandOpen] = useState(false);
@@ -822,6 +843,8 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
         setShortcutsOpen(false);
         setMchdModalOpen(false);
         setCreateTransferOpen(false);
+        setDiagnosticsOpen(false);
+        setCommandOpen(false);
         setLiveTailOpen(false);
         return;
       }
@@ -2301,6 +2324,8 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
   );
 
   const value: AgroContextValue = {
+    theme,
+    toggleTheme,
     screen,
     setScreen,
     profile,

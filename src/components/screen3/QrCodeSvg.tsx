@@ -16,7 +16,8 @@ export function QrCodeSvg({ seed, size = 104 }: QrCodeSvgProps) {
       width={size}
       height={size}
       viewBox="0 0 100 100"
-      className="rounded-xl bg-white p-1.5 shadow-xs ring-1 ring-[#015421]/12"
+      style={{ backgroundColor: "#ffffff" }}
+      className="rounded-xl p-1.5 shadow-xs ring-1 ring-[#015421]/12"
       aria-label={`QR-код квитанции ${seed}`}
     >
       {matrix.map((row, r) =>

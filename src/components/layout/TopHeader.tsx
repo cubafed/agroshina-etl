@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Pause, Play, Plus } from "lucide-react";
+import { Check, Moon, Pause, Play, Plus, Sun } from "lucide-react";
 import { KlBell, KlBellFill } from "@/components/icons";
 import { SPRINGS, TAP_SCALE, TRANSITIONS } from "@/lib/motion";
 import { useAgro } from "@/store/AgroContext";
@@ -21,6 +21,8 @@ const PROFILE_SHORT: Record<FarmProfile, string> = {
 
 export function TopHeader() {
   const {
+    theme,
+    toggleTheme,
     screen,
     profile,
     engineLive,
@@ -81,7 +83,7 @@ export function TopHeader() {
         )}
       </div>
 
-      {/* Правая часть: тихий тумблер живого потока + 1 главное действие + колокольчик */}
+      {/* Правая часть: тихий тумблер живого потока + 1 главное действие + смена темы + колокольчик */}
       <div className="flex items-center gap-2">
         {screen === "transfers" && (
           <motion.button
@@ -131,6 +133,41 @@ export function TopHeader() {
             <span>Загрузить из 1С</span>
           </motion.button>
         )}
+
+        {/* Переключатель темы (Светлая / Тёмная) */}
+        <motion.button
+          type="button"
+          whileTap={TAP_SCALE.compact}
+          transition={SPRINGS.tactile}
+          onClick={toggleTheme}
+          aria-label={theme === "dark" ? "Включить светлую тему" : "Включить тёмную тему"}
+          title={theme === "dark" ? "Светлая тема" : "Тёмная тема"}
+          className="flex h-8 w-8 items-center justify-center rounded-[9px] text-[#4F5B54] transition-colors hover:bg-[#141A17]/[0.05] hover:text-[#141A17]"
+        >
+          <AnimatePresence mode="wait" initial={false}>
+            {theme === "dark" ? (
+              <motion.span
+                key="sun"
+                initial={{ opacity: 0, rotate: -35, scale: 0.8 }}
+                animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                exit={{ opacity: 0, rotate: 35, scale: 0.8 }}
+                transition={{ duration: 0.16 }}
+              >
+                <Sun className="h-4 w-4 text-[#E5B85C]" />
+              </motion.span>
+            ) : (
+              <motion.span
+                key="moon"
+                initial={{ opacity: 0, rotate: 35, scale: 0.8 }}
+                animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                exit={{ opacity: 0, rotate: -35, scale: 0.8 }}
+                transition={{ duration: 0.16 }}
+              >
+                <Moon className="h-4 w-4" />
+              </motion.span>
+            )}
+          </AnimatePresence>
+        </motion.button>
 
         {/* Уведомления (@keyline/bell) */}
         <div className="relative" ref={bellRef}>

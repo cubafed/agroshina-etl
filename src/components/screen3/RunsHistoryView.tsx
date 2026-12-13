@@ -71,7 +71,7 @@ export function RunsHistoryView() {
                     Доставлено: {run.delivered.toLocaleString("ru-RU")}
                   </span>
                   {run.queued > 0 && (
-                    <span className="text-amber-700">Outbox: {run.queued.toLocaleString("ru-RU")}</span>
+                    <span className="text-amber-700">В очереди: {run.queued.toLocaleString("ru-RU")}</span>
                   )}
                   <span className={run.errors > 0 ? "text-red-600" : "text-[#7A8A82]"}>
                     ФЛК: {run.errors.toLocaleString("ru-RU")}

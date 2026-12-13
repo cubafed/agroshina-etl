@@ -136,7 +136,7 @@ export function DarkThroughputChart({ compact = false, filterGisIds }: DarkThrou
                   y1={y}
                   x2={W - padR}
                   y2={y}
-                  stroke="rgba(20, 26, 23, 0.065)"
+                  stroke="var(--border-hairline)"
                   strokeWidth={1}
                 />
                 <text

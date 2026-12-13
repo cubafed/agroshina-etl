@@ -187,7 +187,7 @@ export function parseUploadedCsv(text: string, runId: string, rules: MappingRule
         suggestedFixValue: 13.6,
         suggestedFixLabel: "Подставить зачётную 13,6% (СП-12)",
       };
-    } else if (gisId === "vetis" && tempRuleOn && moist > 6.0) {
+    } else if (gisId === "vetis" && tempRuleOn && prodLower.includes("молок") && moist > 6.0) {
       status = "error";
       flkError = {
         code: "ФЛК-614",
