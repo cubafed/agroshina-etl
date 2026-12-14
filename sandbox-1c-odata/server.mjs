@@ -651,8 +651,14 @@ const server = http.createServer(async (req, res) => {
     pathname === "/agro/odata/standard.odata/InformationRegister_AgroshinaReceipts" ||
     pathname === "/agro/odata/standard.odata/InformationRegister_КвитанцииАгроШина";
 
-  if (req.method === "GET" && isReceiptsPath) {
-    pushHttpLog("GET", pathname, 200, `Прочитан регистр квитанций 1С (${db.receipts.length} зап.)`);
+  if (isRead && isReceiptsPath) {
+    pushHttpLog(req.method, pathname, 200, `Прочитан регистр квитанций 1С (${db.receipts.length} зап.)`);
+    if (req.method === "HEAD") {
+      setCorsHeaders(res);
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+      res.end();
+      return;
+    }
     return sendJson(res, 200, {
       "odata.metadata": `http://${HOST}:${PORT}/agro/odata/standard.odata/$metadata#InformationRegister_AgroshinaReceipts`,
       value: db.receipts,
@@ -670,7 +676,7 @@ const server = http.createServer(async (req, res) => {
         if (!docNum) continue;
         const receiptUuid =
           String(item.ReceiptUuid || "").trim() ||
-          `1C-WB-${(item.GisId || "GIS").toUpperCase()}-${Date.now().toString(36).slice(-5).toUpperCase()}`;
+          `1C-WB-${(item.GisId || "GIS").toUpperCase()}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
 
         const rec = {
           RecordId: makeUuid(),

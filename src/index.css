@@ -403,22 +403,33 @@ html[data-theme="dark"] .text-\[\#141A17\],
 html[data-theme="dark"] .text-\[\#0F1713\] {
   color: #eef2ef !important;
 }
+html[data-theme="dark"] .hover\:text-\[\#141A17\]:hover,
+html[data-theme="dark"] .hover\:text-\[\#0F1713\]:hover {
+  color: #f4f7f5 !important;
+}
 html[data-theme="dark"] .text-\[\#4F5B54\],
 html[data-theme="dark"] .text-\[\#5B6B63\],
 html[data-theme="dark"] .text-\[\#28362F\],
 html[data-theme="dark"] .text-\[\#4A5A52\],
-html[data-theme="dark"] .text-\[\#3B4942\] {
+html[data-theme="dark"] .text-\[\#3B4942\],
+html[data-theme="dark"] .text-\[\#6B7670\] {
   color: #9aa7a0 !important;
 }
 html[data-theme="dark"] .text-\[\#848F88\],
 html[data-theme="dark"] .text-\[\#7A8A82\] {
-  color: #74837b !important;
+  color: #7c8c84 !important;
 }
 html[data-theme="dark"] .text-\[\#0D7A32\],
-html[data-theme="dark"] .text-\[\#0F7A32\] {
+html[data-theme="dark"] .text-\[\#0F7A32\],
+html[data-theme="dark"] .text-\[\#0B6B2B\] {
   color: #34d399 !important;
 }
+html[data-theme="dark"] .text-\[\#1D4ED8\],
+html[data-theme="dark"] .text-sky-700 {
+  color: #60a5fa !important;
+}
 html[data-theme="dark"] .text-\[\#9A5B06\],
+html[data-theme="dark"] .text-\[\#C2410C\],
 html[data-theme="dark"] .text-amber-700 {
   color: #fbbf24 !important;
 }
@@ -437,11 +448,24 @@ html[data-theme="dark"] .bg-white\/95,
 html[data-theme="dark"] .bg-white\/90,
 html[data-theme="dark"] .bg-white\/85,
 html[data-theme="dark"] .bg-white\/80,
+html[data-theme="dark"] .bg-white\/75,
 html[data-theme="dark"] .bg-white\/70,
 html[data-theme="dark"] .bg-white\/65,
 html[data-theme="dark"] .bg-\[\#F1F5F3\],
 html[data-theme="dark"] .bg-\[\#F0F5F2\]\/90 {
   background-color: rgba(255, 255, 255, 0.055) !important;
+}
+
+/* Сохраняем контрастный бегунок у всех switch-переключателей в тёмной теме */
+html[data-theme="dark"] [role="switch"] .bg-white,
+html[data-theme="dark"] .toggle-thumb {
+  background-color: #eef2ef !important;
+}
+
+/* Акцентная кнопка «Реальные данные» в тёмной теме */
+html[data-theme="dark"] .bg-\[\#0B6B2B\] {
+  background-color: #15803d !important;
+  color: #ffffff !important;
 }
 
 /* Блоки кода JSON/XML и сравнения в тёмной теме */
@@ -452,9 +476,13 @@ html[data-theme="dark"] .bg-\[\#F4F7F5\] {
 
 html[data-theme="dark"] .bg-\[\#141A17\]\/\[0\.02\],
 html[data-theme="dark"] .bg-\[\#141A17\]\/\[0\.022\],
+html[data-theme="dark"] .bg-\[\#141A17\]\/\[0\.024\],
 html[data-theme="dark"] .bg-\[\#141A17\]\/\[0\.018\],
 html[data-theme="dark"] .bg-\[\#141A17\]\/\[0\.038\],
 html[data-theme="dark"] .bg-\[\#141A17\]\/\[0\.04\],
+html[data-theme="dark"] .bg-\[\#141A17\]\/\[0\.06\],
+html[data-theme="dark"] .bg-\[\#141A17\]\/\[0\.08\],
+html[data-theme="dark"] .bg-\[\#141A17\]\/\[0\.16\],
 html[data-theme="dark"] .bg-\[\#0F1713\]\/\[0\.02\],
 html[data-theme="dark"] .bg-\[\#0F1713\]\/\[0\.025\],
 html[data-theme="dark"] .bg-\[\#0F1713\]\/\[0\.035\],
@@ -462,16 +490,18 @@ html[data-theme="dark"] .bg-\[\#0F1713\]\/\[0\.045\],
 html[data-theme="dark"] .bg-\[\#0F1713\]\/\[0\.055\],
 html[data-theme="dark"] .bg-\[\#0F1713\]\/\[0\.06\],
 html[data-theme="dark"] .bg-\[\#0F1713\]\/\[0\.07\] {
-  background-color: rgba(255, 255, 255, 0.045) !important;
+  background-color: rgba(255, 255, 255, 0.055) !important;
 }
 
+html[data-theme="dark"] .hover\:bg-white\/90:hover,
+html[data-theme="dark"] .hover\:bg-\[\#16A23A\]\/\[0\.07\]:hover,
 html[data-theme="dark"] .hover\:bg-\[\#141A17\]\/\[0\.028\]:hover,
 html[data-theme="dark"] .hover\:bg-\[\#141A17\]\/\[0\.04\]:hover,
 html[data-theme="dark"] .hover\:bg-\[\#141A17\]\/\[0\.045\]:hover,
 html[data-theme="dark"] .hover\:bg-\[\#141A17\]\/\[0\.05\]:hover,
 html[data-theme="dark"] .hover\:bg-\[\#141A17\]\/\[0\.065\]:hover,
 html[data-theme="dark"] .hover\:bg-\[\#0F1713\]\/\[0\.06\]:hover {
-  background-color: rgba(255, 255, 255, 0.075) !important;
+  background-color: rgba(255, 255, 255, 0.095) !important;
 }
 
 html[data-theme="dark"] [class*="border-[#141A17]"],

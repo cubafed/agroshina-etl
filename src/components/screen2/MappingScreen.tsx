@@ -3,6 +3,7 @@ import { LayoutGroup, motion } from "framer-motion";
 import { PAGE_VARIANTS, SPRINGS } from "@/lib/motion";
 import { useAgro } from "@/store/AgroContext";
 import { InputSandbox1C } from "./InputSandbox1C";
+import { FlkThresholdsPanel } from "./FlkThresholdsPanel";
 import { LivePayloadPreview } from "./LivePayloadPreview";
 import { MappingRulesTable } from "./MappingRulesTable";
 import { NsiWorkbench } from "./NsiWorkbench";
@@ -79,7 +80,8 @@ export function MappingScreen() {
             <InputSandbox1C />
             <MappingRulesTable />
           </div>
-          <div className="lg:col-span-5">
+          <div className="space-y-4 lg:col-span-5">
+            <FlkThresholdsPanel />
             <LivePayloadPreview />
           </div>
         </div>

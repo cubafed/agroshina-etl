@@ -13,7 +13,10 @@ export interface EndpointProbeResult {
 export function normalizeEndpointUrl(rawHost: string): string {
   const trimmed = rawHost.trim();
   if (!trimmed) throw new Error("Пустой адрес эндпоинта");
-  const withProto = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  const isLocal = /^127\.0\.0\.1|^localhost/i.test(trimmed);
+  const withProto = /^https?:\/\//i.test(trimmed)
+    ? trimmed
+    : `${isLocal ? "http" : "https"}://${trimmed}`;
   const parsed = new URL(withProto);
   return parsed.toString();
 }

@@ -19,6 +19,7 @@ import {
   BASE_LIVE_ENDPOINTS,
   BASE_LIVE_GOLDEN_DICT,
   DATA_MODE_STORAGE_KEY,
+  DEFAULT_FLK_THRESHOLDS,
   clearLiveWorkspaceStorage,
   evaluateDocRecord,
   loadLiveWorkspaceFromStorage,
@@ -29,6 +30,7 @@ import {
 } from "@/lib/realEtlEngine";
 import {
   downloadTextFile,
+  generateAgroRentgenReportHtml,
   generateCleanCsv,
   generateVetisSoapXml,
   generateZernoSdizJson,
@@ -40,13 +42,16 @@ import { probeEndpoint } from "@/lib/realEndpointProbe";
 import { fetch1CODataDocuments, pushWriteBackTo1COData } from "@/lib/odataConnector";
 import type {
   BellNotification,
+  BulkAutofixReport,
   DataMode,
+  DocFieldPatch,
   DocRecord,
   DocStatus,
   EndpointConfig,
   EngineEventLog,
   EventTag,
   FarmProfile,
+  FlkThresholds,
   GisHealth,
   GisId,
   GisNodeState,
@@ -54,6 +59,7 @@ import type {
   HourlyPoint,
   MappingRule,
   NsiConflictItem,
+  ODataPollIntervalSec,
   RunHistoryItem,
   RunMode,
   RunStatus,
@@ -199,7 +205,20 @@ interface AgroContextValue {
     kind: "zerno_json" | "zerno_xml" | "vetis_soap" | "clean_csv" | "config_json",
     docIds?: string[]
   ) => void;
+  downloadAgroRentgenReport: (docIds?: string[]) => void;
   importBusConfig: (file: File) => Promise<void>;
+
+  // Настраиваемые пороги ФЛК (живой пересчёт)
+  flkThresholds: FlkThresholds;
+  updateFlkThresholds: (patch: Partial<FlkThresholds>) => void;
+  resetFlkThresholds: () => void;
+
+  // Авто-опрос 1С OData (CDC Watch) + Авто Write-Back
+  odataPollIntervalSec: ODataPollIntervalSec;
+  setOdataPollIntervalSec: (sec: ODataPollIntervalSec) => void;
+  odataAutoWriteBack: boolean;
+  setOdataAutoWriteBack: (enabled: boolean) => void;
+  odataLastPollAt: string | null;
 
   // Навигация, тема, профиль и диалоги
   theme: "light" | "dark";
@@ -259,8 +278,15 @@ interface AgroContextValue {
   syncingODataEndpointId: string | null;
   pingEndpoint: (endpointId: string) => void;
   testEndpoint: (endpointId: string) => void;
-  pullFromODataEndpoint: (endpointId?: string) => Promise<void>;
-  pushWriteBackTo1C: (endpointId?: string) => Promise<void>;
+  pullFromODataEndpoint: (
+    endpointId?: string,
+    opts?: { silent?: boolean }
+  ) => Promise<{ addedCount: number; newValidDocIds: string[] }>;
+  pushWriteBackTo1C: (
+    endpointId?: string,
+    docIds?: string[],
+    opts?: { silent?: boolean }
+  ) => Promise<void>;
   addEndpoint: (ep: Omit<EndpointConfig, "id" | "lastCheckedAt" | "docsToday" | "queuedCount" | "status" | "latencyMs">) => void;
   updateEndpoint: (
     endpointId: string,
@@ -304,6 +330,7 @@ interface AgroContextValue {
   nsiConflicts: NsiConflictItem[];
   updateConflictSelection: (conflictId: string, code: string, label: string) => void;
   resolveNsiConflict: (conflictId: string) => void;
+  mapNsiForDoc: (raw1cValue: string, gisId: GisId, canonicalCode: string, canonicalLabel: string) => void;
   goldenDict: GoldenDictEntry[];
   addGoldenDictEntry: (entry: Omit<GoldenDictEntry, "id" | "usageCount" | "learnedAt">) => void;
   deleteGoldenDictEntry: (id: string) => void;
@@ -326,16 +353,11 @@ interface AgroContextValue {
 
   loadDemoCsv500: () => void;
   importCsvFile: (fileName: string, text: string) => void;
-  updateDocFieldAndSend: (
-    docId: string,
-    patch: Partial<Pick<DocRecord, "vehiclePlate" | "moistureOrTemp" | "cultureOrProduct" | "fieldOrSite" | "weightKg">>
-  ) => void;
-  fixAndResendDoc: (
-    docId: string,
-    patch: Partial<Pick<DocRecord, "vehiclePlate" | "moistureOrTemp" | "cultureOrProduct" | "fieldOrSite" | "weightKg">>
-  ) => void;
-  bulkAutofixAndSend: (docIds: string[]) => number;
-  fixAllErrors: (docIds?: string[]) => number;
+  updateDocFieldAndSend: (docId: string, patch: DocFieldPatch) => void;
+  fixAndResendDoc: (docId: string, patch: DocFieldPatch) => void;
+  applyDocSafeAutofixes: (docId: string) => number;
+  bulkAutofixAndSend: (docIds?: string[]) => BulkAutofixReport;
+  fixAllErrors: (docIds?: string[]) => BulkAutofixReport;
   navigateToRegistryFiltered: (opts: {
     status?: DocStatus | "all";
     gis?: GisId | "all";
@@ -456,6 +478,7 @@ function buildDemoSlice(): WorkspaceSlice {
 function buildLiveSliceFromPersist(saved: LiveWorkspacePersist | null): {
   slice: WorkspaceSlice;
   orgProfile: LiveOrgProfile;
+  flkThresholds: FlkThresholds;
 } {
   const baseGis = buildEmptyGisNodes();
   const baseSources = INITIAL_SOURCES.map((s) => ({ ...s, ratePerSec: 0 }));
@@ -471,6 +494,10 @@ function buildLiveSliceFromPersist(saved: LiveWorkspacePersist | null): {
   const customTransfers = saved?.customTransfers ?? [];
   const rawDocs = saved?.docs ?? [];
   const rawRuns = saved?.runsHistory ?? [];
+  const flkThresholds: FlkThresholds = {
+    ...DEFAULT_FLK_THRESHOLDS,
+    ...(saved?.flkThresholds ?? {}),
+  };
 
   const computed = recomputeLiveWorkspace({
     docs: rawDocs,
@@ -480,6 +507,7 @@ function buildLiveSliceFromPersist(saved: LiveWorkspacePersist | null): {
     endpoints,
     customTransfers,
     baseGisNodes: baseGis,
+    flkThresholds,
   });
 
   return {
@@ -505,6 +533,7 @@ function buildLiveSliceFromPersist(saved: LiveWorkspacePersist | null): {
       mchdHolder: saved?.mchdHolder || "",
       mchdValidUntil: saved?.mchdValidUntil || "",
     },
+    flkThresholds,
   };
 }
 
@@ -519,11 +548,21 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
     } catch {}
     const demo = buildDemoSlice();
     const liveHydrated = buildLiveSliceFromPersist(loadLiveWorkspaceFromStorage());
-    return { mode, demo, live: liveHydrated.slice, orgProfile: liveHydrated.orgProfile };
+    return {
+      mode,
+      demo,
+      live: liveHydrated.slice,
+      orgProfile: liveHydrated.orgProfile,
+      flkThresholds: liveHydrated.flkThresholds,
+    };
   }, []);
 
   const [dataMode, setDataModeState] = useState<DataMode>(initialBoot.mode);
   const [liveOrgProfile, setLiveOrgProfile] = useState<LiveOrgProfile>(initialBoot.orgProfile);
+  const [flkThresholds, setFlkThresholds] = useState<FlkThresholds>(initialBoot.flkThresholds);
+  const [odataPollIntervalSec, setOdataPollIntervalSec] = useState<ODataPollIntervalSec>(0);
+  const [odataAutoWriteBack, setOdataAutoWriteBack] = useState<boolean>(false);
+  const [odataLastPollAt, setOdataLastPollAt] = useState<string | null>(null);
   const modeCacheRef = useRef<Record<DataMode, WorkspaceSlice>>({
     demo: initialBoot.demo,
     live: initialBoot.live,
@@ -616,6 +655,9 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
   const stateRef = useRef({
     dataMode,
     liveOrgProfile,
+    flkThresholds,
+    odataPollIntervalSec,
+    odataAutoWriteBack,
     transfers,
     sources,
     gisNodes,
@@ -634,6 +676,9 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
   stateRef.current = {
     dataMode,
     liveOrgProfile,
+    flkThresholds,
+    odataPollIntervalSec,
+    odataAutoWriteBack,
     transfers,
     sources,
     gisNodes,
@@ -693,6 +738,7 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
       goldenDict?: GoldenDictEntry[];
       endpoints?: EndpointConfig[];
       customTransfers?: TransferPipeline[];
+      flkThresholds?: FlkThresholds;
     }) => {
       const snap = stateRef.current;
       const customTransfers =
@@ -705,7 +751,22 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
         endpoints: overrides?.endpoints ?? snap.endpoints,
         customTransfers,
         baseGisNodes: buildEmptyGisNodes(),
+        flkThresholds: overrides?.flkThresholds ?? snap.flkThresholds,
       });
+      stateRef.current = {
+        ...stateRef.current,
+        docs: res.docs,
+        nsiConflicts: res.nsiConflicts,
+        goldenDict: res.goldenDict,
+        gisNodes: res.gisNodes,
+        transfers: res.transfers,
+        endpoints: res.endpoints,
+        hourlyData: res.hourlyData,
+        throughputSeries: res.throughputSeries,
+        runsHistory: res.runsHistory,
+        ...(overrides?.rules ? { mappingRules: overrides.rules } : {}),
+        ...(overrides?.flkThresholds ? { flkThresholds: overrides.flkThresholds } : {}),
+      };
       setDocs(res.docs);
       setNsiConflicts(res.nsiConflicts);
       setGoldenDict(res.goldenDict);
@@ -719,6 +780,47 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
     },
     []
   );
+
+  const updateFlkThresholds = useCallback(
+    (patch: Partial<FlkThresholds>) => {
+      const snap = stateRef.current;
+      const next: FlkThresholds = { ...snap.flkThresholds, ...patch };
+      setFlkThresholds(next);
+      if (snap.dataMode === "live") {
+        const prevQuar = snap.docs.filter((d) => d.status === "error").length;
+        const res = applyLiveRecompute({ flkThresholds: next });
+        const delta = res.stats.quarantine - prevQuar;
+        pushEvent({
+          tag: "ФЛК",
+          count: res.stats.total,
+          message: `Пороги ФЛК обновлены: влажность ≤${next.maxGrainMoisturePct}%, молоко ≤${next.maxMilkTempC} °C, СДИЗ ≤${next.maxSdizWeightTons} т, ретро ≤${next.maxRetroDays} дн. (карантин: ${res.stats.quarantine}${delta !== 0 ? `, ${delta > 0 ? "+" : ""}${delta}` : ""}).`,
+        });
+        if (delta !== 0) {
+          pushToast(
+            delta < 0 ? "success" : "warning",
+            "Пороги ФЛК пересчитаны",
+            `Валидно: ${res.stats.valid} · Карантин: ${res.stats.quarantine} (${delta > 0 ? "+" : ""}${delta})`
+          );
+        }
+      }
+    },
+    [applyLiveRecompute, pushEvent, pushToast]
+  );
+
+  const resetFlkThresholds = useCallback(() => {
+    const next = { ...DEFAULT_FLK_THRESHOLDS };
+    setFlkThresholds(next);
+    if (stateRef.current.dataMode === "live") {
+      const res = applyLiveRecompute({ flkThresholds: next });
+      pushToast(
+        "info",
+        "Пороги ФЛК сброшены к стандарту ГОСТ",
+        `Валидно: ${res.stats.valid} · Карантин: ${res.stats.quarantine}`
+      );
+    } else {
+      pushToast("info", "Пороги ФЛК сброшены к стандарту ГОСТ");
+    }
+  }, [applyLiveRecompute, pushToast]);
 
   // Автосохранение live-режима в localStorage (debounce 250ms)
   useEffect(() => {
@@ -743,12 +845,14 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
         endpoints: snap.endpoints,
         customTransfers: snap.transfers.filter((t) => t.isCustom),
         eventLogs: snap.eventLogs,
+        flkThresholds: snap.flkThresholds,
       });
     }, 250);
     return () => window.clearTimeout(timer);
   }, [
     dataMode,
     liveOrgProfile,
+    flkThresholds,
     docs,
     runsHistory,
     mappingRules,
@@ -797,6 +901,7 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
           endpoints: snap.endpoints,
           customTransfers: snap.transfers.filter((t) => t.isCustom),
           eventLogs: snap.eventLogs,
+          flkThresholds: snap.flkThresholds,
         });
       }
 
@@ -807,6 +912,7 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
       setDocFilterRunId(null);
       setDocFilterStatus("all");
       setDocFilterGis("all");
+      setDocSearch("");
       setActiveDrawerDocId(null);
 
       setTransfers(target.transfers);
@@ -842,6 +948,10 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
     const fresh = buildLiveSliceFromPersist(null);
     modeCacheRef.current.live = fresh.slice;
     setLiveOrgProfile(fresh.orgProfile);
+    setFlkThresholds(fresh.flkThresholds);
+    setOdataPollIntervalSec(0);
+    setOdataAutoWriteBack(false);
+    setOdataLastPollAt(null);
     if (stateRef.current.dataMode === "live") {
       setTransfers(fresh.slice.transfers);
       setSelectedTransferId(null);
@@ -858,6 +968,9 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
       setEventLogs([]);
       setNotifications([]);
       setDocFilterRunId(null);
+      setDocFilterStatus("all");
+      setDocFilterGis("all");
+      setDocSearch("");
       setActiveDrawerDocId(null);
     }
     pushToast("info", "Рабочая база очищена", "Готово к загрузке новых выгрузок 1С");
@@ -1447,6 +1560,7 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
 
       window.setTimeout(() => {
         const cur = stateRef.current;
+        if (cur.dataMode !== "demo") return;
         const freshTarget = cur.transfers.find((t) => t.id === transferId);
         if (!freshTarget) return;
 
@@ -1792,6 +1906,8 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
       // В рабочем режиме делаем НАСТОЯЩИЙ браузерный HTTP-зонд (fetch + performance.now)
       if (snap.dataMode === "live") {
         void probeEndpoint(ep.host).then((res) => {
+          setPingingEndpointId((cur) => (cur === endpointId ? null : cur));
+          if (stateRef.current.dataMode !== "live") return;
           const nextEndpoints = stateRef.current.endpoints.map((e) =>
             e.id === endpointId
               ? {
@@ -1807,7 +1923,6 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
               : e
           );
           applyLiveRecompute({ endpoints: nextEndpoints });
-          setPingingEndpointId(null);
           pushEvent({
             tag: res.endpointStatus === "offline" ? "БУФЕР" : "ПОТОК",
             gisId: ep.gisId,
@@ -1828,6 +1943,8 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
       }
 
       window.setTimeout(() => {
+        setPingingEndpointId((cur) => (cur === endpointId ? null : cur));
+        if (stateRef.current.dataMode !== "demo") return;
         const ms =
           ep.status === "offline"
             ? 0
@@ -1844,7 +1961,6 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
             prev.map((g) => (g.id === ep.gisId ? { ...g, latencyMs: ms } : g))
           );
         }
-        setPingingEndpointId(null);
         pushEvent({
           tag: ep.status === "offline" ? "БУФЕР" : "ПОТОК",
           gisId: ep.gisId,
@@ -2141,97 +2257,100 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
   const volumeRef = useRef(volumePreset);
   volumeRef.current = volumePreset;
 
+  const processedRowsRef = useRef(0);
+  processedRowsRef.current = processedRows;
+
   useEffect(() => {
     if (dataMode !== "demo" || runStatus !== "running") return;
     const timer = window.setInterval(() => {
+      const snap = stateRef.current;
+      if (snap.dataMode !== "demo") return;
       const targetVol = volumeRef.current;
       const stepRows = Math.max(250, Math.round(targetVol / 20));
-      const snap = stateRef.current;
+      const prev = processedRowsRef.current;
+      const remaining = targetVol - prev;
+      const delta = Math.min(remaining, stepRows);
+      if (delta <= 0) return;
 
-      setProcessedRows((prev) => {
-        const remaining = targetVol - prev;
-        const delta = Math.min(remaining, stepRows);
-        if (delta <= 0) return prev;
+      const nextTotal = prev + delta;
+      processedRowsRef.current = nextTotal;
+      setProcessedRows(nextTotal);
 
-        const currentGis = snap.gisNodes.filter((g) => g.profiles.includes(profileRef.current) && g.enabled);
-        const perGisDelta = Math.max(1, Math.round(delta / Math.max(1, currentGis.length)));
-        const byGisAdd: Record<GisId, number> = { zerno: 0, semena: 0, zemlya: 0, vetis: 0 };
+      const currentGis = snap.gisNodes.filter((g) => g.profiles.includes(profileRef.current) && g.enabled);
+      const perGisDelta = Math.max(1, Math.round(delta / Math.max(1, currentGis.length)));
+      const byGisAdd: Record<GisId, number> = { zerno: 0, semena: 0, zemlya: 0, vetis: 0 };
 
-        const nextGis = snap.gisNodes.map((g) => {
-          if (!g.profiles.includes(profileRef.current) || !g.enabled) return g;
-          byGisAdd[g.id] += perGisDelta;
-          const errPart = Math.round(perGisDelta * 0.005);
-          const okPart = Math.max(0, perGisDelta - errPart);
-          runAccRef.current.errors += errPart;
-          if (g.health === "down") {
-            runAccRef.current.queued += okPart;
-            return { ...g, queuedCount: g.queuedCount + okPart, errorCount: g.errorCount + errPart };
-          }
-          runAccRef.current.delivered += okPart;
-          return { ...g, deliveredCount: g.deliveredCount + okPart, errorCount: g.errorCount + errPart };
-        });
-
-        setGisNodes(nextGis);
-        setEndpoints((prevEps) =>
-          prevEps.map((ep) => {
-            if (!ep.gisId) return ep;
-            const matched = nextGis.find((g) => g.id === ep.gisId);
-            return matched ? { ...ep, docsToday: matched.deliveredCount, queuedCount: matched.queuedCount } : ep;
-          })
-        );
-
-        (["zerno", "semena", "zemlya", "vetis"] as GisId[]).forEach((gid) => {
-          runAccRef.current.byGis[gid] += byGisAdd[gid];
-        });
-
-        setHourlyData((prevH) => {
-          const next = [...prevH];
-          const last = { ...next[next.length - 1] };
-          last.zerno += Math.round(byGisAdd.zerno * 0.25);
-          last.semena += Math.round(byGisAdd.semena * 0.25);
-          last.zemlya += Math.round(byGisAdd.zemlya * 0.25);
-          last.vetis += Math.round(byGisAdd.vetis * 0.25);
-          next[next.length - 1] = last;
-          return next;
-        });
-
-        const nextTotal = prev + delta;
-        if (nextTotal >= targetVol && !runAccRef.current.finalized) {
-          runAccRef.current.finalized = true;
-          window.setTimeout(() => {
-            const acc = runAccRef.current;
-            const durSec = Math.max(2, Math.round((Date.now() - acc.startedMs) / 1000));
-            setRunsHistory((prevR) => [
-              {
-                id: acc.runId,
-                label: `Нагрузочный пакет ${targetVol.toLocaleString("ru-RU")} (${runModeRef.current === "batch" ? "Пакетами" : "Потоком"})`,
-                origin: "simulation",
-                profile: profileRef.current,
-                mode: runModeRef.current,
-                totalRows: targetVol,
-                delivered: acc.delivered,
-                queued: acc.queued,
-                errors: acc.errors,
-                speedPerSec: Math.round(targetVol / durSec),
-                durationSec: durSec,
-                byGis: { ...acc.byGis },
-                startedAt: `Сейчас, ${new Date().toTimeString().slice(0, 5)}`,
-              },
-              ...prevR,
-            ]);
-            const sampleDocs = generateDemoCsvDocs(16, profileRef.current, acc.runId, stateRef.current.mappingRules);
-            setDocs((prevD) => [...sampleDocs, ...prevD]);
-            setRunStatus("completed");
-            pushEvent({
-              tag: "КВИТАНЦИЯ",
-              count: targetVol,
-              message: `Нагрузочный прогон ${acc.runId} завершён: ${targetVol.toLocaleString("ru-RU")} записей за ${durSec} сек.`,
-            });
-            pushToast("success", `Прогон ${acc.runId} завершён`, `${targetVol.toLocaleString("ru-RU")} записей за ${durSec} сек`);
-          }, 0);
+      const nextGis = snap.gisNodes.map((g) => {
+        if (!g.profiles.includes(profileRef.current) || !g.enabled) return g;
+        byGisAdd[g.id] += perGisDelta;
+        const errPart = Math.round(perGisDelta * 0.005);
+        const okPart = Math.max(0, perGisDelta - errPart);
+        runAccRef.current.errors += errPart;
+        if (g.health === "down") {
+          runAccRef.current.queued += okPart;
+          return { ...g, queuedCount: g.queuedCount + okPart, errorCount: g.errorCount + errPart };
         }
-        return nextTotal;
+        runAccRef.current.delivered += okPart;
+        return { ...g, deliveredCount: g.deliveredCount + okPart, errorCount: g.errorCount + errPart };
       });
+
+      setGisNodes(nextGis);
+      setEndpoints((prevEps) =>
+        prevEps.map((ep) => {
+          if (!ep.gisId) return ep;
+          const matched = nextGis.find((g) => g.id === ep.gisId);
+          return matched ? { ...ep, docsToday: matched.deliveredCount, queuedCount: matched.queuedCount } : ep;
+        })
+      );
+
+      (["zerno", "semena", "zemlya", "vetis"] as GisId[]).forEach((gid) => {
+        runAccRef.current.byGis[gid] += byGisAdd[gid];
+      });
+
+      setHourlyData((prevH) => {
+        if (prevH.length === 0) return prevH;
+        const next = [...prevH];
+        const last = { ...next[next.length - 1] };
+        last.zerno += Math.round(byGisAdd.zerno * 0.25);
+        last.semena += Math.round(byGisAdd.semena * 0.25);
+        last.zemlya += Math.round(byGisAdd.zemlya * 0.25);
+        last.vetis += Math.round(byGisAdd.vetis * 0.25);
+        next[next.length - 1] = last;
+        return next;
+      });
+
+      if (nextTotal >= targetVol && !runAccRef.current.finalized) {
+        runAccRef.current.finalized = true;
+        const acc = runAccRef.current;
+        const durSec = Math.max(2, Math.round((Date.now() - acc.startedMs) / 1000));
+        setRunsHistory((prevR) => [
+          {
+            id: acc.runId,
+            label: `Нагрузочный пакет ${targetVol.toLocaleString("ru-RU")} (${runModeRef.current === "batch" ? "Пакетами" : "Потоком"})`,
+            origin: "simulation",
+            profile: profileRef.current,
+            mode: runModeRef.current,
+            totalRows: targetVol,
+            delivered: acc.delivered,
+            queued: acc.queued,
+            errors: acc.errors,
+            speedPerSec: Math.round(targetVol / durSec),
+            durationSec: durSec,
+            byGis: { ...acc.byGis },
+            startedAt: `Сейчас, ${new Date().toTimeString().slice(0, 5)}`,
+          },
+          ...prevR,
+        ]);
+        const sampleDocs = generateDemoCsvDocs(16, profileRef.current, acc.runId, stateRef.current.mappingRules);
+        setDocs((prevD) => [...sampleDocs, ...prevD]);
+        setRunStatus("completed");
+        pushEvent({
+          tag: "КВИТАНЦИЯ",
+          count: targetVol,
+          message: `Нагрузочный прогон ${acc.runId} завершён: ${targetVol.toLocaleString("ru-RU")} записей за ${durSec} сек.`,
+        });
+        pushToast("success", `Прогон ${acc.runId} завершён`, `${targetVol.toLocaleString("ru-RU")} записей за ${durSec} сек`);
+      }
     }, 220);
     return () => window.clearInterval(timer);
   }, [dataMode, runStatus, pushEvent, pushToast]);
@@ -2583,7 +2702,8 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
           raw,
           { id: `live-doc-${baseTs}-${idx}`, runId, createdAt: time },
           snap.mappingRules,
-          snap.goldenDict
+          snap.goldenDict,
+          snap.flkThresholds
         ).doc
       );
 
@@ -2650,7 +2770,9 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
       if (stateRef.current.dataMode !== "live") {
         setDataMode("live");
         window.setTimeout(() => {
-          ingestBufferInLive(file.name, buf);
+          if (stateRef.current.dataMode === "live") {
+            ingestBufferInLive(file.name, buf);
+          }
         }, 0);
         return;
       }
@@ -2665,8 +2787,10 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
       const res = await fetch(`${base}test-data/kuban_agro_vygruzka_1c_2026.csv`, { cache: "no-store" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const buf = await res.arrayBuffer();
+      if (stateRef.current.dataMode !== "live") return;
       ingestBufferInLive("kuban_agro_vygruzka_1c_2026.csv", buf);
     } catch (err) {
+      if (stateRef.current.dataMode !== "live") return;
       pushToast(
         "error",
         "Не удалось загрузить файл выгрузки 1С",
@@ -2676,44 +2800,87 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
   }, [ingestBufferInLive, pushToast]);
 
   const pullFromODataEndpoint = useCallback(
-    async (endpointId?: string) => {
+    async (
+      endpointId?: string,
+      opts?: { silent?: boolean }
+    ): Promise<{ addedCount: number; newValidDocIds: string[] }> => {
+      const silent = Boolean(opts?.silent);
       const snap = stateRef.current;
+      if (snap.dataMode !== "live") {
+        return { addedCount: 0, newValidDocIds: [] };
+      }
       const targetEp =
         (endpointId ? snap.endpoints.find((e) => e.id === endpointId) : null) ??
         snap.endpoints.find((e) => e.kind === "source") ??
         BASE_LIVE_ENDPOINTS[0];
 
       if (!targetEp) {
-        pushToast("error", "Источник 1С не найден", "Добавьте подключение источника в разделе «Подключения»");
-        return;
+        if (!silent) {
+          pushToast("error", "Источник 1С не найден", "Добавьте подключение источника в разделе «Подключения»");
+        }
+        return { addedCount: 0, newValidDocIds: [] };
       }
 
       setSyncingODataEndpointId(targetEp.id);
       try {
         const pulled = await fetch1CODataDocuments(targetEp.host);
+        if (stateRef.current.dataMode !== "live") {
+          return { addedCount: 0, newValidDocIds: [] };
+        }
+        const time = nowTimeStr();
+        setOdataLastPollAt(time);
+
         if (pulled.rows.length === 0) {
-          pushToast("warning", "1С OData вернул 0 документов", pulled.endpointUrl);
-          return;
+          if (!silent) {
+            pushToast("warning", "1С OData вернул 0 документов", pulled.endpointUrl);
+          }
+          return { addedCount: 0, newValidDocIds: [] };
         }
 
-        const time = nowTimeStr();
         const latestSnap = stateRef.current;
+        const existingNumbers = new Set(latestSnap.docs.map((d) => d.docNumber));
+        const deltaRows = pulled.rows.filter((r) => !existingNumbers.has(r.docNumber));
+
+        if (deltaRows.length === 0) {
+          const updatedEndpoints = latestSnap.endpoints.map((ep) =>
+            ep.id === targetEp.id
+              ? {
+                  ...ep,
+                  status: "connected" as const,
+                  latencyMs: pulled.elapsedMs,
+                  lastPingMs: pulled.elapsedMs,
+                  lastCheckedAt: `OData ${time.slice(0, 5)}`,
+                  probeStatus: "http_ok" as const,
+                  probeNote: `OData GET: 0 новых из ${pulled.rows.length} (${pulled.elapsedMs} мс)`,
+                }
+              : ep
+          );
+          setEndpoints(updatedEndpoints);
+          if (!silent) {
+            pushToast(
+              "info",
+              "Новых документов в 1С нет",
+              `Все ${pulled.rows.length} документов уже загружены (локальные правки и квитанции сохранены)`
+            );
+          }
+          return { addedCount: 0, newValidDocIds: [] };
+        }
+
         const runNum = latestSnap.runsHistory.length + 1;
         const runId = `ODATA-${String(runNum).padStart(3, "0")}`;
         const baseTs = Date.now();
 
-        const incomingDocs: DocRecord[] = pulled.rows.map((raw, idx) =>
+        const incomingDocs: DocRecord[] = deltaRows.map((raw, idx) =>
           evaluateDocRecord(
             raw,
             { id: `odata-doc-${baseTs}-${idx}`, runId, createdAt: time },
             latestSnap.mappingRules,
-            latestSnap.goldenDict
+            latestSnap.goldenDict,
+            latestSnap.flkThresholds
           ).doc
         );
 
-        const incomingNumbers = new Set(incomingDocs.map((d) => d.docNumber));
-        const keptExisting = latestSnap.docs.filter((d) => !incomingNumbers.has(d.docNumber));
-        const mergedDocs = [...incomingDocs, ...keptExisting];
+        const mergedDocs = [...incomingDocs, ...latestSnap.docs];
 
         const byGis: Record<GisId, number> = { zerno: 0, semena: 0, zemlya: 0, vetis: 0 };
         incomingDocs.forEach((d) => {
@@ -2724,10 +2891,10 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
 
         const newRun: RunHistoryItem = {
           id: runId,
-          label: `${targetEp.name} (HTTP OData)`,
+          label: `${targetEp.name} (${silent ? "Авто-опрос OData" : "HTTP OData"})`,
           origin: "real_import",
           profile,
-          mode: "batch",
+          mode: silent ? "stream" : "batch",
           totalRows: incomingDocs.length,
           delivered: validCount,
           queued: 0,
@@ -2744,36 +2911,49 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
                 ...ep,
                 status: "connected" as const,
                 latencyMs: pulled.elapsedMs,
+                lastPingMs: pulled.elapsedMs,
                 lastCheckedAt: `OData ${time.slice(0, 5)}`,
-                docsToday: incomingDocs.length,
+                docsToday: mergedDocs.length,
                 probeStatus: "http_ok" as const,
-                probeNote: `OData GET: ${incomingDocs.length} док. (${pulled.elapsedMs} мс)`,
+                probeNote: `OData GET: +${incomingDocs.length} новых (${pulled.elapsedMs} мс)`,
               }
             : ep
         );
 
-        setEndpoints(updatedEndpoints);
         const res = applyLiveRecompute({
           docs: mergedDocs,
           runsHistory: [newRun, ...latestSnap.runsHistory],
+          endpoints: updatedEndpoints,
         });
 
-        setRegistryTab("docs");
-        setDocFilterRunId(runId);
-        setDocFilterStatus("all");
+        if (!silent) {
+          setRegistryTab("docs");
+          setDocFilterRunId(runId);
+          setDocFilterStatus("all");
+        }
+
+        const newDocIdSet = new Set(incomingDocs.map((d) => d.id));
+        const recomputedNewValidIds = res.docs
+          .filter((d) => newDocIdSet.has(d.id) && d.status === "delivered")
+          .map((d) => d.id);
 
         pushEvent({
           tag: errCount > 0 ? "ФЛК" : "ПОТОК",
           count: incomingDocs.length,
           latencyMs: pulled.elapsedMs,
-          message: `1С OData GET (${targetEp.host}): загружено ${incomingDocs.length} док. за ${pulled.elapsedMs} мс · валидно ${validCount}, карантин ${errCount}.`,
+          message: `1С OData ${silent ? "авто-опрос" : "GET"} (${targetEp.host}): +${incomingDocs.length} новых док. за ${pulled.elapsedMs} мс · валидно ${recomputedNewValidIds.length}, карантин ${incomingDocs.length - recomputedNewValidIds.length}.`,
         });
         pushToast(
           errCount > 0 ? "warning" : "success",
-          `1С OData: загружено ${incomingDocs.length} док. за ${pulled.elapsedMs} мс`,
-          `Валидно: ${validCount} · Карантин ФЛК: ${errCount} · Конфликтов НСИ: ${res.nsiConflicts.length}`
+          `1С OData: +${incomingDocs.length} новых док. (${pulled.elapsedMs} мс)`,
+          `Валидно: ${recomputedNewValidIds.length} · Карантин ФЛК: ${incomingDocs.length - recomputedNewValidIds.length} · Конфликтов НСИ: ${res.nsiConflicts.length}`
         );
+
+        return { addedCount: incomingDocs.length, newValidDocIds: recomputedNewValidIds };
       } catch (err) {
+        if (stateRef.current.dataMode !== "live") {
+          return { addedCount: 0, newValidDocIds: [] };
+        }
         const msg = err instanceof Error ? err.message : "Ошибка сети";
         setEndpoints((prev) =>
           prev.map((ep) =>
@@ -2787,52 +2967,74 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
               : ep
           )
         );
-        pushToast(
-          "error",
-          "Не удалось забрать документы из 1С OData",
-          `${msg}. Убедитесь, что локальная песочница 1С запущена на ${targetEp.host}`
-        );
+        if (!silent) {
+          pushToast(
+            "error",
+            "Не удалось забрать документы из 1С OData",
+            `${msg}. Убедитесь, что локальная песочница 1С запущена на ${targetEp.host}`
+          );
+        }
+        return { addedCount: 0, newValidDocIds: [] };
       } finally {
-        setSyncingODataEndpointId(null);
+        setSyncingODataEndpointId((cur) => (cur === targetEp.id ? null : cur));
       }
     },
     [applyLiveRecompute, profile, pushEvent, pushToast]
   );
 
   const pushWriteBackTo1C = useCallback(
-    async (endpointId?: string) => {
+    async (endpointId?: string, docIds?: string[], opts?: { silent?: boolean }) => {
+      const silent = Boolean(opts?.silent);
       const snap = stateRef.current;
+      if (snap.dataMode !== "live") return;
       const targetEp =
         (endpointId ? snap.endpoints.find((e) => e.id === endpointId) : null) ??
         snap.endpoints.find((e) => e.kind === "source") ??
         BASE_LIVE_ENDPOINTS[0];
 
       if (!targetEp) {
-        pushToast("error", "Источник 1С не найден", "Добавьте подключение 1С OData");
+        if (!silent) {
+          pushToast("error", "Источник 1С не найден", "Добавьте подключение 1С OData");
+        }
         return;
       }
 
-      const validDocs = snap.docs.filter((d) => d.status === "delivered");
+      const pool = docIds?.length
+        ? snap.docs.filter((d) => docIds.includes(d.id))
+        : snap.docs;
+      const validDocs = pool.filter((d) => d.status === "delivered");
       if (validDocs.length === 0) {
-        pushToast("warning", "Нет валидных документов для Write-Back", "Сначала загрузите документы и устраните ошибки ФЛК");
+        if (!silent) {
+          pushToast(
+            "warning",
+            "Нет валидных документов для Write-Back",
+            "Сначала загрузите документы и устраните ошибки ФЛК"
+          );
+        }
         return;
       }
 
+      const sentIds = new Set(validDocs.map((d) => d.id));
       setSyncingODataEndpointId(targetEp.id);
       try {
         const wb = await pushWriteBackTo1COData(targetEp.host, validDocs, snap.liveOrgProfile.mchdInn);
+        if (stateRef.current.dataMode !== "live") return;
         const signedAt = nowTimeStr();
 
-        const nextDocs = stateRef.current.docs.map((d) => {
-          const recUuid = wb.receiptMap[d.docNumber];
-          if (!recUuid) return d;
-          return {
-            ...d,
-            receiptUuid: recUuid,
-            signedAt,
-          };
+        setDocs((prev) => {
+          const next = prev.map((d) => {
+            if (!sentIds.has(d.id) || d.status !== "delivered") return d;
+            const recUuid = wb.receiptMap[d.docNumber];
+            if (!recUuid) return d;
+            return {
+              ...d,
+              receiptUuid: recUuid,
+              signedAt,
+            };
+          });
+          stateRef.current = { ...stateRef.current, docs: next };
+          return next;
         });
-        setDocs(nextDocs);
 
         setEndpoints((prev) =>
           prev.map((ep) =>
@@ -2841,6 +3043,8 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
                   ...ep,
                   status: "connected",
                   latencyMs: wb.elapsedMs,
+                  lastPingMs: wb.elapsedMs,
+                  lastCheckedAt: `WB ${signedAt.slice(0, 5)}`,
                   probeStatus: "http_ok",
                   probeNote: `Write-Back POST: ${wb.written} квитанций (${wb.elapsedMs} мс)`,
                 }
@@ -2854,20 +3058,55 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
           latencyMs: wb.elapsedMs,
           message: `Write-Back в 1С (${wb.registerUrl}): записано ${wb.written} квитанций и QR-кодов за ${wb.elapsedMs} мс.`,
         });
-        pushToast(
-          "success",
-          `Write-Back в 1С выполнен (${wb.written} квитанций)`,
-          `Регистр сведений 1С обновлён за ${wb.elapsedMs} мс`
-        );
+        if (!silent) {
+          pushToast(
+            "success",
+            `Write-Back в 1С выполнен (${wb.written} квитанций)`,
+            `Регистр сведений 1С обновлён за ${wb.elapsedMs} мс`
+          );
+        }
       } catch (err) {
+        if (stateRef.current.dataMode !== "live") return;
         const msg = err instanceof Error ? err.message : "Ошибка сети";
-        pushToast("error", "Ошибка Write-Back в 1С OData", msg);
+        if (!silent) {
+          pushToast("error", "Ошибка Write-Back в 1С OData", msg);
+        }
       } finally {
-        setSyncingODataEndpointId(null);
+        setSyncingODataEndpointId((cur) => (cur === targetEp.id ? null : cur));
       }
     },
     [pushEvent, pushToast]
   );
+
+  // Реальный интервальный авто-опрос 1С OData (CDC Watch Mode) + Авто Write-Back
+  const odataPollBusyRef = useRef(false);
+  useEffect(() => {
+    if (dataMode !== "live" || odataPollIntervalSec <= 0) return;
+
+    const runCycle = async () => {
+      if (odataPollBusyRef.current || stateRef.current.dataMode !== "live") return;
+      odataPollBusyRef.current = true;
+      try {
+        const res = await pullFromODataEndpoint(undefined, { silent: true });
+        if (
+          stateRef.current.dataMode === "live" &&
+          stateRef.current.odataAutoWriteBack &&
+          res.addedCount > 0 &&
+          res.newValidDocIds.length > 0
+        ) {
+          await pushWriteBackTo1C(undefined, res.newValidDocIds, { silent: false });
+        }
+      } finally {
+        odataPollBusyRef.current = false;
+      }
+    };
+
+    const timer = window.setInterval(() => {
+      void runCycle();
+    }, odataPollIntervalSec * 1000);
+
+    return () => window.clearInterval(timer);
+  }, [dataMode, odataPollIntervalSec, pullFromODataEndpoint, pushWriteBackTo1C]);
 
   const exportPackage = useCallback(
     (
@@ -2881,13 +3120,14 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
           goldenDict: snap.goldenDict,
           endpoints: snap.endpoints,
           customTransfers: snap.transfers.filter((t) => t.isCustom),
+          flkThresholds: snap.flkThresholds,
         });
         downloadTextFile(
           `agroshina_config_${new Date().toISOString().slice(0, 10)}.json`,
           json,
           "application/json;charset=utf-8"
         );
-        pushToast("success", "Конфигурация шины сохранена", "Правила ФЛК, словарь НСИ, эндпоинты и потоки");
+        pushToast("success", "Конфигурация шины сохранена", "Правила и пороги ФЛК, словарь НСИ, эндпоинты и потоки");
         return;
       }
 
@@ -2932,18 +3172,65 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
     [pushToast]
   );
 
+  const downloadAgroRentgenReport = useCallback(
+    (docIds?: string[]) => {
+      const snap = stateRef.current;
+      const pool = docIds?.length
+        ? snap.docs.filter((d) => docIds.includes(d.id))
+        : snap.docs;
+      if (pool.length === 0) {
+        pushToast(
+          "warning",
+          "Нет документов для отчёта «АгроРентген»",
+          "Загрузите выгрузку 1С (CSV/JSON) или заберите документы из 1С OData"
+        );
+        return;
+      }
+
+      const report = generateAgroRentgenReportHtml({
+        orgName: snap.dataMode === "live" ? snap.liveOrgProfile.orgName : "АО «Кубань-Агро» (Демо)",
+        orgInn: snap.dataMode === "live" ? snap.liveOrgProfile.mchdInn : "2310158496",
+        docs: pool,
+        nsiConflicts: snap.nsiConflicts,
+        flkThresholds: snap.flkThresholds,
+        dataMode: snap.dataMode,
+      });
+
+      downloadTextFile(report.fileName, report.content, "text/html;charset=utf-8");
+      const validCnt = pool.filter((d) => d.status !== "error").length;
+      const errCnt = pool.length - validCnt;
+      pushEvent({
+        tag: "ФЛК",
+        count: pool.length,
+        message: `Сформирован отчёт «АгроРентген» (${report.fileName}): ${pool.length} док., валидно ${validCnt}, карантин ${errCnt}.`,
+      });
+      pushToast(
+        "success",
+        "Отчёт «АгроРентген» сформирован",
+        `${pool.length} док. (валидно ${validCnt}, карантин ${errCnt}) · откройте HTML для печати в PDF`
+      );
+    },
+    [pushEvent, pushToast]
+  );
+
   const importBusConfig = useCallback(
     async (file: File) => {
       try {
         const text = await file.text();
         const cfg = parseBusConfig(text);
+        const nextThresholds: FlkThresholds = {
+          ...DEFAULT_FLK_THRESHOLDS,
+          ...(cfg.flkThresholds ?? {}),
+        };
         setMappingRules(cfg.mappingRules);
+        setFlkThresholds(nextThresholds);
         if (stateRef.current.dataMode === "live") {
           applyLiveRecompute({
             rules: cfg.mappingRules,
             goldenDict: cfg.goldenDict,
             endpoints: cfg.endpoints,
             customTransfers: cfg.customTransfers,
+            flkThresholds: nextThresholds,
           });
         } else {
           setGoldenDict(cfg.goldenDict);
@@ -3079,17 +3366,72 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
     [ingestBufferInLive, profile, pushEvent, pushToast]
   );
 
+  const mapNsiForDoc = useCallback(
+    (raw1cValue: string, gisId: GisId, canonicalCode: string, canonicalLabel: string) => {
+      const cleaned = raw1cValue.trim();
+      if (!cleaned || !canonicalCode) return;
+      const snap = stateRef.current;
+      const time = nowTimeStr();
+      const keyNorm = cleaned.toLowerCase();
+      const filteredDict = snap.goldenDict.filter(
+        (g) => !(g.gisId === gisId && g.raw1cValue.trim().toLowerCase() === keyNorm)
+      );
+      const newEntry: GoldenDictEntry = {
+        id: `gd-drawer-${Date.now()}`,
+        raw1cValue: cleaned,
+        canonicalCode,
+        canonicalLabel,
+        gisId,
+        usageCount: 1,
+        learnedAt: time,
+        source: "operator",
+      };
+      const nextDict = [newEntry, ...filteredDict];
+
+      if (snap.dataMode === "live") {
+        const prevQuar = snap.docs.filter((d) => d.status === "error").length;
+        const res = applyLiveRecompute({ goldenDict: nextDict });
+        const healed = Math.max(0, prevQuar - res.stats.quarantine);
+        pushEvent({
+          tag: "ФЛК",
+          gisId,
+          count: healed,
+          message: `НСИ из инспектора: «${cleaned}» → ${canonicalCode} (${canonicalLabel}). Снято с карантина: ${healed} док.`,
+        });
+        pushToast(
+          "success",
+          `Привязано к НСИ: ${canonicalCode}`,
+          healed > 0
+            ? `Снято с карантина ${healed} док. · правило сохранено в Единый словарь`
+            : "Правило сохранено в Единый словарь (проверьте остальные поля документа)"
+        );
+        return;
+      }
+
+      setGoldenDict(nextDict);
+      setDocs((prev) =>
+        prev.map((d) =>
+          d.gisId === gisId && d.cultureOrProduct.trim().toLowerCase() === keyNorm
+            ? { ...d, canonicalCode, canonicalLabel }
+            : d
+        )
+      );
+      pushToast("success", `Привязано к НСИ: ${canonicalCode}`, `${cleaned} → ${canonicalLabel}`);
+    },
+    [applyLiveRecompute, pushEvent, pushToast]
+  );
+
   const updateDocFieldAndSend = useCallback(
-    (
-      docId: string,
-      patch: Partial<Pick<DocRecord, "vehiclePlate" | "moistureOrTemp" | "cultureOrProduct" | "fieldOrSite" | "weightKg">>
-    ) => {
+    (docId: string, patch: DocFieldPatch) => {
       const snap = stateRef.current;
       const targetDoc = snap.docs.find((d) => d.id === docId);
       if (!targetDoc) return;
 
-      // В рабочем режиме применяем патч к rawSource и ЧЕСТНО перепроверяем все правила ФЛК!
+      // В рабочем режиме применяем патч ко всем 9 полям rawSource и ЧЕСТНО перепроверяем все правила ФЛК!
       if (snap.dataMode === "live") {
+        const prevCount =
+          targetDoc.flkViolations?.length ?? (targetDoc.flkError ? 1 : 0);
+
         const nextRaw = {
           ...(targetDoc.rawSource ?? {
             rowIndex: 0,
@@ -3104,12 +3446,18 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
             vehiclePlate: targetDoc.vehiclePlate,
             fieldOrSite: targetDoc.fieldOrSite,
             receiverInn: targetDoc.receiverInn,
+            tareExpiry: targetDoc.tareExpiry,
+            quarantineUntil: targetDoc.quarantineUntil,
           }),
           ...(patch.vehiclePlate !== undefined ? { vehiclePlate: patch.vehiclePlate } : {}),
           ...(patch.moistureOrTemp !== undefined ? { moistureOrTemp: patch.moistureOrTemp } : {}),
           ...(patch.cultureOrProduct !== undefined ? { cultureOrProduct: patch.cultureOrProduct } : {}),
           ...(patch.fieldOrSite !== undefined ? { fieldOrSite: patch.fieldOrSite } : {}),
           ...(patch.weightKg !== undefined ? { weightKg: patch.weightKg } : {}),
+          ...(patch.receiverInn !== undefined ? { receiverInn: patch.receiverInn } : {}),
+          ...(patch.docDate !== undefined ? { docDate: patch.docDate } : {}),
+          ...(patch.tareExpiry !== undefined ? { tareExpiry: patch.tareExpiry } : {}),
+          ...(patch.quarantineUntil !== undefined ? { quarantineUntil: patch.quarantineUntil } : {}),
         };
 
         const patchedDocs = snap.docs.map((d) =>
@@ -3117,18 +3465,33 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
         );
         const res = applyLiveRecompute({ docs: patchedDocs });
         const updatedDoc = res.docs.find((d) => d.id === docId);
+        const nextCount =
+          updatedDoc?.flkViolations?.length ?? (updatedDoc?.flkError ? 1 : 0);
 
         if (updatedDoc?.status === "error") {
-          pushEvent({
-            tag: "ФЛК",
-            gisId: targetDoc.gisId,
-            message: `${targetDoc.docNumber}: повторная проверка ФЛК выявила ошибку ${updatedDoc.flkError?.code ?? "ФЛК"} — документ остался в карантине.`,
-          });
-          pushToast(
-            "error",
-            `Ошибка ФЛК не устранена (${updatedDoc.flkError?.code ?? "ФЛК"})`,
-            updatedDoc.flkError?.message ?? "Проверьте введённое значение"
-          );
+          if (prevCount > nextCount && nextCount > 0) {
+            pushEvent({
+              tag: "ФЛК",
+              gisId: targetDoc.gisId,
+              message: `${targetDoc.docNumber}: исправлено ${prevCount - nextCount} из ${prevCount} ошибок ФЛК, осталось ${nextCount} (${updatedDoc.flkError?.code ?? "ФЛК"}).`,
+            });
+            pushToast(
+              "info",
+              `Часть ошибок исправлена (осталось ${nextCount})`,
+              `Следующая: ${updatedDoc.flkError?.code ?? "ФЛК"} — ${updatedDoc.flkError?.message ?? ""}`
+            );
+          } else {
+            pushEvent({
+              tag: "ФЛК",
+              gisId: targetDoc.gisId,
+              message: `${targetDoc.docNumber}: повторная проверка ФЛК выявила ошибку ${updatedDoc.flkError?.code ?? "ФЛК"} — документ остался в карантине.`,
+            });
+            pushToast(
+              "error",
+              `Ошибка ФЛК не устранена (${updatedDoc.flkError?.code ?? "ФЛК"})`,
+              updatedDoc.flkError?.message ?? "Проверьте введённое значение"
+            );
+          }
         } else {
           pushEvent({
             tag: "КВИТАНЦИЯ",
@@ -3139,7 +3502,7 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
           pushToast(
             "success",
             `${targetDoc.docNumber} прошёл ФЛК`,
-            "Документ переведён в валидные и готов к экспорту XML/JSON"
+            "Документ переведён в валидные и готов к экспорту XML/JSON и Write-Back"
           );
         }
         return;
@@ -3167,6 +3530,7 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
             weightDisplay: d.entityType === "Поле" ? d.weightDisplay : `${(nextWeight / 1000).toFixed(2)} т`,
             status: isDown ? "queued" : "delivered",
             flkError: undefined,
+            flkViolations: [],
             receiptUuid: receipt,
             signedAt: isDown ? undefined : time,
           };
@@ -3266,21 +3630,71 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
     [applyLiveRecompute, pushEvent, pushToast]
   );
 
+  const applyDocSafeAutofixes = useCallback(
+    (docId: string): number => {
+      const snap = stateRef.current;
+      const targetDoc = snap.docs.find((d) => d.id === docId);
+      if (!targetDoc) return 0;
+      const violations = targetDoc.flkViolations ?? (targetDoc.flkError ? [targetDoc.flkError] : []);
+      const safeList = violations.filter(
+        (v) =>
+          (v.fixKind === "safe_auto" || v.autoFixable === true) &&
+          v.suggestedFixValue !== undefined
+      );
+      if (safeList.length === 0) {
+        pushToast(
+          "info",
+          "Нет безопасных автоисправлений",
+          "Ошибки этого документа требуют ввода реальных данных или привязки НСИ"
+        );
+        return 0;
+      }
+      const patch: DocFieldPatch = {};
+      for (const v of safeList) {
+        if (v.field === "vehiclePlate") patch.vehiclePlate = String(v.suggestedFixValue);
+        if (v.field === "receiverInn") patch.receiverInn = String(v.suggestedFixValue);
+        if (v.field === "moistureOrTemp") patch.moistureOrTemp = Number(v.suggestedFixValue);
+        if (v.field === "weightKg") patch.weightKg = Number(v.suggestedFixValue);
+        if (v.field === "fieldOrSite") patch.fieldOrSite = String(v.suggestedFixValue);
+        if (v.field === "cultureOrProduct") patch.cultureOrProduct = String(v.suggestedFixValue);
+      }
+      updateDocFieldAndSend(docId, patch);
+      return safeList.length;
+    },
+    [pushToast, updateDocFieldAndSend]
+  );
+
   const bulkAutofixAndSend = useCallback(
-    (docIds?: string[]) => {
+    (docIds?: string[]): BulkAutofixReport => {
       const snap = stateRef.current;
       const targetDocs = docIds
         ? snap.docs.filter((d) => docIds.includes(d.id) && d.status === "error")
         : snap.docs.filter((d) => d.status === "error");
 
-      if (targetDocs.length === 0) return 0;
+      if (targetDocs.length === 0) {
+        return { totalChecked: 0, healedCount: 0, partialCount: 0, manualOnlyCount: 0 };
+      }
 
       const idSet = new Set(targetDocs.map((d) => d.id));
 
-      // В рабочем режиме применяем подсказки автоисправления к rawSource и честно пересчитываем ФЛК
+      // В рабочем режиме применяем ТОЛЬКО безопасные детерминированные автоисправления (safe_auto) — без выдумывания номеров и цифр!
       if (snap.dataMode === "live") {
+        let manualOnlyCount = 0;
+        const prevCounts = new Map<string, number>();
+
         const patchedDocs = snap.docs.map((d) => {
           if (!idSet.has(d.id) || d.status !== "error") return d;
+          const violations = d.flkViolations ?? (d.flkError ? [d.flkError] : []);
+          prevCounts.set(d.id, violations.length);
+          const safeList = violations.filter(
+            (v) =>
+              (v.fixKind === "safe_auto" || v.autoFixable === true) &&
+              v.suggestedFixValue !== undefined
+          );
+          if (safeList.length === 0) {
+            manualOnlyCount += 1;
+            return d;
+          }
           const nextRaw = {
             ...(d.rawSource ?? {
               rowIndex: 0,
@@ -3295,11 +3709,13 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
               vehiclePlate: d.vehiclePlate,
               fieldOrSite: d.fieldOrSite,
               receiverInn: d.receiverInn,
+              tareExpiry: d.tareExpiry,
+              quarantineUntil: d.quarantineUntil,
             }),
           };
-          const violations = d.flkViolations ?? (d.flkError ? [d.flkError] : []);
-          for (const v of violations) {
+          for (const v of safeList) {
             if (v.field === "vehiclePlate") nextRaw.vehiclePlate = String(v.suggestedFixValue);
+            if (v.field === "receiverInn") nextRaw.receiverInn = String(v.suggestedFixValue);
             if (v.field === "moistureOrTemp") nextRaw.moistureOrTemp = Number(v.suggestedFixValue);
             if (v.field === "cultureOrProduct") nextRaw.cultureOrProduct = String(v.suggestedFixValue);
             if (v.field === "fieldOrSite") nextRaw.fieldOrSite = String(v.suggestedFixValue);
@@ -3308,23 +3724,53 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
           return { ...d, rawSource: nextRaw };
         });
 
-        const prevQuar = snap.docs.filter((d) => d.status === "error").length;
-        const res = applyLiveRecompute({ docs: patchedDocs });
-        const healed = Math.max(0, prevQuar - res.stats.quarantine);
+        if (manualOnlyCount === targetDocs.length) {
+          pushToast(
+            "info",
+            "Автофикс не применялся: нужен ручной разбор",
+            `Все ${targetDocs.length} док. содержат нарушения (НСИ, ИНН, госномер, влажность/температура), которые нельзя подменять автоматически`
+          );
+          return {
+            totalChecked: targetDocs.length,
+            healedCount: 0,
+            partialCount: 0,
+            manualOnlyCount,
+          };
+        }
 
+        const res = applyLiveRecompute({ docs: patchedDocs });
+        let healedCount = 0;
+        let partialCount = 0;
+        for (const d of res.docs) {
+          if (!idSet.has(d.id)) continue;
+          const prevCnt = prevCounts.get(d.id) ?? 1;
+          const nextCnt = d.flkViolations?.length ?? (d.flkError ? 1 : 0);
+          if (d.status !== "error") {
+            healedCount += 1;
+          } else if (nextCnt < prevCnt) {
+            partialCount += 1;
+          }
+        }
+
+        const stillInQuarantine = targetDocs.length - healedCount;
         pushEvent({
           tag: "ФЛК",
-          count: healed,
-          message: `Пакетное автоисправление: пересчитано ${targetDocs.length} строк, снято с карантина ${healed}, осталось ${res.stats.quarantine}.`,
+          count: healedCount,
+          message: `Безопасный пакетный автофикс (${targetDocs.length} док.): вышли из карантина ${healedCount}, частично исправлено ${partialCount}, требуют ручного разбора ${stillInQuarantine}.`,
         });
         pushToast(
-          healed > 0 ? "success" : "warning",
-          `Автоисправление выполнено: +${healed} валидных`,
-          res.stats.quarantine > 0
-            ? `В карантине осталось ${res.stats.quarantine} строк (проверьте правила НСИ или значения)`
-            : "Все строки прошли ФЛК и готовы к экспорту XML/JSON"
+          healedCount > 0 ? "success" : "info",
+          `Безопасный автофикс: +${healedCount} валидных`,
+          stillInQuarantine > 0
+            ? `${partialCount > 0 ? `Частично: ${partialCount} · ` : ""}На ручной разбор осталось ${stillInQuarantine} док. (НСИ, замеры, ИНН)`
+            : "Все выбранные документы прошли ФЛК без искажения данных"
         );
-        return healed;
+        return {
+          totalChecked: targetDocs.length,
+          healedCount,
+          partialCount,
+          manualOnlyCount,
+        };
       }
 
       // Демо-режим: считаем дельты ВНЕ updater-а setDocs (без гонки React 19 StrictMode!)
@@ -3346,7 +3792,7 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
         const g = snap.gisNodes.find((x) => x.id === d.gisId);
         const isDown = g?.health === "down";
         const patch: Partial<DocRecord> = {};
-        if (d.flkError) {
+        if (d.flkError && d.flkError.suggestedFixValue !== undefined) {
           const f = d.flkError.field;
           if (f === "vehiclePlate") patch.vehiclePlate = String(d.flkError.suggestedFixValue);
           if (f === "moistureOrTemp") patch.moistureOrTemp = Number(d.flkError.suggestedFixValue);
@@ -3359,6 +3805,7 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
           ...patch,
           status: (isDown ? "queued" : "delivered") as DocStatus,
           flkError: undefined,
+          flkViolations: [],
           receiptUuid: isDown
             ? undefined
             : `УКЭП-${d.gisId.toUpperCase()}-${Math.floor(100000 + Math.random() * 899999)}`,
@@ -3431,7 +3878,12 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
         `Пакетно подписано и отправлено: ${fixedCount}`,
         "КриптоПро DSS (МЧД 003) · квитанции возвращены в 1С"
       );
-      return fixedCount;
+      return {
+        totalChecked: fixedCount,
+        healedCount: fixedCount,
+        partialCount: 0,
+        manualOnlyCount: 0,
+      };
     },
     [applyLiveRecompute, pushEvent, pushToast]
   );
@@ -3439,9 +3891,10 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
   const navigateToRegistryFiltered = useCallback(
     (opts: { status?: DocStatus | "all"; gis?: GisId | "all"; runId?: string | null }) => {
       setRegistryTab("docs");
-      if (opts.status !== undefined) setDocFilterStatus(opts.status);
-      if (opts.gis !== undefined) setDocFilterGis(opts.gis);
-      if (opts.runId !== undefined) setDocFilterRunId(opts.runId);
+      setDocFilterStatus(opts.status ?? "all");
+      setDocFilterGis(opts.gis ?? "all");
+      setDocFilterRunId(opts.runId ?? null);
+      setDocSearch("");
       setScreen("registry");
     },
     []
@@ -3456,8 +3909,10 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
     if (!notif.action) return;
     if (notif.action.targetScreen === "registry") {
       setRegistryTab("docs");
-      if (notif.action.filterStatus) setDocFilterStatus(notif.action.filterStatus);
-      if (notif.action.filterGis) setDocFilterGis(notif.action.filterGis);
+      setDocFilterStatus(notif.action.filterStatus ?? "all");
+      setDocFilterGis(notif.action.filterGis ?? "all");
+      setDocFilterRunId(null);
+      setDocSearch("");
     }
     setScreen(notif.action.targetScreen);
   }, []);
@@ -3466,9 +3921,10 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
   const topProgressBusy = useMemo(
     () =>
       pingingEndpointId !== null ||
+      syncingODataEndpointId !== null ||
       runStatus === "running" ||
       transfers.some((t) => t.status === "syncing"),
-    [pingingEndpointId, runStatus, transfers]
+    [pingingEndpointId, syncingODataEndpointId, runStatus, transfers]
   );
 
   const value: AgroContextValue = {
@@ -3480,7 +3936,16 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
     importRealFile,
     loadSample1CFile,
     exportPackage,
+    downloadAgroRentgenReport,
     importBusConfig,
+    flkThresholds,
+    updateFlkThresholds,
+    resetFlkThresholds,
+    odataPollIntervalSec,
+    setOdataPollIntervalSec,
+    odataAutoWriteBack,
+    setOdataAutoWriteBack,
+    odataLastPollAt,
     theme,
     toggleTheme,
     screen,
@@ -3560,6 +4025,7 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
     nsiConflicts,
     updateConflictSelection,
     resolveNsiConflict,
+    mapNsiForDoc,
     goldenDict,
     addGoldenDictEntry,
     deleteGoldenDictEntry,
@@ -3581,6 +4047,7 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
     importCsvFile,
     updateDocFieldAndSend,
     fixAndResendDoc: updateDocFieldAndSend,
+    applyDocSafeAutofixes,
     bulkAutofixAndSend,
     fixAllErrors: bulkAutofixAndSend,
     navigateToRegistryFiltered,

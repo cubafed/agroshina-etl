@@ -126,7 +126,9 @@ export function EndpointsScreen() {
             <span className="text-[#848F88]">мс</span>
           </span>
           {ep.probeNote && (
-            <div className="mt-0.5 max-w-[200px] truncate text-[11px] text-[#0D7A32]">{ep.probeNote}</div>
+            <div title={ep.probeNote} className="mt-0.5 max-w-[200px] truncate text-[11px] text-[#0D7A32]">
+              {ep.probeNote}
+            </div>
           )}
         </div>
       );
@@ -139,7 +141,9 @@ export function EndpointsScreen() {
             Требуется ключ · {ep.latencyMs} мс
           </span>
           {ep.probeNote && (
-            <div className="mt-0.5 max-w-[200px] truncate text-[11px] text-[#848F88]">{ep.probeNote}</div>
+            <div title={ep.probeNote} className="mt-0.5 max-w-[200px] truncate text-[11px] text-[#848F88]">
+              {ep.probeNote}
+            </div>
           )}
         </div>
       );
@@ -152,7 +156,9 @@ export function EndpointsScreen() {
             Доступен (CORS) · {ep.latencyMs} мс
           </span>
           {ep.probeNote && (
-            <div className="mt-0.5 max-w-[200px] truncate text-[11px] text-[#848F88]">{ep.probeNote}</div>
+            <div title={ep.probeNote} className="mt-0.5 max-w-[200px] truncate text-[11px] text-[#848F88]">
+              {ep.probeNote}
+            </div>
           )}
         </div>
       );
@@ -165,7 +171,9 @@ export function EndpointsScreen() {
             {st === "timeout" ? "Таймаут" : st === "http_error" ? "HTTP ошибка" : "Нет ответа"}
           </span>
           {ep.probeNote && (
-            <div className="mt-0.5 max-w-[200px] truncate text-[11px] text-[#848F88]">{ep.probeNote}</div>
+            <div title={ep.probeNote} className="mt-0.5 max-w-[200px] truncate text-[11px] text-[#848F88]">
+              {ep.probeNote}
+            </div>
           )}
         </div>
       );
@@ -285,7 +293,10 @@ export function EndpointsScreen() {
                     <td className="px-3 py-3.5">
                       <div className="whitespace-nowrap text-[12.5px] text-[#141A17]">{ep.protocol}</div>
                       <div className="mt-0.5 flex items-center gap-1">
-                        <span className="max-w-[195px] truncate font-mono-num text-[11.5px] text-[#848F88]">
+                        <span
+                          title={ep.host}
+                          className="max-w-[195px] truncate font-mono-num text-[11.5px] text-[#848F88]"
+                        >
                           {ep.host}
                         </span>
                         <CopyBadge value={ep.host} iconOnly title="Скопировать адрес" />

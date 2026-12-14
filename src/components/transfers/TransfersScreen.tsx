@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
-import { AlertTriangle, ArrowUpRight, Pause, Play, RefreshCw, Trash2 } from "lucide-react";
+import { AlertTriangle, ArrowUpRight, CloudDownload, FileText, Pause, Play, Radio, RefreshCw, Trash2 } from "lucide-react";
 import { AnimatedNumber } from "@/components/ui/AnimatedNumber";
 import { CopyBadge } from "@/components/ui/CopyBadge";
 import { GisAssetIcon } from "@/components/ui/GisAssetIcon";
 import { LiveEmptyWorkspaceCard } from "@/components/ui/LiveEmptyWorkspaceCard";
 import { DETAIL_CROSS_SLIDE, PAGE_VARIANTS, SPRINGS, TAP_SCALE, TRANSITIONS } from "@/lib/motion";
 import { useAgro } from "@/store/AgroContext";
-import type { GisHealth, GisId, TransferStatus } from "@/types/etl";
+import type { GisHealth, GisId, ODataPollIntervalSec, TransferStatus } from "@/types/etl";
 import { DarkThroughputChart } from "./DarkThroughputChart";
 import { TransferRouteSvg } from "./TransferRouteSvg";
 
@@ -84,6 +84,14 @@ export function TransfersScreen() {
     docs,
     setLiveTailOpen,
     navigateToRegistryFiltered,
+    odataPollIntervalSec,
+    setOdataPollIntervalSec,
+    odataAutoWriteBack,
+    setOdataAutoWriteBack,
+    odataLastPollAt,
+    pullFromODataEndpoint,
+    syncingODataEndpointId,
+    downloadAgroRentgenReport,
   } = useAgro();
 
   const [gisFilter, setGisFilter] = useState<GisId | "all">("all");
@@ -344,6 +352,96 @@ export function TransfersScreen() {
         </LayoutGroup>
       </section>
 
+      {/* Живой контур авто-опроса 1С OData (CDC Watch Mode) + Авто Write-Back + АгроРентген (только в Реальных данных) */}
+      {dataMode === "live" && (
+        <section
+          data-testid="odata-watch-bar"
+          className="porcelain-canvas flex flex-wrap items-center justify-between gap-3 rounded-[14px] px-4 py-2.5 text-[12px]"
+        >
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-2">
+              <Radio
+                className={`h-3.5 w-3.5 ${
+                  odataPollIntervalSec > 0
+                    ? "animate-pulse text-[#16A23A]"
+                    : "text-[#848F88]"
+                }`}
+              />
+              <span className="font-medium text-[#141A17]">Авто-опрос 1С OData:</span>
+            </div>
+
+            <div className="inline-flex rounded-[8px] bg-[#141A17]/[0.04] p-0.5">
+              {([0, 5, 15, 30] as ODataPollIntervalSec[]).map((sec) => {
+                const active = odataPollIntervalSec === sec;
+                return (
+                  <button
+                    key={sec}
+                    type="button"
+                    data-testid={`odata-poll-${sec}`}
+                    onClick={() => setOdataPollIntervalSec(sec)}
+                    className={`rounded-[6px] px-2.5 py-1 font-mono-num text-[11.5px] font-medium transition-colors ${
+                      active
+                        ? "bg-white text-[#141A17] shadow-xs"
+                        : "text-[#4F5B54] hover:text-[#141A17]"
+                    }`}
+                  >
+                    {sec === 0 ? "Выкл" : `${sec}с`}
+                  </button>
+                );
+              })}
+            </div>
+
+            <label className="inline-flex cursor-pointer items-center gap-2 text-[#4F5B54]">
+              <button
+                type="button"
+                role="switch"
+                aria-checked={odataAutoWriteBack}
+                data-testid="odata-autowb-toggle"
+                onClick={() => setOdataAutoWriteBack(!odataAutoWriteBack)}
+                className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
+                  odataAutoWriteBack ? "bg-[#16A23A]" : "bg-[#141A17]/[0.16]"
+                }`}
+              >
+                <span
+                  className={`toggle-thumb inline-block h-3 w-3 rounded-full bg-white shadow-xs transition-transform ${
+                    odataAutoWriteBack ? "translate-x-[14px]" : "translate-x-[2px]"
+                  }`}
+                />
+              </button>
+              <span className="text-[12px] text-[#141A17]">Авто Write-Back</span>
+            </label>
+
+            {odataLastPollAt && (
+              <span className="font-mono-num text-[11px] text-[#848F88]">
+                Опрос: {odataLastPollAt}
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={syncingODataEndpointId !== null}
+              onClick={() => void pullFromODataEndpoint()}
+              data-testid="transfers-odata-pull-btn"
+              className="btn-agro-secondary inline-flex h-7 items-center gap-1.5 rounded-[7px] px-2.5 text-[11.5px] font-medium disabled:opacity-50"
+            >
+              <CloudDownload className="h-3.5 w-3.5 text-[#0D7A32]" />
+              <span>{syncingODataEndpointId ? "Обмен…" : "Забрать сейчас"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => downloadAgroRentgenReport()}
+              data-testid="transfers-agrorentgen-btn"
+              className="btn-agro-secondary inline-flex h-7 items-center gap-1.5 rounded-[7px] px-2.5 text-[11.5px] font-medium"
+            >
+              <FileText className="h-3.5 w-3.5 text-[#0D7A32]" />
+              <span>Отчёт «АгроРентген»</span>
+            </button>
+          </div>
+        </section>
+      )}
+
       {/* Единое светлое полотно: Split Master–Detail (36% / 64%) */}
       <section className="porcelain-canvas grid min-h-[calc(100vh-192px)] grid-cols-1 overflow-hidden rounded-[18px] lg:grid-cols-[360px_minmax(0,1fr)] xl:grid-cols-[410px_minmax(0,1fr)] lg:divide-x lg:divide-[#141A17]/[0.075]">
         {/* ЛЕВАЯ КОЛОНКА MASTER: чистый список потоков */}
@@ -520,25 +618,27 @@ export function TransfersScreen() {
                       </span>
                     </motion.button>
 
-                    <motion.button
-                      type="button"
-                      whileTap={TAP_SCALE.button}
-                      transition={SPRINGS.tactile}
-                      onClick={() => toggleTransferPause(selected.id)}
-                      className="btn-agro-secondary inline-flex h-8 items-center gap-1.5 rounded-[8px] px-3 text-[12.5px] font-medium"
-                    >
-                      {selected.userPaused ? (
-                        <>
-                          <Play className="h-3.5 w-3.5 text-[#0D7A32]" />
-                          <span>Возобновить</span>
-                        </>
-                      ) : (
-                        <>
-                          <Pause className="h-3.5 w-3.5 text-[#4F5B54]" />
-                          <span>Пауза</span>
-                        </>
-                      )}
-                    </motion.button>
+                    {(dataMode === "demo" || selected.isCustom) && (
+                      <motion.button
+                        type="button"
+                        whileTap={TAP_SCALE.button}
+                        transition={SPRINGS.tactile}
+                        onClick={() => toggleTransferPause(selected.id)}
+                        className="btn-agro-secondary inline-flex h-8 items-center gap-1.5 rounded-[8px] px-3 text-[12.5px] font-medium"
+                      >
+                        {selected.userPaused ? (
+                          <>
+                            <Play className="h-3.5 w-3.5 text-[#0D7A32]" />
+                            <span>Возобновить</span>
+                          </>
+                        ) : (
+                          <>
+                            <Pause className="h-3.5 w-3.5 text-[#4F5B54]" />
+                            <span>Пауза</span>
+                          </>
+                        )}
+                      </motion.button>
+                    )}
 
                     {/* Локальный поповер «Тест сбоя» (только в демо-режиме) */}
                     {dataMode === "demo" && (
@@ -707,7 +807,15 @@ export function TransfersScreen() {
                             {errCount > 0 && (
                               <button
                                 type="button"
-                                onClick={() => navigateToRegistryFiltered({ status: "error" })}
+                                onClick={() =>
+                                  navigateToRegistryFiltered({
+                                    status: "error",
+                                    gis:
+                                      selected.targetGis.length === 1
+                                        ? selected.targetGis[0]
+                                        : "all",
+                                  })
+                                }
                                 className="font-medium text-[#0D7A32] hover:underline"
                               >
                                 Разобрать в реестре →

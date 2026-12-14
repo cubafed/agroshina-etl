@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
-import { ArrowUpDown, Download, FileCode2, FileSpreadsheet, MoreHorizontal, Upload } from "lucide-react";
+import { ArrowUpDown, Download, FileCode2, FileSpreadsheet, FileText, MoreHorizontal, Upload } from "lucide-react";
 import { KlSearch, KlShieldCheckTwoTone, KlUpload, KlX } from "@/components/icons";
 import { CopyBadge } from "@/components/ui/CopyBadge";
 import { GisAssetIcon } from "@/components/ui/GisAssetIcon";
@@ -9,7 +9,7 @@ import { LiveEmptyWorkspaceCard } from "@/components/ui/LiveEmptyWorkspaceCard";
 import { downloadCsvTemplate } from "@/data/generators";
 import { PAGE_VARIANTS, SPRINGS, TAP_SCALE, TRANSITIONS } from "@/lib/motion";
 import { useAgro } from "@/store/AgroContext";
-import type { DocStatus, GisId } from "@/types/etl";
+import type { DocRecord, DocStatus, GisId } from "@/types/etl";
 import { DocumentGlassDrawer } from "./DocumentGlassDrawer";
 import { RunsHistoryView } from "./RunsHistoryView";
 
@@ -29,6 +29,19 @@ const STATUS_WEIGHT: Record<DocStatus, number> = {
 };
 
 type RegSort = "none" | "weight" | "status";
+
+function hasSafeAutofix(doc: DocRecord): boolean {
+  const list = doc.flkViolations && doc.flkViolations.length > 0
+    ? doc.flkViolations
+    : doc.flkError
+    ? [doc.flkError]
+    : [];
+  return list.some(
+    (v) =>
+      (v.fixKind === "safe_auto" || v.autoFixable === true) &&
+      v.suggestedFixValue !== undefined
+  );
+}
 
 export function RegistryScreen() {
   const {
@@ -53,6 +66,7 @@ export function RegistryScreen() {
     pullFromODataEndpoint,
     pushWriteBackTo1C,
     exportPackage,
+    downloadAgroRentgenReport,
     bulkAutofixAndSend,
   } = useAgro();
 
@@ -73,6 +87,12 @@ export function RegistryScreen() {
     return () => document.removeEventListener("mousedown", onDocClick);
   }, []);
 
+  // Сброс страницы и выделения при смене режима, профиля или фильтров (P1 #9, #10)
+  useEffect(() => {
+    setPage(1);
+    setSelectedIds(new Set());
+  }, [dataMode, profile, docFilterStatus, docFilterGis, docFilterRunId, docSearch]);
+
   const baseFilteredDocs = useMemo(() => {
     const q = docSearch.trim().toLowerCase();
     return docs.filter((d) => {
@@ -80,7 +100,7 @@ export function RegistryScreen() {
       if (docFilterGis !== "all" && d.gisId !== docFilterGis) return false;
       if (docFilterRunId && d.runId !== docFilterRunId) return false;
       if (q) {
-        const hay = `${d.docNumber} ${d.cultureOrProduct} ${d.vehiclePlate} ${d.fieldOrSite} ${d.receiptUuid ?? ""} ${d.canonicalCode ?? ""}`.toLowerCase();
+        const hay = `${d.docNumber} ${d.cultureOrProduct} ${d.vehiclePlate} ${d.fieldOrSite} ${d.receiptUuid ?? ""} ${d.canonicalCode ?? ""} ${d.receiverInn ?? ""}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -108,6 +128,21 @@ export function RegistryScreen() {
     return list;
   }, [baseFilteredDocs, docFilterStatus, sortBy, sortDir]);
 
+  // Отсекаем устаревшие selectedIds, если документы изменились
+  useEffect(() => {
+    setSelectedIds((prev) => {
+      if (prev.size === 0) return prev;
+      const validIds = new Set(filteredDocs.map((d) => d.id));
+      let changed = false;
+      const next = new Set<string>();
+      prev.forEach((id) => {
+        if (validIds.has(id)) next.add(id);
+        else changed = true;
+      });
+      return changed ? next : prev;
+    });
+  }, [filteredDocs]);
+
   const totalPages = Math.max(1, Math.ceil(filteredDocs.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const pageDocs = filteredDocs.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
@@ -116,6 +151,13 @@ export function RegistryScreen() {
     () => filteredDocs.filter((d) => d.status === "error"),
     [filteredDocs]
   );
+
+  const safeAutoErrorDocs = useMemo(
+    () => errorDocsInView.filter((d) => hasSafeAutofix(d)),
+    [errorDocsInView]
+  );
+
+  const filteredDocIds = useMemo(() => filteredDocs.map((d) => d.id), [filteredDocs]);
 
   const activeDoc = useMemo(
     () => docs.find((d) => d.id === activeDrawerDocId) ?? null,
@@ -164,10 +206,24 @@ export function RegistryScreen() {
       blob = new Blob([JSON.stringify(items, null, 2)], { type: "application/json;charset=utf-8;" });
       ext = "json";
     } else {
+      const esc = (v: string | number | undefined | null) => {
+        const s = String(v ?? "");
+        return /[;"\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+      };
       const header = "doc_number;entity_type;gis;product;weight_display;vehicle_plate;status;receipt_uuid";
-      const rows = items.map(
-        (d) =>
-          `${d.docNumber};${d.entityType};${d.gisId};${d.cultureOrProduct};${d.weightDisplay};${d.vehiclePlate};${d.status};${d.receiptUuid ?? ""}`
+      const rows = items.map((d) =>
+        [
+          d.docNumber,
+          d.entityType,
+          d.gisId,
+          d.cultureOrProduct,
+          d.weightDisplay,
+          d.vehiclePlate,
+          d.status,
+          d.receiptUuid ?? "",
+        ]
+          .map(esc)
+          .join(";")
       );
       blob = new Blob(["\uFEFF" + [header, ...rows].join("\n")], {
         type: "text/csv;charset=utf-8;",
@@ -179,7 +235,7 @@ export function RegistryScreen() {
     a.href = url;
     a.download = `agroshina_registry_${items.length}.${ext}`;
     a.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const selectedArray = Array.from(selectedIds);
@@ -313,7 +369,7 @@ export function RegistryScreen() {
                       setDocSearch(e.target.value);
                       setPage(1);
                     }}
-                    placeholder="Номер, культура, ТС…"
+                    placeholder="Номер, культура, ИНН, ТС…"
                     className="h-8 w-[195px] rounded-[8px] border border-[#141A17]/[0.1] bg-white/80 pl-8 pr-2.5 text-[12.5px] text-[#141A17] outline-none placeholder:text-[#848F88] focus:border-[#16A23A]"
                   />
                 </div>
@@ -351,6 +407,20 @@ export function RegistryScreen() {
               </>
             )}
 
+            {/* Кнопка «АгроРентген» — реальный отчёт качества данных HTML/PDF */}
+            <motion.button
+              type="button"
+              whileTap={TAP_SCALE.compact}
+              transition={SPRINGS.tactile}
+              onClick={() => downloadAgroRentgenReport(filteredDocIds)}
+              data-testid="registry-agrorentgen-btn"
+              title="Скачать печатный отчёт аудита качества данных (HTML → PDF)"
+              className="btn-agro-secondary inline-flex h-8 items-center gap-1.5 rounded-[8px] px-2.5 text-[12px] font-medium"
+            >
+              <FileText className="h-3.5 w-3.5 text-[#0D7A32]" />
+              <span className="hidden md:inline">АгроРентген</span>
+            </motion.button>
+
             {/* Компактное меню операций импорта и экспорта пакетов ФГИС */}
             <div className="relative" ref={menuRef}>
               <motion.button
@@ -374,7 +444,7 @@ export function RegistryScreen() {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 4, scale: 0.98 }}
                     transition={TRANSITIONS.dialogEnter}
-                    className="porcelain-elevated absolute right-0 top-[38px] z-30 w-[250px] rounded-[12px] p-1.5"
+                    className="porcelain-elevated absolute right-0 top-[38px] z-30 w-[260px] rounded-[12px] p-1.5"
                   >
                     {dataMode === "live" && (
                       <>
@@ -393,12 +463,12 @@ export function RegistryScreen() {
                           type="button"
                           onClick={() => {
                             setMenuOpen(false);
-                            void pushWriteBackTo1C();
+                            void pushWriteBackTo1C(undefined, filteredDocIds);
                           }}
                           className="flex w-full items-center gap-2 rounded-[8px] px-2.5 py-2 text-left text-[12.5px] font-medium text-[#0D7A32] hover:bg-[#16A23A]/[0.08]"
                         >
                           <Download className="h-3.5 w-3.5 text-[#0D7A32]" />
-                          Write-Back квитанций в 1С
+                          Write-Back в 1С (текущий фильтр)
                         </button>
                         <div className="my-1 border-t border-[#141A17]/[0.07]" />
                       </>
@@ -427,13 +497,24 @@ export function RegistryScreen() {
                     </button>
                     <div className="my-1 border-t border-[#141A17]/[0.07]" />
                     <div className="px-2.5 py-1 text-[10.5px] font-medium uppercase tracking-wider text-[#848F88]">
-                      Экспорт готовых пакетов
+                      Экспорт готовых пакетов ({filteredDocs.length})
                     </div>
                     <button
                       type="button"
                       onClick={() => {
                         setMenuOpen(false);
-                        exportPackage("zerno_json");
+                        downloadAgroRentgenReport(filteredDocIds);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-[8px] px-2.5 py-2 text-left text-[12.5px] font-medium text-[#0D7A32] hover:bg-[#16A23A]/[0.08]"
+                    >
+                      <FileText className="h-3.5 w-3.5 text-[#0D7A32]" />
+                      Отчёт «АгроРентген» (HTML/PDF)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        exportPackage("zerno_json", filteredDocIds);
                       }}
                       className="flex w-full items-center gap-2 rounded-[8px] px-2.5 py-2 text-left text-[12.5px] text-[#141A17] hover:bg-[#141A17]/[0.045]"
                     >
@@ -444,7 +525,7 @@ export function RegistryScreen() {
                       type="button"
                       onClick={() => {
                         setMenuOpen(false);
-                        exportPackage("zerno_xml");
+                        exportPackage("zerno_xml", filteredDocIds);
                       }}
                       className="flex w-full items-center gap-2 rounded-[8px] px-2.5 py-2 text-left text-[12.5px] text-[#141A17] hover:bg-[#141A17]/[0.045]"
                     >
@@ -455,7 +536,7 @@ export function RegistryScreen() {
                       type="button"
                       onClick={() => {
                         setMenuOpen(false);
-                        exportPackage("vetis_soap");
+                        exportPackage("vetis_soap", filteredDocIds);
                       }}
                       className="flex w-full items-center gap-2 rounded-[8px] px-2.5 py-2 text-left text-[12.5px] text-[#141A17] hover:bg-[#141A17]/[0.045]"
                     >
@@ -466,7 +547,7 @@ export function RegistryScreen() {
                       type="button"
                       onClick={() => {
                         setMenuOpen(false);
-                        if (dataMode === "live") exportPackage("clean_csv");
+                        if (dataMode === "live") exportPackage("clean_csv", filteredDocIds);
                         else exportDocs(filteredDocs, "csv");
                       }}
                       className="flex w-full items-center gap-2 rounded-[8px] px-2.5 py-2 text-left text-[12.5px] text-[#141A17] hover:bg-[#141A17]/[0.045]"
@@ -492,10 +573,10 @@ export function RegistryScreen() {
           </div>
         </div>
 
-        {/* Активный фильтр пакета + быстрая кнопка автоисправления ошибок */}
+        {/* Активный фильтр пакета + честная сводка карантина (автоисправимо vs ручной разбор) */}
         {registryTab === "docs" && (docFilterRunId || errorDocsInView.length > 0) && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#141A17]/[0.065] bg-[#141A17]/[0.018] px-5 py-2 text-[12px]">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2.5">
               {docFilterRunId && (
                 <span className="inline-flex items-center gap-1.5 rounded-[6px] bg-white px-2 py-0.5 text-[#141A17] ring-1 ring-[#141A17]/[0.08]">
                   Пакет: <span className="font-mono-num">{docFilterRunId}</span>
@@ -510,24 +591,53 @@ export function RegistryScreen() {
               )}
               {errorDocsInView.length > 0 && (
                 <span className="text-[#4F5B54]">
-                  В карантине ФЛК: <strong className="font-mono-num text-[#B42318]">{errorDocsInView.length}</strong> док.
+                  В карантине ФЛК:{" "}
+                  <strong className="font-mono-num text-[#B42318]">{errorDocsInView.length}</strong> док.
+                  {dataMode === "live" && (
+                    <span className="ml-2 text-[#848F88]">
+                      · Безопасный автофикс:{" "}
+                      <strong className="font-mono-num text-[#0D7A32]">{safeAutoErrorDocs.length}</strong>{" "}
+                      · Ручной разбор / НСИ:{" "}
+                      <strong className="font-mono-num text-[#141A17]">
+                        {errorDocsInView.length - safeAutoErrorDocs.length}
+                      </strong>
+                    </span>
+                  )}
                 </span>
               )}
             </div>
 
             {errorDocsInView.length > 0 && (
-              <button
-                type="button"
-                onClick={() => bulkAutofixAndSend(errorDocsInView.map((d) => d.id))}
-                className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#0D7A32] hover:underline"
-              >
-                <KlShieldCheckTwoTone size={13} />
-                <span>
-                  {dataMode === "live"
-                    ? `Применить автоисправления ФЛК (${errorDocsInView.length})`
-                    : `Исправить и подписать УКЭП (${errorDocsInView.length})`}
-                </span>
-              </button>
+              dataMode === "live" ? (
+                safeAutoErrorDocs.length > 0 ? (
+                  <button
+                    type="button"
+                    data-testid="registry-bulk-autofix-btn"
+                    onClick={() => bulkAutofixAndSend(safeAutoErrorDocs.map((d) => d.id))}
+                    className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#0D7A32] hover:underline"
+                  >
+                    <KlShieldCheckTwoTone size={13} />
+                    <span>Применить безопасные автофиксы ({safeAutoErrorDocs.length})</span>
+                  </button>
+                ) : (
+                  <span
+                    data-testid="registry-manual-only-hint"
+                    className="text-[11.5px] text-[#848F88]"
+                  >
+                    Нажмите на строку для правки поля или привязки НСИ
+                  </span>
+                )
+              ) : (
+                <button
+                  type="button"
+                  data-testid="registry-bulk-autofix-btn"
+                  onClick={() => bulkAutofixAndSend(errorDocsInView.map((d) => d.id))}
+                  className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#0D7A32] hover:underline"
+                >
+                  <KlShieldCheckTwoTone size={13} />
+                  <span>Исправить и подписать УКЭП ({errorDocsInView.length})</span>
+                </button>
+              )
             )}
           </div>
         )}
@@ -590,6 +700,7 @@ export function RegistryScreen() {
                 <tbody className="divide-y divide-[#141A17]/[0.065] text-[13px]">
                   {pageDocs.map((doc) => {
                     const checked = selectedIds.has(doc.id);
+                    const violCount = doc.flkViolations?.length ?? (doc.flkError ? 1 : 0);
                     return (
                       <tr
                         key={doc.id}
@@ -647,7 +758,11 @@ export function RegistryScreen() {
                           {doc.status === "delivered" ? (
                             <span className="inline-flex items-center gap-2 text-[12.5px] text-[#141A17]">
                               <span className="h-1.5 w-1.5 rounded-full bg-[#16A23A]" />
-                              {dataMode === "live" ? "Валиден (готов)" : "Доставлен"}
+                              {dataMode === "live"
+                                ? doc.receiptUuid
+                                  ? "Валиден · 1С QR"
+                                  : "Валиден (готов)"
+                                : "Доставлен"}
                             </span>
                           ) : doc.status === "queued" ? (
                             <span className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#D97706]/[0.09] px-2 py-0.5 text-[12px] font-medium text-[#9A5B06]">
@@ -657,7 +772,12 @@ export function RegistryScreen() {
                           ) : (
                             <span className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#DC2626]/[0.085] px-2 py-0.5 text-[12px] font-medium text-[#B42318]">
                               <span className="h-1.5 w-1.5 rounded-full bg-[#DC2626]" />
-                              {doc.flkError?.code ?? "Ошибка ФЛК"}
+                              <span>{doc.flkError?.code ?? "Ошибка ФЛК"}</span>
+                              {violCount > 1 && (
+                                <span className="rounded bg-[#DC2626]/15 px-1 font-mono-num text-[10.5px]">
+                                  +{violCount - 1}
+                                </span>
+                              )}
                             </span>
                           )}
                         </td>
@@ -678,7 +798,7 @@ export function RegistryScreen() {
                   <button
                     type="button"
                     disabled={safePage <= 1}
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    onClick={() => setPage(Math.max(1, safePage - 1))}
                     className="btn-agro-secondary h-7 rounded-[7px] px-2.5 text-[12px] disabled:opacity-40"
                   >
                     Назад
@@ -686,7 +806,7 @@ export function RegistryScreen() {
                   <button
                     type="button"
                     disabled={safePage >= totalPages}
-                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                    onClick={() => setPage(Math.min(totalPages, safePage + 1))}
                     className="btn-agro-secondary h-7 rounded-[7px] px-2.5 text-[12px] disabled:opacity-40"
                   >
                     Вперёд
@@ -721,7 +841,7 @@ export function RegistryScreen() {
                 className="btn-agro-primary inline-flex h-8 items-center gap-1.5 rounded-[8px] px-3 text-[12px] font-medium text-white"
               >
                 <KlShieldCheckTwoTone size={13} />
-                {dataMode === "live" ? "Применить автоисправления ФЛК" : "Исправить и подписать УКЭП"}
+                {dataMode === "live" ? "Безопасный автофикс ФЛК" : "Исправить и подписать УКЭП"}
               </button>
               <button
                 type="button"

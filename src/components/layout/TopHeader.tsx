@@ -311,45 +311,51 @@ export function TopHeader() {
                 </div>
 
                 <div className="max-h-[340px] divide-y divide-[#141A17]/[0.065] overflow-y-auto">
-                  {notifications.map((n) => (
-                    <div
-                      key={n.id}
-                      className={`px-4 py-3 transition-colors hover:bg-[#141A17]/[0.025] ${
-                        n.read ? "opacity-65" : ""
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <span
-                            className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                              n.type === "error"
-                                ? "bg-[#DC2626]"
-                                : n.type === "warning"
-                                ? "bg-[#D97706]"
-                                : "bg-[#16A23A]"
-                            }`}
-                          />
-                          <p className="text-[12.5px] font-medium text-[#141A17]">{n.title}</p>
-                        </div>
-                        <span className="shrink-0 text-[11px] text-[#848F88]">{n.timestamp}</span>
-                      </div>
-                      <p className="mt-1 pl-3.5 text-[12px] leading-relaxed text-[#4F5B54]">
-                        {n.description}
-                      </p>
-                      {n.action && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            triggerNotificationAction(n);
-                            setBellOpen(false);
-                          }}
-                          className="mt-1.5 pl-3.5 text-[12px] font-medium text-[#0D7A32] hover:underline"
-                        >
-                          {n.action.label}
-                        </button>
-                      )}
+                  {notifications.length === 0 ? (
+                    <div className="px-4 py-8 text-center text-[12.5px] text-[#848F88]">
+                      Уведомлений пока нет
                     </div>
-                  ))}
+                  ) : (
+                    notifications.map((n) => (
+                      <div
+                        key={n.id}
+                        className={`px-4 py-3 transition-colors hover:bg-[#141A17]/[0.025] ${
+                          n.read ? "opacity-65" : ""
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                                n.type === "error"
+                                  ? "bg-[#DC2626]"
+                                  : n.type === "warning"
+                                  ? "bg-[#D97706]"
+                                  : "bg-[#16A23A]"
+                              }`}
+                            />
+                            <p className="text-[12.5px] font-medium text-[#141A17]">{n.title}</p>
+                          </div>
+                          <span className="shrink-0 text-[11px] text-[#848F88]">{n.timestamp}</span>
+                        </div>
+                        <p className="mt-1 pl-3.5 text-[12px] leading-relaxed text-[#4F5B54]">
+                          {n.description}
+                        </p>
+                        {n.action && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              triggerNotificationAction(n);
+                              setBellOpen(false);
+                            }}
+                            className="mt-1.5 pl-3.5 text-[12px] font-medium text-[#0D7A32] hover:underline"
+                          >
+                            {n.action.label}
+                          </button>
+                        )}
+                      </div>
+                    ))
+                  )}
                 </div>
               </motion.div>
             )}

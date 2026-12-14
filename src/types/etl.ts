@@ -33,13 +33,55 @@ export interface Raw1CRow {
   extraFields?: Record<string, string>;
 }
 
+export type FlkEditableField =
+  | "weightKg"
+  | "vehiclePlate"
+  | "moistureOrTemp"
+  | "cultureOrProduct"
+  | "fieldOrSite"
+  | "receiverInn"
+  | "docDate"
+  | "tareExpiry"
+  | "quarantineUntil";
+
+export type FlkFixKind = "safe_auto" | "enable_rule" | "nsi_map" | "manual_input";
+
+export interface FlkThresholds {
+  maxGrainMoisturePct: number;
+  minGrainMoisturePct: number;
+  maxMilkTempC: number;
+  maxSdizWeightTons: number;
+  maxRetroDays: number;
+  strictInnCheck: boolean;
+}
+
+export type ODataPollIntervalSec = 0 | 5 | 15 | 30;
+
 export interface DocFlkViolation {
   code: string;
   ruleId?: string;
-  field: "weightKg" | "vehiclePlate" | "moistureOrTemp" | "cultureOrProduct" | "fieldOrSite";
+  field: FlkEditableField;
   message: string;
-  suggestedFixValue: string | number;
-  suggestedFixLabel: string;
+  fixKind?: FlkFixKind;
+  autoFixable?: boolean;
+  suggestedFixValue?: string | number;
+  suggestedFixLabel?: string;
+  manualHint?: string;
+  nsiSuggestion?: {
+    raw1cValue: string;
+    gisId: GisId;
+    dictionaryGroup: "okpd2" | "seeds" | "vetis_breeds";
+    code: string;
+    label: string;
+    confidence: number;
+  };
+}
+
+export interface BulkAutofixReport {
+  totalChecked: number;
+  healedCount: number;
+  partialCount: number;
+  manualOnlyCount: number;
 }
 
 export type EndpointProbeStatus =
@@ -225,13 +267,7 @@ export interface DocRecord {
   vehiclePlate: string;
   fieldOrSite: string;
   status: DocStatus;
-  flkError?: {
-    code: string;
-    field: "weightKg" | "vehiclePlate" | "moistureOrTemp" | "cultureOrProduct" | "fieldOrSite";
-    message: string;
-    suggestedFixValue: string | number;
-    suggestedFixLabel: string;
-  };
+  flkError?: DocFlkViolation;
   rawSource?: Raw1CRow;
   docDate?: string;
   receiverInn?: string;
@@ -244,6 +280,21 @@ export interface DocRecord {
   signedAt?: string;
   createdAt: string;
 }
+
+export type DocFieldPatch = Partial<
+  Pick<
+    DocRecord,
+    | "weightKg"
+    | "vehiclePlate"
+    | "moistureOrTemp"
+    | "cultureOrProduct"
+    | "fieldOrSite"
+    | "receiverInn"
+    | "docDate"
+    | "tareExpiry"
+    | "quarantineUntil"
+  >
+>;
 
 export interface RunHistoryItem {
   id: string;

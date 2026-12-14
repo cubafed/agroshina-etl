@@ -4,6 +4,7 @@ import type {
   DocRecord,
   EndpointConfig,
   FarmProfile,
+  FlkThresholds,
   GisId,
   GisNodeState,
   GoldenDictEntry,
@@ -29,22 +30,22 @@ export interface ParsedFileResult {
   parseTimeMs: number;
 }
 
-export interface FlkConfig {
-  maxGrainMoisturePct: number;
-  minGrainMoisturePct: number;
+export interface FlkConfig extends FlkThresholds {
   hardMaxMoisturePct: number;
-  maxMilkTempC: number;
-  maxRetroDays: number;
-  maxSdizWeightTons: number;
 }
 
-export const DEFAULT_FLK_CONFIG: FlkConfig = {
+export const DEFAULT_FLK_THRESHOLDS: FlkThresholds = {
   maxGrainMoisturePct: 14.5,
   minGrainMoisturePct: 6.0,
-  hardMaxMoisturePct: 28.0,
   maxMilkTempC: 6.0,
-  maxRetroDays: 30,
   maxSdizWeightTons: 500,
+  maxRetroDays: 30,
+  strictInnCheck: true,
+};
+
+export const DEFAULT_FLK_CONFIG: FlkConfig = {
+  ...DEFAULT_FLK_THRESHOLDS,
+  hardMaxMoisturePct: 28.0,
 };
 
 export interface RecomputeResult {
@@ -68,6 +69,7 @@ export interface LiveWorkspacePersist {
   mchdInn: string;
   mchdHolder: string;
   mchdValidUntil: string;
+  flkThresholds?: FlkThresholds;
   docs: DocRecord[];
   runsHistory: RunHistoryItem[];
   mappingRules: MappingRule[];
@@ -81,7 +83,7 @@ export const LIVE_STORAGE_KEY = "agroshina-live-workspace-v1";
 export const DATA_MODE_STORAGE_KEY = "agroshina-data-mode";
 
 /* ============================================================================
-   1. ОФИЦИАЛЬНЫЕ БАЗОВЫЕ КЛАССИФИКАТОРЫ НСИ (ОКПД2, СЕМЕНА, ВЕТис)
+   1. ОФИЦИАЛЬНЫЕ БАЗОВЫЕ КЛАССИФИКАТОРЫ НСИ (ОКПД2, СЕМЕНА, ВетИС)
    ============================================================================ */
 
 interface CatalogEntry extends NsiOption {
@@ -93,92 +95,99 @@ interface CatalogEntry extends NsiOption {
 const OFFICIAL_CATALOG: CatalogEntry[] = [
   {
     code: "01.11.11.111",
-    label: "Пшеница озимая 3 кл (ОКПД2)",
-    keywords: ["пшеница", "озим", "3 кл", "3кл"],
+    label: "Пшеница мягкая озимая 3 кл. (ГОСТ 9353-2016)",
+    keywords: ["пшеница", "пшен", "озим", "3 кл", "3кл"],
     dictGroup: "okpd2",
     gisId: "zerno",
   },
   {
     code: "01.11.11.112",
-    label: "Пшеница озимая 4 кл (ОКПД2)",
+    label: "Пшеница мягкая 4 кл. (продовольственная)",
     keywords: ["пшеница", "4 кл", "4кл"],
     dictGroup: "okpd2",
     gisId: "zerno",
   },
   {
     code: "01.11.31.110",
-    label: "Ячмень кормовой фуражный (ОКПД2)",
+    label: "Ячмень кормовой (фуражный)",
     keywords: ["ячмень", "корм", "фураж"],
     dictGroup: "okpd2",
     gisId: "zerno",
   },
   {
     code: "01.11.95.110",
-    label: "Подсолнечник масличный (ОКПД2)",
+    label: "Семена подсолнечника масличного",
     keywords: ["подсолнечник", "маслич"],
     dictGroup: "okpd2",
     gisId: "zerno",
   },
   {
     code: "01.11.20.110",
-    label: "Кукуруза фуражная зерно (ОКПД2)",
+    label: "Кукуруза фуражная (зерно)",
     keywords: ["кукуруз"],
     dictGroup: "okpd2",
     gisId: "zerno",
   },
   {
     code: "01.11.83.110",
-    label: "Соя продовольственная (ОКПД2)",
+    label: "Соя продовольственная (бобы)",
     keywords: ["соя", "соев"],
     dictGroup: "okpd2",
     gisId: "zerno",
   },
   {
     code: "01.11.93.110",
-    label: "Рапс озимый масличный (ОКПД2)",
+    label: "Рапс яровой (масличный)",
     keywords: ["рапс"],
     dictGroup: "okpd2",
     gisId: "zerno",
   },
   {
-    code: "SEED-VK-2026",
-    label: "Ячмень яровой «Вакула» элита (УИН)",
+    code: "SEED-GR-8841",
+    label: "Ячмень яровой «Вакула» (Элита, Госреестр)",
     keywords: ["вакула"],
     dictGroup: "seeds",
     gisId: "semena",
   },
   {
-    code: "SEED-TN-2026",
-    label: "Пшеница озимая «Таня» РС-1 (УИН)",
+    code: "SEED-GR-5109",
+    label: "Пшеница озимая «Таня» (РС-1)",
     keywords: ["таня"],
     dictGroup: "seeds",
     gisId: "semena",
   },
   {
-    code: "SEED-GR-8841",
-    label: "Пшеница озимая «Гром» ЭС (УИН)",
+    code: "SEED-GR-7420",
+    label: "Пшеница озимая «Гром» (Элита, Госреестр)",
     keywords: ["гром"],
     dictGroup: "seeds",
     gisId: "semena",
   },
   {
     code: "VET-MILK-0401",
-    label: "Молоко сырое коровье (ВетИС GUID)",
+    label: "Молоко сырое коровье (Приказ МСХ № 646)",
     keywords: ["молоко", "сырое"],
     dictGroup: "vetis_breeds",
     gisId: "vetis",
   },
   {
-    code: "VET-CATTLE-0102",
-    label: "КРС голштинская порода (Хорриот)",
-    keywords: ["голштин", "крс"],
+    code: "VET-CATTLE-01",
+    label: "КРС молочного направления (Голштинская, Хорриот)",
+    keywords: ["голштин", "крс", "коров", "быч", "тел"],
+    dictGroup: "vetis_breeds",
+    gisId: "vetis",
+  },
+  {
+    code: "VET-CATTLE-02",
+    label: "КРС мясного направления (Абердин-ангусская)",
+    keywords: ["ангус", "мясн"],
     dictGroup: "vetis_breeds",
     gisId: "vetis",
   },
   {
     code: "VET-FEED-0901",
-    label: "Ячмень фуражный кормовой (Меркурий)",
-    keywords: ["ячмень", "фураж", "кормоцех"],
+    label: "Комбикорм / фуражное зерно для КРС (ВетИС)",
+    keywords: ["ячмень", "фураж", "кормоцех", "комбикорм"],
     dictGroup: "vetis_breeds",
     gisId: "vetis",
   },
@@ -777,16 +786,14 @@ export function resolveNsiItem(
     }
   }
 
-  const fallbackSuggested: NsiOption = bestEntry
+  const fallbackSuggested: NsiOption | undefined = bestEntry
     ? { code: bestEntry.code, label: bestEntry.label }
-    : groupCatalog[0]
-      ? { code: groupCatalog[0].code, label: groupCatalog[0].label }
-      : { code: "01.11.11.111", label: "Пшеница озимая 3 кл (ОКПД2)" };
+    : undefined;
 
   if (isAmbiguous) {
     return {
       matched: false,
-      confidence: Math.max(64, Math.min(82, bestScore || 74)),
+      confidence: bestScore > 0 ? Math.max(64, Math.min(82, bestScore)) : 0,
       suggested: fallbackSuggested,
       dictGroup,
     };
@@ -804,7 +811,7 @@ export function resolveNsiItem(
 
   return {
     matched: false,
-    confidence: Math.max(60, bestScore || 68),
+    confidence: bestScore,
     suggested: fallbackSuggested,
     dictGroup,
   };
@@ -846,7 +853,7 @@ export function evaluateDocRecord(
   nsiCandidate?: Omit<NsiConflictItem, "id" | "affectedDocs">;
   matchedDictId?: string;
 } {
-  const conf = { ...DEFAULT_FLK_CONFIG, ...cfg };
+  const conf: FlkConfig = { ...DEFAULT_FLK_CONFIG, ...cfg };
   const gisId: GisId = raw.gisTarget ?? inferGisFromRow("", raw.entityType ?? "", raw.cultureOrProduct);
   const entityType: DocEntityType = raw.entityType ?? inferEntityType("", gisId);
   const profile: "crop" | "livestock" = raw.profile ?? (gisId === "vetis" ? "livestock" : "crop");
@@ -869,30 +876,35 @@ export function evaluateDocRecord(
       code: "ФЛК-402",
       ruleId: gisId === "semena" ? "r_s_weight" : "r_g_weight",
       field: "weightKg",
+      fixKind: "manual_input",
+      autoFixable: false,
       message: "Масса нетто отсутствует или меньше нуля (требуется положительное значение в кг).",
-      suggestedFixValue: 25000,
-      suggestedFixLabel: "Указать 25 000 кг (25 т)",
+      manualHint: "Укажите фактическую массу нетто по весовой накладной (> 0 кг).",
     });
   } else if (
     (gisId === "zerno" && !isRuleEnabled("r_g_weight")) ||
     (gisId === "semena" && !isRuleEnabled("r_s_weight"))
   ) {
+    const ruleId = gisId === "semena" ? "r_s_weight" : "r_g_weight";
     violations.push({
       code: "ФЛК-402",
-      ruleId: gisId === "semena" ? "r_s_weight" : "r_g_weight",
+      ruleId,
       field: "weightKg",
+      fixKind: "enable_rule",
+      autoFixable: false,
       message: "Отключено правило пересчёта кг в тонны: ФГИС отклоняет непереведённую массу.",
-      suggestedFixValue: weightKg,
-      suggestedFixLabel: "Включите правило пересчёта массы в «Схемы и НСИ»",
+      suggestedFixLabel: "Включить правило пересчёта массы",
+      manualHint: "Включите правило маппинга, чтобы шина автоматически переводила кг в тонны.",
     });
   } else if (entityType === "СДИЗ" && weightKg > conf.maxSdizWeightTons * 1000) {
     violations.push({
       code: "ФЛК-402",
       ruleId: "r_g_weight",
       field: "weightKg",
+      fixKind: "manual_input",
+      autoFixable: false,
       message: `Масса СДИЗ (${(weightKg / 1000).toFixed(1)} т) превышает лимит рейса ${conf.maxSdizWeightTons} т.`,
-      suggestedFixValue: 40000,
-      suggestedFixLabel: "Указать 40 000 кг (40 т)",
+      manualHint: `Уточните массу по весовой накладной (≤ ${conf.maxSdizWeightTons} т) или разделите партию на два СДИЗ.`,
     });
   }
 
@@ -913,25 +925,40 @@ export function evaluateDocRecord(
           code: "ФЛК-118",
           ruleId: plateRuleId,
           field: "vehiclePlate",
+          fixKind: "manual_input",
+          autoFixable: false,
           message: `Госномер «${displayPlate}» не соответствует ГОСТ Р 50577 (требуется формат А123ВС23).`,
-          suggestedFixValue: gisId === "vetis" ? "К102АВ61" : "А774МР23",
-          suggestedFixLabel: gisId === "vetis" ? "К102АВ61" : "А774МР23",
+          manualHint: "Введите реальный госномер ТС из путевого листа по ГОСТ Р 50577 (например, А774МР23).",
         });
       }
     } else {
       const strictRawValid = GOST_PLATE_RE.test(rawTrimmed) || GOST_TRAILER_RE.test(rawTrimmed);
       displayPlate = rawTrimmed || "—";
       if (!strictRawValid) {
-        violations.push({
-          code: "ФЛК-118",
-          ruleId: plateRuleId,
-          field: "vehiclePlate",
-          message: `Нормализация госномеров отключена: строка «${displayPlate}» содержит пробелы или латиницу.`,
-          suggestedFixValue: normalizeRfPlate(rawTrimmed).valid
-            ? normalizeRfPlate(rawTrimmed).normalized
-            : "А774МР23",
-          suggestedFixLabel: "Нормализовать по ГОСТ",
-        });
+        const canNormalize = normalizeRfPlate(rawTrimmed);
+        if (canNormalize.valid) {
+          violations.push({
+            code: "ФЛК-118",
+            ruleId: plateRuleId,
+            field: "vehiclePlate",
+            fixKind: "safe_auto",
+            autoFixable: true,
+            message: `Нормализация госномеров отключена: строка «${displayPlate}» содержит пробелы, регистр или латиницу.`,
+            suggestedFixValue: canNormalize.normalized,
+            suggestedFixLabel: `Нормализовать в ${canNormalize.normalized}`,
+            manualHint: "Безопасное детерминированное приведение латиницы и пробелов к ГОСТ Р 50577.",
+          });
+        } else {
+          violations.push({
+            code: "ФЛК-118",
+            ruleId: plateRuleId,
+            field: "vehiclePlate",
+            fixKind: "manual_input",
+            autoFixable: false,
+            message: `Госномер «${displayPlate}» не соответствует ГОСТ Р 50577 и не поддаётся автоматической нормализации.`,
+            manualHint: "Введите корректный госномер ТС из путевого листа (формат А123ВС23).",
+          });
+        }
       }
     }
   }
@@ -939,23 +966,35 @@ export function evaluateDocRecord(
   // 3. Влажность (Зерно) / Температура (ВетИС молоко)
   const moist = Number.isFinite(raw.moistureOrTemp) ? raw.moistureOrTemp : 0;
   if (gisId === "zerno") {
-    if (moist > 0 && (moist < conf.minGrainMoisturePct || moist > conf.hardMaxMoisturePct)) {
+    if (entityType === "СДИЗ" && moist <= 0) {
       violations.push({
         code: "ФЛК-308",
         ruleId: "r_g_moist",
         field: "moistureOrTemp",
+        fixKind: "manual_input",
+        autoFixable: false,
+        message: `Не заполнена влажность зерна в СДИЗ (требуется лабораторный замер ${conf.minGrainMoisturePct}–${conf.maxGrainMoisturePct}%).`,
+        manualHint: "Введите фактическую влажность из лабораторного протокола элеватора.",
+      });
+    } else if (moist > 0 && (moist < conf.minGrainMoisturePct || moist > conf.hardMaxMoisturePct)) {
+      violations.push({
+        code: "ФЛК-308",
+        ruleId: "r_g_moist",
+        field: "moistureOrTemp",
+        fixKind: "manual_input",
+        autoFixable: false,
         message: `Влажность зерна ${moist}% вне физического диапазона (${conf.minGrainMoisturePct}–${conf.hardMaxMoisturePct}%).`,
-        suggestedFixValue: 13.4,
-        suggestedFixLabel: "13.4% (базис ГОСТ)",
+        manualHint: `Проверьте протокол анализа и укажите реальную влажность (${conf.minGrainMoisturePct}–${conf.maxGrainMoisturePct}%).`,
       });
     } else if (isRuleEnabled("r_g_moist") && moist > conf.maxGrainMoisturePct) {
       violations.push({
         code: "ФЛК-309",
         ruleId: "r_g_moist",
         field: "moistureOrTemp",
-        message: `Влажность ${moist}% превышает базис ГОСТ (${conf.maxGrainMoisturePct}%): требуется подработка или акт сушки.`,
-        suggestedFixValue: 13.8,
-        suggestedFixLabel: "13.8% (после сушки)",
+        fixKind: "manual_input",
+        autoFixable: false,
+        message: `Влажность ${moist}% превышает базис ФЛК (${conf.maxGrainMoisturePct}%): требуется акт сушки или корректировка порога.`,
+        manualHint: `Укажите влажность после подработки (≤ ${conf.maxGrainMoisturePct}%) либо скорректируйте порог ФЛК в «Схемы и НСИ».`,
       });
     }
   } else if (gisId === "vetis" && normStr(raw.cultureOrProduct).includes("молок")) {
@@ -964,9 +1003,10 @@ export function evaluateDocRecord(
         code: "ФЛК-614",
         ruleId: "r_v_temp",
         field: "moistureOrTemp",
+        fixKind: "manual_input",
+        autoFixable: false,
         message: `Температура сырого молока ${moist} °C превышает предел ${conf.maxMilkTempC} °C (ТР ТС 033/2013).`,
-        suggestedFixValue: 4.0,
-        suggestedFixLabel: "4.0 °C (охлаждено)",
+        manualHint: `Охладите партию до ≤ ${conf.maxMilkTempC} °C и внесите подтверждённый замер из журнала приёмки.`,
       });
     }
   }
@@ -980,9 +1020,10 @@ export function evaluateDocRecord(
         code: "ФЛК-512",
         ruleId: "r_s_cadastral",
         field: "fieldOrSite",
+        fixKind: "manual_input",
+        autoFixable: false,
         message: "Не указан кадастровый номер участка ЕФИС ЗСН (формат XX:XX:XXXXXXX:XX).",
-        suggestedFixValue: `${raw.fieldOrSite || "Поле"} · 23:15:0401001:84`,
-        suggestedFixLabel: "Привязать КН 23:15:0401001:84",
+        manualHint: "Допишите реальный кадастровый номер участка из ЕГРН / ЕФИС ЗСН (например, 23:15:0401001:48).",
       });
     }
   } else if (gisId === "vetis") {
@@ -991,9 +1032,10 @@ export function evaluateDocRecord(
         code: "ФЛК-630",
         ruleId: "r_v_site",
         field: "fieldOrSite",
+        fixKind: "manual_input",
+        autoFixable: false,
         message: "Отсутствует GUID площадки в ФГИС «Цербер» (формат RU-XX-XXXXXXX).",
-        suggestedFixValue: `${raw.fieldOrSite || "МТФ"} · RU-61-0048192`,
-        suggestedFixLabel: "Привязать RU-61-0048192",
+        manualHint: "Укажите подтверждённый идентификатор площадки в ФГИС «Цербер» (например, RU-23-884120).",
       });
     }
   }
@@ -1011,30 +1053,58 @@ export function evaluateDocRecord(
         code: nsiCode,
         ruleId: nsiRuleId,
         field: "cultureOrProduct",
+        fixKind: "enable_rule",
+        autoFixable: false,
         message: `Правило сопоставления НСИ (${nsiRuleId}) отключено — код справочника не заполнен.`,
-        suggestedFixValue: nsiRes.suggested?.label ?? raw.cultureOrProduct,
-        suggestedFixLabel: nsiRes.suggested?.label ?? "Включить правило НСИ",
+        suggestedFixLabel: "Включить правило сопоставления НСИ",
+        manualHint: "Включите правило маппинга, чтобы автоматически подставлять коды из Единого словаря НСИ.",
       });
     } else if (!nsiRes.matched) {
+      const rawName = raw.cultureOrProduct.trim();
       violations.push({
         code: nsiCode,
         ruleId: nsiRuleId,
         field: "cultureOrProduct",
-        message: `Наименование «${raw.cultureOrProduct || "пусто"}» не найдено в эталонном справочнике НСИ.`,
-        suggestedFixValue: nsiRes.suggested?.label ?? "Пшеница озимая 3 кл (мягк.)",
+        fixKind: "nsi_map",
+        autoFixable: false,
+        message: `Наименование «${rawName || "пусто"}» не найдено в Едином словаре НСИ.`,
+        suggestedFixValue: nsiRes.suggested?.label,
         suggestedFixLabel: nsiRes.suggested
           ? `${nsiRes.suggested.code} · ${nsiRes.suggested.label}`
-          : "Сопоставить в НСИ",
+          : "Выбрать эталон из справочника НСИ",
+        manualHint: "Привяжите наименование 1С к официальному коду НСИ прямо здесь — правило запомнится для всех похожих документов.",
+        nsiSuggestion: rawName
+          ? {
+              raw1cValue: rawName,
+              gisId,
+              code: nsiRes.suggested?.code ?? "",
+              label: nsiRes.suggested?.label ?? "",
+              dictionaryGroup: nsiRes.dictGroup,
+              confidence: nsiRes.confidence,
+            }
+          : undefined,
       });
-      if (raw.cultureOrProduct.trim()) {
+      if (rawName) {
+        const fallbackCode =
+          gisId === "zerno"
+            ? "01.11.11.111"
+            : gisId === "semena"
+            ? "SEED-GR-8841"
+            : "VET-MILK-0401";
+        const fallbackLabel =
+          gisId === "zerno"
+            ? "Пшеница озимая 3 кл (ОКПД2)"
+            : gisId === "semena"
+            ? "Ячмень яровой сорт «Вакула» (элита)"
+            : "Молоко сырое коровье (ТР ТС 033)";
         nsiCandidate = {
-          raw1cValue: raw.cultureOrProduct.trim(),
+          raw1cValue: rawName,
           gisId,
           confidence: nsiRes.confidence,
-          suggestedCode: nsiRes.suggested?.code ?? "01.11.11.111",
-          suggestedLabel: nsiRes.suggested?.label ?? "Пшеница озимая 3 кл (ОКПД2)",
-          selectedCode: nsiRes.suggested?.code ?? "01.11.11.111",
-          selectedLabel: nsiRes.suggested?.label ?? "Пшеница озимая 3 кл (ОКПД2)",
+          suggestedCode: nsiRes.suggested?.code ?? fallbackCode,
+          suggestedLabel: nsiRes.suggested?.label ?? fallbackLabel,
+          selectedCode: nsiRes.suggested?.code ?? fallbackCode,
+          selectedLabel: nsiRes.suggested?.label ?? fallbackLabel,
           dictionaryGroup: nsiRes.dictGroup,
           flkCodes: [nsiCode],
         };
@@ -1049,16 +1119,30 @@ export function evaluateDocRecord(
     canonicalLabel = raw.fieldOrSite;
   }
 
-  // 6. Контрольная сумма ИНН получателя (если колонка есть в выгрузке)
-  if (raw.receiverInn && raw.receiverInn.trim()) {
-    const innCheck = validateInnRF(raw.receiverInn);
-    if (!innCheck.valid) {
+  // 6. Контрольная сумма ИНН получателя (если проверка включена и колонка есть в выгрузке)
+  if (conf.strictInnCheck && raw.receiverInn && raw.receiverInn.trim()) {
+    const trimmedInn = raw.receiverInn.trim();
+    const digitsOnly = trimmedInn.replace(/\D/g, "");
+    const rawInnCheck = validateInnRF(trimmedInn);
+    if (trimmedInn !== digitsOnly && validateInnRF(digitsOnly).valid) {
       violations.push({
         code: "ФЛК-104",
-        field: "fieldOrSite",
-        message: `ИНН контрагента «${raw.receiverInn}»: ${innCheck.reason}`,
-        suggestedFixValue: raw.fieldOrSite,
-        suggestedFixLabel: "Исправить ИНН контрагента",
+        field: "receiverInn",
+        fixKind: "safe_auto",
+        autoFixable: true,
+        message: `ИНН контрагента «${trimmedInn}» содержит лишние пробелы или разделители.`,
+        suggestedFixValue: digitsOnly,
+        suggestedFixLabel: `Очистить до ${digitsOnly}`,
+        manualHint: "Безопасное удаление пробелов и дефисов при валидной контрольной сумме ФНС.",
+      });
+    } else if (!rawInnCheck.valid) {
+      violations.push({
+        code: "ФЛК-104",
+        field: "receiverInn",
+        fixKind: "manual_input",
+        autoFixable: false,
+        message: `ИНН контрагента «${trimmedInn}»: ${rawInnCheck.reason}`,
+        manualHint: "Введите действительный 10- или 12-значный ИНН получателя с корректной контрольной суммой ФНС.",
       });
     }
   }
@@ -1069,24 +1153,26 @@ export function evaluateDocRecord(
   if (docDateObj && quarantineObj && docDateObj.getTime() < quarantineObj.getTime()) {
     violations.push({
       code: "ФЛК-712",
-      field: "cultureOrProduct",
+      field: "quarantineUntil",
+      fixKind: "manual_input",
+      autoFixable: false,
       message: `Блокировка по каренции: отгрузка ${raw.docDate} раньше окончания срока ожидания (${raw.quarantineUntil}).`,
-      suggestedFixValue: raw.cultureOrProduct,
-      suggestedFixLabel: "Отложить отгрузку до снятия каренции",
+      manualHint: `Уточните дату снятия каренции по ветжурналу или перенесите дату документа не раньше ${raw.quarantineUntil}.`,
     });
   }
   const tareObj = parseIsoDate(raw.tareExpiry);
   if (docDateObj && tareObj && docDateObj.getTime() > tareObj.getTime()) {
     violations.push({
       code: "ФЛК-715",
-      field: "weightKg",
-      message: `Просроченная тара/декларация (срок истёк ${raw.tareExpiry}).`,
-      suggestedFixValue: weightKg,
-      suggestedFixLabel: "Обновить акт поверки тары",
+      field: "tareExpiry",
+      fixKind: "manual_input",
+      autoFixable: false,
+      message: `Просроченная тара/декларация (срок истёк ${raw.tareExpiry}, дата документа ${raw.docDate}).`,
+      manualHint: `Укажите дату нового акта поверки тары/декларации (не раньше ${raw.docDate}).`,
     });
   }
 
-  // 8. Ретро-дата (> 30 дней от максимальной даты пакета)
+  // 8. Ретро-дата (> conf.maxRetroDays дней от максимальной даты пакета)
   if (docDateObj && meta.batchRefDate) {
     const diffDays = Math.floor(
       (meta.batchRefDate.getTime() - docDateObj.getTime()) / (1000 * 60 * 60 * 24)
@@ -1094,10 +1180,11 @@ export function evaluateDocRecord(
     if (diffDays > conf.maxRetroDays) {
       violations.push({
         code: "ФЛК-109",
-        field: "fieldOrSite",
-        message: `Ретроспективная дата документа (${raw.docDate}, старше ${conf.maxRetroDays} дней) — требуется отдельный акт сторно.`,
-        suggestedFixValue: raw.fieldOrSite,
-        suggestedFixLabel: "Оформить корректировочный акт",
+        field: "docDate",
+        fixKind: "manual_input",
+        autoFixable: false,
+        message: `Ретроспективная дата документа (${raw.docDate}, старше ${conf.maxRetroDays} дней) — требуется акт сторно или правка даты.`,
+        manualHint: `Проверьте дату документа (допустимое окно: ${conf.maxRetroDays} дн.) или измените порог ретро-дат в «Схемы и НСИ».`,
       });
     }
   }
@@ -1122,15 +1209,7 @@ export function evaluateDocRecord(
     vehiclePlate: displayPlate,
     fieldOrSite: raw.fieldOrSite || "Не заполнено",
     status,
-    flkError: firstViolation
-      ? {
-          code: firstViolation.code,
-          field: firstViolation.field,
-          message: firstViolation.message,
-          suggestedFixValue: firstViolation.suggestedFixValue,
-          suggestedFixLabel: firstViolation.suggestedFixLabel,
-        }
-      : undefined,
+    flkError: firstViolation ? { ...firstViolation } : undefined,
     flkViolations: violations,
     rawSource: raw,
     docDate: raw.docDate,
@@ -1195,6 +1274,7 @@ export function recomputeLiveWorkspace(input: {
   endpoints: EndpointConfig[];
   customTransfers: TransferPipeline[];
   baseGisNodes: GisNodeState[];
+  flkThresholds?: Partial<FlkConfig>;
 }): RecomputeResult {
   // Находим максимальную дату среди загруженных документов для честной проверки ретро-даты
   let maxDate: Date | null = null;
@@ -1236,8 +1316,14 @@ export function recomputeLiveWorkspace(input: {
         batchRefDate: maxDate,
       },
       input.rules,
-      input.goldenDict
+      input.goldenDict,
+      input.flkThresholds
     );
+
+    if (res.doc.status !== "error" && existing.receiptUuid) {
+      res.doc.receiptUuid = existing.receiptUuid;
+      res.doc.signedAt = existing.signedAt;
+    }
 
     recomputedDocs.push(res.doc);
 

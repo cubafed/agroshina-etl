@@ -170,7 +170,14 @@ export function NsiWorkbench() {
             ) : (
               <div className="space-y-2">
                 {nsiConflicts.map((item) => {
-                  const options = OFFICIAL_NSI_DICTIONARIES[item.dictionaryGroup];
+                  const baseOptions = OFFICIAL_NSI_DICTIONARIES[item.dictionaryGroup] ?? [];
+                  const hasSelected = baseOptions.some((o) => o.code === item.selectedCode);
+                  const options = hasSelected
+                    ? baseOptions
+                    : [
+                        { code: item.selectedCode, label: item.selectedLabel },
+                        ...baseOptions,
+                      ];
                   return (
                     <motion.div
                       key={item.id}

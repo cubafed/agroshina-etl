@@ -28,19 +28,30 @@ function normalizeODataBase(rawHost: string): string {
 function resolveCollectionUrl(rawHost: string): string {
   const base = normalizeODataBase(rawHost);
   if (!base) throw new Error("Не указан адрес подключения 1С OData.");
-  // Если пользователь уже указал конкретный Document_* или JSON-эндпоинт — используем его напрямую
-  if (/\/(Document_|Catalog_|InformationRegister_)/i.test(base) || base.endsWith(".json")) {
-    return base.includes("$format=") ? base : `${base}${base.includes("?") ? "&" : "?"}$format=json`;
+  const u = new URL(base);
+  const pathClean = u.pathname.replace(/\/+$/, "");
+  if (!/\/(Document_|Catalog_|InformationRegister_)/i.test(pathClean) && !pathClean.endsWith(".json")) {
+    u.pathname = `${pathClean}/Document_AgroShipment`;
   }
-  return `${base}/Document_AgroShipment?$format=json`;
+  if (!u.searchParams.has("$format")) {
+    u.searchParams.set("$format", "json");
+  }
+  return u.toString();
 }
 
 function resolveReceiptsUrl(rawHost: string): string {
   const base = normalizeODataBase(rawHost);
   if (!base) throw new Error("Не указан адрес подключения 1С OData.");
-  if (/\/InformationRegister_/i.test(base)) return base;
-  const root = base.replace(/\/(Document_|Catalog_)[^/]*$/i, "");
-  return `${root}/InformationRegister_AgroshinaReceipts`;
+  const u = new URL(base);
+  const pathClean = u.pathname.replace(/\/+$/, "");
+  if (/\/InformationRegister_/i.test(pathClean)) {
+    u.search = "";
+    return u.toString();
+  }
+  const rootPath = pathClean.replace(/\/(Document_|Catalog_)[^/]*$/i, "");
+  u.pathname = `${rootPath}/InformationRegister_AgroshinaReceipts`;
+  u.search = "";
+  return u.toString();
 }
 
 function normalizeGisId(val: unknown): GisId | undefined {
@@ -131,10 +142,12 @@ export function mapODataItemToRaw1CRow(item: Record<string, unknown>, idx: numbe
       ? "crop"
       : undefined;
 
+  const rawDate = pickString(item, ["Date", "doc_date", "Дата"], "");
+
   return {
     rowIndex: idx + 1,
     docNumber,
-    docDate: pickString(item, ["Date", "doc_date", "Дата"], undefined),
+    docDate: rawDate || undefined,
     profile,
     gisTarget,
     entityType,
@@ -144,8 +157,8 @@ export function mapODataItemToRaw1CRow(item: Record<string, unknown>, idx: numbe
     vehiclePlate,
     fieldOrSite,
     receiverInn: receiverInn || undefined,
-    tareExpiry: pickString(item, ["СрокГодностиТары", "tare_expiry"], undefined) || undefined,
-    quarantineUntil: pickString(item, ["СрокКаренцииДо", "quarantine_until"], undefined) || undefined,
+    tareExpiry: pickString(item, ["СрокГодностиТары", "tare_expiry"], "") || undefined,
+    quarantineUntil: pickString(item, ["СрокКаренцииДо", "quarantine_until"], "") || undefined,
   };
 }
 
@@ -251,10 +264,21 @@ export async function pushWriteBackTo1COData(
       throw new Error(`Регистр 1С вернул HTTP ${resp.status} ${resp.statusText}`);
     }
 
-    const json = (await resp.json()) as {
+    const rawText = await resp.text();
+    let json: {
       written?: number;
       records?: { DocNumber: string; ReceiptUuid: string }[];
-    };
+    } = {};
+    if (rawText.trim()) {
+      try {
+        json = JSON.parse(rawText) as {
+          written?: number;
+          records?: { DocNumber: string; ReceiptUuid: string }[];
+        };
+      } catch {
+        throw new Error(`Регистр 1С вернул некорректный JSON (${registerUrl}).`);
+      }
+    }
 
     const receiptMap: Record<string, string> = {};
     (json.records ?? []).forEach((r) => {
