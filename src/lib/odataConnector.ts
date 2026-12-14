@@ -167,7 +167,21 @@ export async function fetch1CODataDocuments(rawHost: string, timeoutMs = 6000): 
       throw new Error(`1С OData вернул HTTP ${resp.status} ${resp.statusText}`);
     }
 
-    const json = (await resp.json()) as Record<string, unknown> | unknown[];
+    const rawText = await resp.text();
+    if (!rawText.trim()) {
+      throw new Error(
+        `Узел ${endpointUrl} вернул пустой ответ вместо OData JSON. Укажите адрес 1С OData (например http://127.0.0.1:8091/agro/odata/standard.odata).`
+      );
+    }
+
+    let json: Record<string, unknown> | unknown[];
+    try {
+      json = JSON.parse(rawText) as Record<string, unknown> | unknown[];
+    } catch {
+      throw new Error(
+        `Ответ от ${endpointUrl} не является OData JSON. Проверьте адрес подключения в разделе «Подключения».`
+      );
+    }
     const list: Record<string, unknown>[] = Array.isArray(json)
       ? (json as Record<string, unknown>[])
       : Array.isArray(json.value)

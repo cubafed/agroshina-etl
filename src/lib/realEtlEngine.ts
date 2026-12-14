@@ -1439,6 +1439,28 @@ export function loadLiveWorkspaceFromStorage(): LiveWorkspacePersist | null {
     if (!parsed || parsed.schemaVersion !== 1 || !Array.isArray(parsed.docs)) {
       return null;
     }
+    if (Array.isArray(parsed.endpoints)) {
+      parsed.endpoints = parsed.endpoints.map((ep) => {
+        if (
+          ep.id === "ep-live-1c" &&
+          (ep.host.includes("httpbin.org") || ep.host.includes("127.0.0.1:8081"))
+        ) {
+          return {
+            ...ep,
+            name: "1С:Агрокомплекс 8.3 (Песочница OData)",
+            protocol: "Standard OData v3 / JSON",
+            host: "http://127.0.0.1:8091/agro/odata/standard.odata",
+            authType: "OData v3 / CORS + Write-Back",
+            version: "1С 8.3 · standard.odata",
+            probeNote: "Нажмите «Забрать OData» или «Пинг»",
+          };
+        }
+        if (ep.name.includes("ЕФГИС ЗСН")) {
+          return { ...ep, name: ep.name.replace("ЕФГИС ЗСН", "ЕФИС ЗСН") };
+        }
+        return ep;
+      });
+    }
     return parsed;
   } catch {
     return null;
