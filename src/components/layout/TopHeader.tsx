@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Moon, Pause, Play, Plus, Sun } from "lucide-react";
+import { Check, Moon, Pause, Play, Plus, RotateCcw, Sun, Upload } from "lucide-react";
 import { KlBell, KlBellFill } from "@/components/icons";
 import { SPRINGS, TAP_SCALE, TRANSITIONS } from "@/lib/motion";
 import { useAgro } from "@/store/AgroContext";
@@ -21,6 +21,11 @@ const PROFILE_SHORT: Record<FarmProfile, string> = {
 
 export function TopHeader() {
   const {
+    dataMode,
+    setDataMode,
+    resetLiveWorkspace,
+    importRealFile,
+    docs,
     theme,
     toggleTheme,
     screen,
@@ -39,6 +44,7 @@ export function TopHeader() {
 
   const [bellOpen, setBellOpen] = useState(false);
   const bellRef = useRef<HTMLDivElement>(null);
+  const realFileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
@@ -51,9 +57,22 @@ export function TopHeader() {
   }, []);
 
   const profileTag = PROFILE_SHORT[profile];
+  const isLive = dataMode === "live";
 
   return (
     <header className="relative z-20 flex h-[56px] items-center justify-between gap-4">
+      <input
+        ref={realFileInputRef}
+        type="file"
+        accept=".csv,.tsv,.txt,.json"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) void importRealFile(f);
+          e.target.value = "";
+        }}
+      />
+
       {/* Тонкая полоса фоновой активности по верхнему краю */}
       <AnimatePresence>
         {topProgressBusy && (
@@ -73,19 +92,60 @@ export function TopHeader() {
         )}
       </AnimatePresence>
 
-      {/* Левая часть: единый спокойный заголовок раздела */}
-      <div className="flex min-w-0 items-baseline gap-3">
-        <h1 className="font-display text-[23px] leading-[28px] font-medium tracking-[-0.025em] text-[#141A17]">
-          {SCREEN_TITLES[screen]}
-        </h1>
-        {profileTag && (
-          <span className="text-[13px] text-[#848F88]">· {profileTag}</span>
-        )}
+      {/* Левая часть: заголовок + тумблер «Демо / Реальные данные» */}
+      <div className="flex min-w-0 items-center gap-3">
+        <div className="flex min-w-0 items-baseline gap-2.5">
+          <h1 className="font-display text-[23px] leading-[28px] font-medium tracking-[-0.025em] text-[#141A17]">
+            {SCREEN_TITLES[screen]}
+          </h1>
+          {profileTag && (
+            <span className="hidden text-[13px] text-[#848F88] xl:inline">· {profileTag}</span>
+          )}
+        </div>
+
+        {/* Глобальный тумблер переключения Демо ↔ Реальные данные */}
+        <div
+          role="group"
+          aria-label="Режим работы с данными"
+          className="inline-flex items-center rounded-[10px] border border-[#141A17]/[0.1] bg-[#141A17]/[0.04] p-[3px]"
+        >
+          <button
+            type="button"
+            data-testid="mode-demo-btn"
+            aria-pressed={!isLive}
+            onClick={() => setDataMode("demo")}
+            className={`h-[26px] rounded-[7px] px-2.5 text-[12px] font-medium transition-all ${
+              !isLive
+                ? "bg-white text-[#141A17] shadow-xs"
+                : "text-[#6B7670] hover:text-[#141A17]"
+            }`}
+          >
+            Демо
+          </button>
+          <button
+            type="button"
+            data-testid="mode-live-btn"
+            aria-pressed={isLive}
+            onClick={() => setDataMode("live")}
+            className={`inline-flex h-[26px] items-center gap-1.5 rounded-[7px] px-2.5 text-[12px] font-medium transition-all ${
+              isLive
+                ? "bg-[#0B6B2B] text-white shadow-xs"
+                : "text-[#6B7670] hover:text-[#141A17]"
+            }`}
+          >
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                isLive ? "bg-[#86EFAC]" : "bg-[#16A23A]"
+              }`}
+            />
+            <span>Реальные данные</span>
+          </button>
+        </div>
       </div>
 
-      {/* Правая часть: тихие ссылки на Презентацию / PM-план + тумблер потока + 1 главное действие + тема + колокольчик */}
+      {/* Правая часть: тихие ссылки + режимные действия + тема + колокольчик */}
       <div className="flex items-center gap-2">
-        <nav aria-label="Связанные материалы" className="hidden items-center gap-0.5 lg:flex">
+        <nav aria-label="Связанные материалы" className="hidden items-center gap-0.5 xl:flex">
           <a
             href="https://cubafed.github.io/agroshina-etl/deck/"
             target="_blank"
@@ -105,7 +165,7 @@ export function TopHeader() {
           <span className="mx-1 h-3.5 w-[1px] bg-[#141A17]/[0.09]" />
         </nav>
 
-        {screen === "transfers" && (
+        {!isLive && screen === "transfers" && (
           <motion.button
             type="button"
             whileTap={TAP_SCALE.compact}
@@ -128,16 +188,30 @@ export function TopHeader() {
           </motion.button>
         )}
 
+        {isLive && docs.length > 0 && (
+          <motion.button
+            type="button"
+            whileTap={TAP_SCALE.compact}
+            transition={SPRINGS.tactile}
+            onClick={resetLiveWorkspace}
+            title="Очистить загруженные данные рабочей базы"
+            className="inline-flex h-8 items-center gap-1.5 rounded-[9px] border border-[#141A17]/[0.1] px-2.5 text-[12px] text-[#4F5B54] transition-colors hover:bg-[#141A17]/[0.045] hover:text-[#141A17]"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            <span className="hidden md:inline">Сброс базы</span>
+          </motion.button>
+        )}
+
         {screen === "transfers" && (
           <motion.button
             type="button"
             whileTap={TAP_SCALE.button}
             transition={SPRINGS.tactile}
-            onClick={() => setCreateTransferOpen(true)}
+            onClick={() => (isLive ? realFileInputRef.current?.click() : setCreateTransferOpen(true))}
             className="btn-agro-primary inline-flex h-8 items-center gap-1.5 rounded-[9px] px-3.5 text-[13px] font-medium text-white"
           >
-            <Plus className="h-3.5 w-3.5" />
-            <span>Новый трансфер</span>
+            {isLive ? <Upload className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+            <span>{isLive ? "Загрузить файл 1С" : "Новый трансфер"}</span>
           </motion.button>
         )}
 
@@ -146,11 +220,11 @@ export function TopHeader() {
             type="button"
             whileTap={TAP_SCALE.button}
             transition={SPRINGS.tactile}
-            onClick={loadDemoCsv500}
+            onClick={() => (isLive ? realFileInputRef.current?.click() : loadDemoCsv500())}
             className="btn-agro-primary inline-flex h-8 items-center gap-1.5 rounded-[9px] px-3.5 text-[13px] font-medium text-white"
           >
-            <Plus className="h-3.5 w-3.5" />
-            <span>Загрузить из 1С</span>
+            {isLive ? <Upload className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+            <span>{isLive ? "Загрузить файл 1С" : "Загрузить из 1С"}</span>
           </motion.button>
         )}
 

@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
-import { ArrowUpDown, Download, FileSpreadsheet, MoreHorizontal, Upload } from "lucide-react";
+import { ArrowUpDown, Download, FileCode2, FileSpreadsheet, MoreHorizontal, Upload } from "lucide-react";
 import { KlSearch, KlShieldCheckTwoTone, KlUpload, KlX } from "@/components/icons";
 import { CopyBadge } from "@/components/ui/CopyBadge";
 import { GisAssetIcon } from "@/components/ui/GisAssetIcon";
+import { LiveEmptyWorkspaceCard } from "@/components/ui/LiveEmptyWorkspaceCard";
 import { downloadCsvTemplate } from "@/data/generators";
 import { PAGE_VARIANTS, SPRINGS, TAP_SCALE, TRANSITIONS } from "@/lib/motion";
 import { useAgro } from "@/store/AgroContext";
@@ -31,6 +32,7 @@ type RegSort = "none" | "weight" | "status";
 
 export function RegistryScreen() {
   const {
+    dataMode,
     profile,
     registryTab,
     setRegistryTab,
@@ -47,6 +49,8 @@ export function RegistryScreen() {
     activeDrawerDocId,
     setActiveDrawerDocId,
     importCsvFile,
+    importRealFile,
+    exportPackage,
     bulkAutofixAndSend,
   } = useAgro();
 
@@ -67,17 +71,28 @@ export function RegistryScreen() {
     return () => document.removeEventListener("mousedown", onDocClick);
   }, []);
 
-  const filteredDocs = useMemo(() => {
+  const baseFilteredDocs = useMemo(() => {
     const q = docSearch.trim().toLowerCase();
-    let list = docs.filter((d) => {
+    return docs.filter((d) => {
       if (profile !== "all" && d.profile !== profile) return false;
-      if (docFilterStatus !== "all" && d.status !== docFilterStatus) return false;
       if (docFilterGis !== "all" && d.gisId !== docFilterGis) return false;
       if (docFilterRunId && d.runId !== docFilterRunId) return false;
       if (q) {
-        const hay = `${d.docNumber} ${d.cultureOrProduct} ${d.vehiclePlate} ${d.fieldOrSite} ${d.receiptUuid ?? ""}`.toLowerCase();
+        const hay = `${d.docNumber} ${d.cultureOrProduct} ${d.vehiclePlate} ${d.fieldOrSite} ${d.receiptUuid ?? ""} ${d.canonicalCode ?? ""}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
+      return true;
+    });
+  }, [docs, profile, docFilterGis, docFilterRunId, docSearch]);
+
+  const totalErrorCount = useMemo(
+    () => baseFilteredDocs.filter((d) => d.status === "error").length,
+    [baseFilteredDocs]
+  );
+
+  const filteredDocs = useMemo(() => {
+    let list = baseFilteredDocs.filter((d) => {
+      if (docFilterStatus !== "all" && d.status !== docFilterStatus) return false;
       return true;
     });
 
@@ -89,7 +104,7 @@ export function RegistryScreen() {
       });
     }
     return list;
-  }, [docs, profile, docFilterStatus, docFilterGis, docFilterRunId, docSearch, sortBy, sortDir]);
+  }, [baseFilteredDocs, docFilterStatus, sortBy, sortDir]);
 
   const totalPages = Math.max(1, Math.ceil(filteredDocs.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -127,6 +142,10 @@ export function RegistryScreen() {
 
   const handleFile = (file: File | undefined) => {
     if (!file) return;
+    if (dataMode === "live") {
+      void importRealFile(file).then(() => setPage(1));
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       importCsvFile(file.name, String(reader.result ?? ""));
@@ -163,6 +182,20 @@ export function RegistryScreen() {
 
   const selectedArray = Array.from(selectedIds);
 
+  if (dataMode === "live" && docs.length === 0) {
+    return (
+      <motion.div
+        variants={PAGE_VARIANTS}
+        initial="initial"
+        animate="animate"
+        exit="exit"
+        className="space-y-4 pb-16"
+      >
+        <LiveEmptyWorkspaceCard />
+      </motion.div>
+    );
+  }
+
   return (
     <motion.div
       variants={PAGE_VARIANTS}
@@ -186,7 +219,7 @@ export function RegistryScreen() {
       <input
         ref={fileInputRef}
         type="file"
-        accept=".csv,text/csv"
+        accept=".csv,.tsv,.txt,.json,text/csv,application/json"
         className="hidden"
         onChange={(e) => {
           handleFile(e.target.files?.[0]);
@@ -204,7 +237,7 @@ export function RegistryScreen() {
           >
             <KlUpload size={38} className="text-[#16A23A]" />
             <p className="mt-3 font-display text-[18px] font-medium text-[#141A17]">
-              Отпустите CSV-файл выгрузки 1С
+              Отпустите CSV / TSV / JSON-файл выгрузки 1С
             </p>
             <p className="mt-1 text-[13px] text-[#4F5B54]">
               Записи пройдут проверку ФЛК и распределятся по целевым ФГИС
@@ -292,9 +325,11 @@ export function RegistryScreen() {
                   className="h-8 rounded-[8px] border border-[#141A17]/[0.1] bg-white/80 px-2.5 text-[12.5px] text-[#141A17] outline-none focus:border-[#16A23A]"
                 >
                   <option value="all">Все статусы</option>
-                  <option value="delivered">Доставлены</option>
-                  <option value="queued">В очереди</option>
-                  <option value="error">Карантин ФЛК ({errorDocsInView.length})</option>
+                  <option value="delivered">
+                    {dataMode === "live" ? "Валидны (готовы)" : "Доставлены"}
+                  </option>
+                  {dataMode === "demo" && <option value="queued">В очереди</option>}
+                  <option value="error">Карантин ФЛК ({totalErrorCount})</option>
                 </select>
 
                 <select
@@ -314,17 +349,20 @@ export function RegistryScreen() {
               </>
             )}
 
-            {/* Компактное меню дополнительных операций с файлами */}
+            {/* Компактное меню операций импорта и экспорта пакетов ФГИС */}
             <div className="relative" ref={menuRef}>
               <motion.button
                 type="button"
                 whileTap={TAP_SCALE.compact}
                 transition={SPRINGS.tactile}
                 onClick={() => setMenuOpen((v) => !v)}
-                aria-label="Действия с файлами"
-                className="btn-agro-secondary flex h-8 w-8 items-center justify-center rounded-[8px]"
+                aria-label="Импорт и экспорт пакетов ФГИС"
+                data-testid="registry-export-menu-btn"
+                className="btn-agro-secondary inline-flex h-8 items-center gap-1.5 rounded-[8px] px-2.5 text-[12px] font-medium"
               >
-                <MoreHorizontal className="h-4 w-4 text-[#4F5B54]" />
+                <Download className="h-3.5 w-3.5 text-[#4F5B54]" />
+                <span className="hidden sm:inline">Пакеты ФГИС</span>
+                <MoreHorizontal className="h-3.5 w-3.5 text-[#848F88]" />
               </motion.button>
 
               <AnimatePresence>
@@ -334,7 +372,7 @@ export function RegistryScreen() {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 4, scale: 0.98 }}
                     transition={TRANSITIONS.dialogEnter}
-                    className="porcelain-elevated absolute right-0 top-[38px] z-30 w-[210px] rounded-[12px] p-1.5"
+                    className="porcelain-elevated absolute right-0 top-[38px] z-30 w-[250px] rounded-[12px] p-1.5"
                   >
                     <button
                       type="button"
@@ -345,7 +383,7 @@ export function RegistryScreen() {
                       className="flex w-full items-center gap-2 rounded-[8px] px-2.5 py-2 text-left text-[12.5px] text-[#141A17] hover:bg-[#141A17]/[0.045]"
                     >
                       <Upload className="h-3.5 w-3.5 text-[#4F5B54]" />
-                      Загрузить свой CSV
+                      Загрузить файл CSV / JSON
                     </button>
                     <button
                       type="button"
@@ -359,16 +397,53 @@ export function RegistryScreen() {
                       Скачать шаблон CSV
                     </button>
                     <div className="my-1 border-t border-[#141A17]/[0.07]" />
+                    <div className="px-2.5 py-1 text-[10.5px] font-medium uppercase tracking-wider text-[#848F88]">
+                      Экспорт готовых пакетов
+                    </div>
                     <button
                       type="button"
                       onClick={() => {
                         setMenuOpen(false);
-                        exportDocs(filteredDocs, "csv");
+                        exportPackage("zerno_json");
+                      }}
+                      className="flex w-full items-center gap-2 rounded-[8px] px-2.5 py-2 text-left text-[12.5px] text-[#141A17] hover:bg-[#141A17]/[0.045]"
+                    >
+                      <FileCode2 className="h-3.5 w-3.5 text-[#0D7A32]" />
+                      ФГИС «Зерно» — СДИЗ JSON
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        exportPackage("zerno_xml");
+                      }}
+                      className="flex w-full items-center gap-2 rounded-[8px] px-2.5 py-2 text-left text-[12.5px] text-[#141A17] hover:bg-[#141A17]/[0.045]"
+                    >
+                      <FileCode2 className="h-3.5 w-3.5 text-[#0D7A32]" />
+                      ФГИС «Зерно» — СДИЗ XML
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        exportPackage("vetis_soap");
+                      }}
+                      className="flex w-full items-center gap-2 rounded-[8px] px-2.5 py-2 text-left text-[12.5px] text-[#141A17] hover:bg-[#141A17]/[0.045]"
+                    >
+                      <FileCode2 className="h-3.5 w-3.5 text-[#0D7A32]" />
+                      ВетИС — SOAP XML эВСД
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        if (dataMode === "live") exportPackage("clean_csv");
+                        else exportDocs(filteredDocs, "csv");
                       }}
                       className="flex w-full items-center gap-2 rounded-[8px] px-2.5 py-2 text-left text-[12.5px] text-[#141A17] hover:bg-[#141A17]/[0.045]"
                     >
                       <Download className="h-3.5 w-3.5 text-[#4F5B54]" />
-                      Выгрузить CSV
+                      Очищенный реестр CSV
                     </button>
                     <button
                       type="button"
@@ -379,7 +454,7 @@ export function RegistryScreen() {
                       className="flex w-full items-center gap-2 rounded-[8px] px-2.5 py-2 text-left text-[12.5px] text-[#141A17] hover:bg-[#141A17]/[0.045]"
                     >
                       <Download className="h-3.5 w-3.5 text-[#4F5B54]" />
-                      Выгрузить JSON
+                      Таблица JSON
                     </button>
                   </motion.div>
                 )}
@@ -418,7 +493,11 @@ export function RegistryScreen() {
                 className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#0D7A32] hover:underline"
               >
                 <KlShieldCheckTwoTone size={13} />
-                <span>Исправить и подписать УКЭП ({errorDocsInView.length})</span>
+                <span>
+                  {dataMode === "live"
+                    ? `Применить автоисправления ФЛК (${errorDocsInView.length})`
+                    : `Исправить и подписать УКЭП (${errorDocsInView.length})`}
+                </span>
               </button>
             )}
           </div>
@@ -539,7 +618,7 @@ export function RegistryScreen() {
                           {doc.status === "delivered" ? (
                             <span className="inline-flex items-center gap-2 text-[12.5px] text-[#141A17]">
                               <span className="h-1.5 w-1.5 rounded-full bg-[#16A23A]" />
-                              Доставлен
+                              {dataMode === "live" ? "Валиден (готов)" : "Доставлен"}
                             </span>
                           ) : doc.status === "queued" ? (
                             <span className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#D97706]/[0.09] px-2 py-0.5 text-[12px] font-medium text-[#9A5B06]">
@@ -613,7 +692,7 @@ export function RegistryScreen() {
                 className="btn-agro-primary inline-flex h-8 items-center gap-1.5 rounded-[8px] px-3 text-[12px] font-medium text-white"
               >
                 <KlShieldCheckTwoTone size={13} />
-                Исправить и подписать УКЭП
+                {dataMode === "live" ? "Применить автоисправления ФЛК" : "Исправить и подписать УКЭП"}
               </button>
               <button
                 type="button"

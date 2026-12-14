@@ -1,3 +1,4 @@
+import { validateInnRF } from "@/lib/realEtlEngine";
 import type { GisId, GoldenDictEntry, MappingRule, SandboxInputRow } from "@/types/etl";
 
 export interface FlkViolation {
@@ -115,6 +116,19 @@ export function runTransformPipeline(
           ? "Отключён контроль влажности ГОСТ (≤ 14.5%)."
           : `Влажность ${input.moistureOrTemp}% превышает норму ГОСТ 14.5%.`,
       });
+    }
+    if (input.receiverInn.trim()) {
+      const innRes = validateInnRF(input.receiverInn);
+      if (!innRes.valid) {
+        zernoErrs.push({
+          code: "ФЛК-104",
+          ruleId: "r_g_okpd",
+          field: "consignee_inn",
+          gisId: "zerno",
+          canEnableRule: false,
+          message: innRes.reason ?? `ИНН получателя «${input.receiverInn}» не прошёл проверку ФНС.`,
+        });
+      }
     }
 
     const zemlyaErrs: FlkViolation[] = [];

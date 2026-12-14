@@ -13,10 +13,17 @@ interface TransferRouteSvgProps {
   transfer: TransferPipeline;
 }
 
-export function TransferRouteSvg({ transfer }: TransferRouteSvgProps) {
-  const { gisNodes, replayOutboxForGis, setGisHealth } = useAgro();
+function computeNodeYs(count: number): number[] {
+  if (count <= 1) return [60];
+  const pad = count === 2 ? 32 : count === 3 ? 20 : 14;
+  const step = (120 - pad * 2) / (count - 1);
+  return Array.from({ length: count }, (_, i) => Math.round(pad + i * step));
+}
 
-  const sources = transfer.sourceIds.slice(0, 2);
+export function TransferRouteSvg({ transfer }: TransferRouteSvgProps) {
+  const { dataMode, gisNodes, replayOutboxForGis, setGisHealth } = useAgro();
+
+  const sources = transfer.sourceIds.slice(0, 4);
   const targets = transfer.targetGis
     .map((gid) => gisNodes.find((g) => g.id === gid))
     .filter((g): g is NonNullable<typeof g> => Boolean(g));
@@ -26,13 +33,10 @@ export function TransferRouteSvg({ transfer }: TransferRouteSvgProps) {
   const isBuffering = transfer.status === "buffering";
   const isError = transfer.status === "error";
 
-  const srcCount = Math.max(1, sources.length);
-  const tgtCount = Math.max(1, targets.length);
+  const srcY = computeNodeYs(sources.length);
+  const tgtY = computeNodeYs(targets.length);
 
-  const srcY = srcCount === 1 ? [60] : [32, 88];
-  const tgtY = tgtCount === 1 ? [60] : [32, 88];
-
-  const hasAnyDown = targets.some((g) => g.health === "down");
+  const hasAnyDown = dataMode === "demo" && targets.some((g) => g.health === "down");
 
   return (
     <div className="relative rounded-[14px] bg-[#141A17]/[0.022] px-4 py-4">
@@ -124,11 +128,15 @@ export function TransferRouteSvg({ transfer }: TransferRouteSvgProps) {
             <div className="min-w-0">
               <div className="truncate text-[12.5px] font-medium text-[#141A17]">АгроШина</div>
               <div className="truncate text-[10.5px] text-[#848F88]">
-                {isBuffering ? "Буфер активен" : "НСИ · ФЛК · УКЭП"}
+                {dataMode === "live"
+                  ? "НСИ · ФЛК · Экспорт"
+                  : isBuffering
+                  ? "Буфер активен"
+                  : "НСИ · ФЛК · УКЭП"}
               </div>
             </div>
           </div>
-          {transfer.queuedInOutbox > 0 && (
+          {dataMode === "demo" && transfer.queuedInOutbox > 0 && (
             <div className="mt-1.5 flex items-center gap-1.5 text-[11px] font-medium text-[#9A5B06]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#D97706]" />
               <span className="font-mono-num">В буфере: {transfer.queuedInOutbox}</span>
@@ -153,8 +161,8 @@ export function TransferRouteSvg({ transfer }: TransferRouteSvgProps) {
           {targets.map((g, idx) => {
             const y2 = tgtY[idx] ?? 60;
             const d = `M 2 60 C 36 60, 44 ${y2}, 78 ${y2}`;
-            const edgeDown = g.health === "down";
-            const edgeThrottled = g.health === "throttled";
+            const edgeDown = dataMode === "demo" && g.health === "down";
+            const edgeThrottled = dataMode === "demo" && g.health === "throttled";
             const stopped = isPaused || isError || edgeDown;
             const fast = isSyncing || g.draining;
             return (
@@ -203,8 +211,8 @@ export function TransferRouteSvg({ transfer }: TransferRouteSvgProps) {
         {/* Правая колонка: Целевые ФГИС */}
         <div className="flex flex-col justify-center gap-2.5">
           {targets.map((g) => {
-            const down = g.health === "down";
-            const throttled = g.health === "throttled";
+            const down = dataMode === "demo" && g.health === "down";
+            const throttled = dataMode === "demo" && g.health === "throttled";
             return (
               <div
                 key={g.id}
@@ -221,7 +229,7 @@ export function TransferRouteSvg({ transfer }: TransferRouteSvgProps) {
                       <span className="truncate text-[12.5px] font-medium text-[#141A17]">
                         {g.shortName}
                       </span>
-                      {down ? (
+                      {dataMode === "demo" && down ? (
                         <button
                           type="button"
                           onClick={() => setGisHealth(g.id, "healthy")}
@@ -229,7 +237,7 @@ export function TransferRouteSvg({ transfer }: TransferRouteSvgProps) {
                         >
                           Восстановить
                         </button>
-                      ) : g.queuedCount > 0 ? (
+                      ) : dataMode === "demo" && g.queuedCount > 0 ? (
                         <button
                           type="button"
                           onClick={() => replayOutboxForGis(g.id)}
@@ -248,7 +256,11 @@ export function TransferRouteSvg({ transfer }: TransferRouteSvgProps) {
                           : "text-[#848F88]"
                       }`}
                     >
-                      {down
+                      {dataMode === "live"
+                        ? g.latencyMs > 0
+                          ? `HTTP · ${g.latencyMs} мс`
+                          : "Экспорт XML/JSON"
+                        : down
                         ? `Сбой 503 · ${g.queuedCount} в буфере`
                         : g.queuedCount > 0
                         ? `Доотправка · ${g.queuedCount}`

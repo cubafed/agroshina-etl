@@ -23,6 +23,7 @@ export function LivePayloadPreview() {
     format === "json" ? JSON.stringify(active.jsonObj, null, 2) : active.xmlString;
 
   // Compact Diff rows comparing raw 1C input vs normalized target JSON fields
+  const hasVolumeKg = active.jsonObj.volume_kg !== undefined;
   const diffRows = [
     {
       field: "Номенклатура / Код",
@@ -32,21 +33,25 @@ export function LivePayloadPreview() {
           active.jsonObj.seed_lot_uin ??
           active.jsonObj.product_guid ??
           active.jsonObj.crop_okpd2 ??
+          active.jsonObj.parent_okpd2 ??
           "—"
       ),
     },
     {
-      field: "Масса (кг → т)",
+      field: hasVolumeKg ? "Объём (ВетИС)" : "Масса (кг → т)",
       before: `${sandboxInput.weightKg} кг`,
-      after: `${active.jsonObj.weight_tons ?? active.jsonObj.harvest_mass_t ?? active.jsonObj.seed_mass_t ?? sandboxInput.weightKg} т`,
+      after: hasVolumeKg
+        ? `${active.jsonObj.volume_kg} кг`
+        : `${active.jsonObj.weight_tons ?? active.jsonObj.harvest_mass_t ?? active.jsonObj.seed_mass_t ?? sandboxInput.weightKg} т`,
     },
     {
-      field: "ТС / Контур",
+      field: "ТС / Контур / Площадка",
       before: sandboxInput.vehiclePlate,
       after: String(
         active.jsonObj.vehicle_plate ??
           active.jsonObj.cadastral_num ??
           active.jsonObj.efis_contour_id ??
+          active.jsonObj.cerber_guid ??
           active.jsonObj.enterprise_guid ??
           "—"
       ),
@@ -103,7 +108,7 @@ export function LivePayloadPreview() {
           const hasErr = p.violations.length > 0;
           return (
             <button
-              key={p.gisId}
+              key={`${p.gisId}-${idx}`}
               type="button"
               onClick={() => setSelectedIdx(idx)}
               className={`inline-flex items-center gap-1.5 rounded-[8px] border px-2.5 py-1.5 text-[11.5px] font-medium transition ${

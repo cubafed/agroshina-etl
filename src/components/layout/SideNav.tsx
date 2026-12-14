@@ -33,6 +33,8 @@ const PROFILE_META: Record<FarmProfile, { label: string; scope: string }> = {
 
 export function SideNav({ collapsed, onToggleCollapse }: SideNavProps) {
   const {
+    dataMode,
+    liveOrgProfile,
     screen,
     setScreen,
     profile,
@@ -50,6 +52,8 @@ export function SideNav({ collapsed, onToggleCollapse }: SideNavProps) {
 
   const [orgOpen, setOrgOpen] = useState(false);
   const orgRef = useRef<HTMLDivElement>(null);
+  const orgDisplayName = dataMode === "live" ? (liveOrgProfile.orgName || "Организация не задана") : "Кубань-Агро";
+  const mchdConfigured = dataMode === "demo" || Boolean(liveOrgProfile.mchdNumber?.trim());
 
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
@@ -80,7 +84,7 @@ export function SideNav({ collapsed, onToggleCollapse }: SideNavProps) {
 
   const profileDocs = docs.filter((d) => profile === "all" || d.profile === profile);
   const flkErrors = profileDocs.filter((d) => d.status === "error").length;
-  const hasDegraded = healthyGisCount < activeGisCount;
+  const hasDegraded = dataMode === "demo" && healthyGisCount < activeGisCount;
   const expanded = !collapsed;
 
   const labelTransition = expanded
@@ -140,7 +144,7 @@ export function SideNav({ collapsed, onToggleCollapse }: SideNavProps) {
               whileTap={TAP_SCALE.button}
               transition={SPRINGS.tactile}
               onClick={() => (collapsed ? onToggleCollapse() : setOrgOpen((v) => !v))}
-              title="Агрохолдинг «Кубань-Агро» — выбор контура"
+              title={`${orgDisplayName} — выбор контура`}
               className="group flex h-10 min-w-0 flex-1 items-center overflow-hidden rounded-[10px] text-left transition-colors hover:bg-[#141A17]/[0.04]"
             >
               <span className="flex h-10 w-10 shrink-0 items-center justify-center">
@@ -159,7 +163,7 @@ export function SideNav({ collapsed, onToggleCollapse }: SideNavProps) {
                   <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#848F88] transition-colors group-hover:text-[#141A17]" />
                 </div>
                 <p className="truncate text-[11px] text-[#848F88]">
-                  Кубань-Агро
+                  {orgDisplayName}
                 </p>
               </motion.div>
             </motion.button>
@@ -367,30 +371,32 @@ export function SideNav({ collapsed, onToggleCollapse }: SideNavProps) {
           </motion.div>
         </motion.button>
 
-        <motion.button
-          type="button"
-          whileTap={TAP_SCALE.button}
-          transition={SPRINGS.tactile}
-          onClick={() => setDiagnosticsOpen(true)}
-          title="Проверка отказов и нагрузка (D)"
-          className="flex h-9 w-full items-center overflow-hidden rounded-[9px] text-left text-[#4F5B54] transition-colors hover:bg-[#141A17]/[0.04] hover:text-[#141A17]"
-        >
-          <span className="relative flex h-9 w-10 shrink-0 items-center justify-center">
-            <SlidersHorizontal className="h-4 w-4" />
-            {collapsed && hasDegraded && (
-              <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#D97706]" />
-            )}
-          </span>
-          <motion.div
-            initial={false}
-            animate={{ opacity: expanded ? 1 : 0, x: expanded ? 0 : -4 }}
-            transition={labelTransition}
-            className="flex flex-1 items-center justify-between pr-2.5 whitespace-nowrap"
+        {dataMode === "demo" && (
+          <motion.button
+            type="button"
+            whileTap={TAP_SCALE.button}
+            transition={SPRINGS.tactile}
+            onClick={() => setDiagnosticsOpen(true)}
+            title="Проверка отказов и нагрузка (D)"
+            className="flex h-9 w-full items-center overflow-hidden rounded-[9px] text-left text-[#4F5B54] transition-colors hover:bg-[#141A17]/[0.04] hover:text-[#141A17]"
           >
-            <span className="text-[12.5px]">Проверка отказов</span>
-            {hasDegraded && <span className="h-1.5 w-1.5 rounded-full bg-[#D97706]" />}
-          </motion.div>
-        </motion.button>
+            <span className="relative flex h-9 w-10 shrink-0 items-center justify-center">
+              <SlidersHorizontal className="h-4 w-4" />
+              {collapsed && hasDegraded && (
+                <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#D97706]" />
+              )}
+            </span>
+            <motion.div
+              initial={false}
+              animate={{ opacity: expanded ? 1 : 0, x: expanded ? 0 : -4 }}
+              transition={labelTransition}
+              className="flex flex-1 items-center justify-between pr-2.5 whitespace-nowrap"
+            >
+              <span className="text-[12.5px]">Проверка отказов</span>
+              {hasDegraded && <span className="h-1.5 w-1.5 rounded-full bg-[#D97706]" />}
+            </motion.div>
+          </motion.button>
+        )}
 
         <motion.button
           type="button"
@@ -400,9 +406,13 @@ export function SideNav({ collapsed, onToggleCollapse }: SideNavProps) {
           title="Подпись УКЭП и доверенность МЧД 003"
           className="flex h-9 w-full items-center overflow-hidden rounded-[9px] text-left text-[#4F5B54] transition-colors hover:bg-[#141A17]/[0.04] hover:text-[#141A17]"
         >
-          <span className="relative flex h-9 w-10 shrink-0 items-center justify-center text-[#0D7A32]">
+          <span
+            className={`relative flex h-9 w-10 shrink-0 items-center justify-center ${
+              mchdConfigured ? "text-[#0D7A32]" : "text-[#848F88]"
+            }`}
+          >
             <ShieldCheck className="h-4 w-4" />
-            {collapsed && (
+            {collapsed && mchdConfigured && (
               <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#16A23A]" />
             )}
           </span>
@@ -413,7 +423,9 @@ export function SideNav({ collapsed, onToggleCollapse }: SideNavProps) {
             className="flex flex-1 items-center justify-between pr-2.5 whitespace-nowrap"
           >
             <span className="text-[12.5px]">Подпись УКЭП</span>
-            <span className="font-mono-num text-[11px] text-[#848F88]">МЧД 003</span>
+            <span className="font-mono-num text-[11px] text-[#848F88]">
+              {mchdConfigured ? "МЧД 003" : "Настроить"}
+            </span>
           </motion.div>
         </motion.button>
       </div>

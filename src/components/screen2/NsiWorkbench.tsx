@@ -1,15 +1,32 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check } from "lucide-react";
+import { Check, Download, Plus, Trash2, Upload } from "lucide-react";
 import { KlCircleCheck, KlSearch, KlTriangleAlertFill } from "@/components/icons";
 import { OFFICIAL_NSI_DICTIONARIES } from "@/data/seedData";
 import { SPRINGS } from "@/lib/motion";
 import { useAgro } from "@/store/AgroContext";
+import type { GisId } from "@/types/etl";
 
 export function NsiWorkbench() {
-  const { nsiConflicts, updateConflictSelection, resolveNsiConflict, goldenDict } = useAgro();
+  const {
+    dataMode,
+    nsiConflicts,
+    updateConflictSelection,
+    resolveNsiConflict,
+    goldenDict,
+    addGoldenDictEntry,
+    deleteGoldenDictEntry,
+    exportPackage,
+    importBusConfig,
+  } = useAgro();
   const [tab, setTab] = useState<"conflicts" | "golden">("conflicts");
   const [dictQuery, setDictQuery] = useState("");
+  const [addOpen, setAddOpen] = useState(false);
+  const [raw1c, setRaw1c] = useState("");
+  const [gisId, setGisId] = useState<GisId>("zerno");
+  const [canonicalCode, setCanonicalCode] = useState("");
+  const [canonicalLabel, setCanonicalLabel] = useState("");
+  const cfgInputRef = useRef<HTMLInputElement>(null);
 
   const filteredGolden = goldenDict.filter((g) => {
     const q = dictQuery.trim().toLowerCase();
@@ -21,8 +38,36 @@ export function NsiWorkbench() {
     );
   });
 
+  const handleAddRule = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!raw1c.trim() || !canonicalCode.trim()) return;
+    addGoldenDictEntry({
+      raw1cValue: raw1c.trim(),
+      gisId,
+      canonicalCode: canonicalCode.trim(),
+      canonicalLabel: canonicalLabel.trim() || canonicalCode.trim(),
+      source: "operator",
+    });
+    setRaw1c("");
+    setCanonicalCode("");
+    setCanonicalLabel("");
+    setAddOpen(false);
+  };
+
   return (
     <section className="porcelain-canvas rounded-[16px] p-5">
+      <input
+        ref={cfgInputRef}
+        type="file"
+        accept=".json"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) importBusConfig(f);
+          e.target.value = "";
+        }}
+      />
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="font-display text-[15px] font-medium text-[#141A17]">
@@ -33,52 +78,74 @@ export function NsiWorkbench() {
           </p>
         </div>
 
-        <div className="inline-flex rounded-[9px] bg-[#141A17]/[0.04] p-0.5">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => setTab("conflicts")}
-            className={`relative inline-flex items-center gap-1.5 rounded-[7px] px-3 py-1 text-[12px] transition-colors ${
-              tab === "conflicts" ? "font-medium text-[#141A17]" : "text-[#4F5B54]"
-            }`}
+            onClick={() => exportPackage("config_json")}
+            title="Экспортировать словарь НСИ, правила ФЛК и подключения в JSON"
+            className="btn-agro-secondary inline-flex h-8 items-center gap-1.5 rounded-[8px] px-2.5 text-[12px] font-medium"
           >
-            {tab === "conflicts" && (
-              <motion.span
-                layoutId="nsi-dark-tab"
-                transition={SPRINGS.snappy}
-                className="porcelain-nav-active absolute inset-0 rounded-[7px]"
-              />
-            )}
-            <span className="relative z-10">Требуют подтверждения</span>
-            <span
-              className={`relative z-10 rounded-[5px] px-1.5 py-[1px] font-mono-num text-[10.5px] font-medium ${
-                nsiConflicts.length > 0
-                  ? "bg-[#D97706]/[0.12] text-[#9A5B06]"
-                  : "bg-[#16A23A]/[0.12] text-[#0D7A32]"
-              }`}
-            >
-              {nsiConflicts.length}
-            </span>
+            <Download className="h-3.5 w-3.5 text-[#4F5B54]" />
+            <span>Экспорт конфига</span>
           </button>
 
           <button
             type="button"
-            onClick={() => setTab("golden")}
-            className={`relative inline-flex items-center gap-1.5 rounded-[7px] px-3 py-1 text-[12px] transition-colors ${
-              tab === "golden" ? "font-medium text-[#141A17]" : "text-[#4F5B54]"
-            }`}
+            onClick={() => cfgInputRef.current?.click()}
+            title="Импортировать сохранённую конфигурацию шины (JSON)"
+            className="btn-agro-secondary inline-flex h-8 items-center gap-1.5 rounded-[8px] px-2.5 text-[12px] font-medium"
           >
-            {tab === "golden" && (
-              <motion.span
-                layoutId="nsi-dark-tab"
-                transition={SPRINGS.snappy}
-                className="porcelain-nav-active absolute inset-0 rounded-[7px]"
-              />
-            )}
-            <span className="relative z-10">Единый словарь</span>
-            <span className="relative z-10 font-mono-num text-[11px] text-[#848F88]">
-              {goldenDict.length}
-            </span>
+            <Upload className="h-3.5 w-3.5 text-[#4F5B54]" />
+            <span>Импорт</span>
           </button>
+
+          <div className="inline-flex rounded-[9px] bg-[#141A17]/[0.04] p-0.5">
+            <button
+              type="button"
+              onClick={() => setTab("conflicts")}
+              className={`relative inline-flex items-center gap-1.5 rounded-[7px] px-3 py-1 text-[12px] transition-colors ${
+                tab === "conflicts" ? "font-medium text-[#141A17]" : "text-[#4F5B54]"
+              }`}
+            >
+              {tab === "conflicts" && (
+                <motion.span
+                  layoutId="nsi-dark-tab"
+                  transition={SPRINGS.snappy}
+                  className="porcelain-nav-active absolute inset-0 rounded-[7px]"
+                />
+              )}
+              <span className="relative z-10">Требуют подтверждения</span>
+              <span
+                className={`relative z-10 rounded-[5px] px-1.5 py-[1px] font-mono-num text-[10.5px] font-medium ${
+                  nsiConflicts.length > 0
+                    ? "bg-[#D97706]/[0.12] text-[#9A5B06]"
+                    : "bg-[#16A23A]/[0.12] text-[#0D7A32]"
+                }`}
+              >
+                {nsiConflicts.length}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setTab("golden")}
+              className={`relative inline-flex items-center gap-1.5 rounded-[7px] px-3 py-1 text-[12px] transition-colors ${
+                tab === "golden" ? "font-medium text-[#141A17]" : "text-[#4F5B54]"
+              }`}
+            >
+              {tab === "golden" && (
+                <motion.span
+                  layoutId="nsi-dark-tab"
+                  transition={SPRINGS.snappy}
+                  className="porcelain-nav-active absolute inset-0 rounded-[7px]"
+                />
+              )}
+              <span className="relative z-10">Единый словарь</span>
+              <span className="relative z-10 font-mono-num text-[11px] text-[#848F88]">
+                {goldenDict.length}
+              </span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -158,19 +225,75 @@ export function NsiWorkbench() {
           </AnimatePresence>
         ) : (
           <div>
-            <div className="relative mb-3 max-w-sm">
-              <KlSearch
-                size={14}
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#7A8A82]"
-              />
-              <input
-                type="text"
-                value={dictQuery}
-                onChange={(e) => setDictQuery(e.target.value)}
-                placeholder="Поиск по 1С-строке или коду ОКПД2 / GUID..."
-                className="w-full rounded-[8px] border border-[#0F1713]/[0.10] bg-[#F0F5F2]/90 py-1.5 pl-8 pr-3 text-[12px] text-[#0F1713] placeholder-[#86968E] outline-none focus:border-[#16A23A]/50"
-              />
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="relative max-w-sm flex-1">
+                <KlSearch
+                  size={14}
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#7A8A82]"
+                />
+                <input
+                  type="text"
+                  value={dictQuery}
+                  onChange={(e) => setDictQuery(e.target.value)}
+                  placeholder="Поиск по 1С-строке или коду ОКПД2 / GUID..."
+                  className="w-full rounded-[8px] border border-[#0F1713]/[0.10] bg-[#F0F5F2]/90 py-1.5 pl-8 pr-3 text-[12px] text-[#0F1713] placeholder-[#86968E] outline-none focus:border-[#16A23A]/50"
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setAddOpen((v) => !v)}
+                className="btn-agro-primary inline-flex h-8 items-center gap-1.5 rounded-[8px] px-3 text-[12px] font-medium text-white"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Добавить правило</span>
+              </button>
             </div>
+
+            {addOpen && (
+              <form
+                onSubmit={handleAddRule}
+                className="mb-3 grid grid-cols-1 gap-2 rounded-[10px] border border-[#16A23A]/25 bg-[#16A23A]/[0.04] p-3 md:grid-cols-[1.2fr_0.8fr_0.9fr_1.3fr_auto]"
+              >
+                <input
+                  type="text"
+                  value={raw1c}
+                  onChange={(e) => setRaw1c(e.target.value)}
+                  placeholder="Строка из 1С (напр. Кукуруза фураж)"
+                  className="rounded-[7px] border border-[#0F1713]/[0.12] bg-white px-2.5 py-1.5 text-[12px] text-[#0F1713] outline-none focus:border-[#16A23A]"
+                />
+                <select
+                  value={gisId}
+                  onChange={(e) => setGisId(e.target.value as GisId)}
+                  className="rounded-[7px] border border-[#0F1713]/[0.12] bg-white px-2 py-1.5 text-[12px] text-[#0F1713] outline-none focus:border-[#16A23A]"
+                >
+                  <option value="zerno">ФГИС Зерно</option>
+                  <option value="semena">ФГИС Семена</option>
+                  <option value="zemlya">ЕФИС ЗСН</option>
+                  <option value="vetis">ВетИС</option>
+                </select>
+                <input
+                  type="text"
+                  value={canonicalCode}
+                  onChange={(e) => setCanonicalCode(e.target.value)}
+                  placeholder="Код (01.11.20.110)"
+                  className="rounded-[7px] border border-[#0F1713]/[0.12] bg-white px-2.5 py-1.5 font-mono-num text-[12px] text-[#0F1713] outline-none focus:border-[#16A23A]"
+                />
+                <input
+                  type="text"
+                  value={canonicalLabel}
+                  onChange={(e) => setCanonicalLabel(e.target.value)}
+                  placeholder="Эталонное наименование"
+                  className="rounded-[7px] border border-[#0F1713]/[0.12] bg-white px-2.5 py-1.5 text-[12px] text-[#0F1713] outline-none focus:border-[#16A23A]"
+                />
+                <button
+                  type="submit"
+                  className="btn-agro-primary h-8 rounded-[7px] px-3 text-[12px] font-medium text-white"
+                >
+                  Сохранить
+                </button>
+              </form>
+            )}
 
             <div className="overflow-x-auto rounded-[10px] border border-[#0F1713]/[0.08]">
               <table className="w-full text-left text-[12.5px]">
@@ -181,6 +304,7 @@ export function NsiWorkbench() {
                     <th className="px-3.5">Эталонное наименование</th>
                     <th className="px-3.5 text-right">Применений</th>
                     <th className="px-3.5 text-right">Обучено</th>
+                    {dataMode === "live" && <th className="w-10 px-2" />}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#0F1713]/[0.07]">
@@ -199,6 +323,18 @@ export function NsiWorkbench() {
                       <td className="px-3.5 py-2.5 text-right text-[11px] text-[#7A8A82]">
                         {entry.learnedAt}
                       </td>
+                      {dataMode === "live" && (
+                        <td className="px-2 py-2.5 text-right">
+                          <button
+                            type="button"
+                            onClick={() => deleteGoldenDictEntry(entry.id)}
+                            title="Удалить правило из словаря"
+                            className="flex h-6 w-6 items-center justify-center rounded-[6px] text-[#848F88] hover:bg-[#DC2626]/[0.08] hover:text-[#B42318]"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>

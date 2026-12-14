@@ -4,6 +4,7 @@ import { AlertTriangle, ArrowUpRight, Pause, Play, RefreshCw, Trash2 } from "luc
 import { AnimatedNumber } from "@/components/ui/AnimatedNumber";
 import { CopyBadge } from "@/components/ui/CopyBadge";
 import { GisAssetIcon } from "@/components/ui/GisAssetIcon";
+import { LiveEmptyWorkspaceCard } from "@/components/ui/LiveEmptyWorkspaceCard";
 import { DETAIL_CROSS_SLIDE, PAGE_VARIANTS, SPRINGS, TAP_SCALE, TRANSITIONS } from "@/lib/motion";
 import { useAgro } from "@/store/AgroContext";
 import type { GisHealth, GisId, TransferStatus } from "@/types/etl";
@@ -69,6 +70,7 @@ function formatDelay(ms: number): string {
 
 export function TransfersScreen() {
   const {
+    dataMode,
     profile,
     transfers,
     selectedTransferId,
@@ -98,6 +100,19 @@ export function TransfersScreen() {
     document.addEventListener("mousedown", onDocClick);
     return () => document.removeEventListener("mousedown", onDocClick);
   }, []);
+
+  const availableGisFilters = useMemo(() => {
+    if (profile === "crop") return GIS_FILTERS.filter((f) => f.id !== "vetis");
+    if (profile === "livestock") return GIS_FILTERS.filter((f) => f.id === "all" || f.id === "vetis");
+    return GIS_FILTERS;
+  }, [profile]);
+
+  // Сброс несовместимого фильтра ГИС при переключении профиля хозяйства
+  useEffect(() => {
+    if (!availableGisFilters.some((f) => f.id === gisFilter)) {
+      setGisFilter("all");
+    }
+  }, [availableGisFilters, gisFilter]);
 
   const visibleTransfers = useMemo(() => {
     const list = transfers.filter((t) => {
@@ -145,6 +160,11 @@ export function TransfersScreen() {
     [gisNodes, profile]
   );
 
+  const profileDocs = useMemo(
+    () => docs.filter((d) => profile === "all" || d.profile === profile),
+    [docs, profile]
+  );
+
   const total24h = visibleTransfers.reduce((a, t) => a + t.totalTransferred, 0);
   const runningTransfers = visibleTransfers.filter((t) => t.lagMs > 0);
   const avgLag = runningTransfers.length
@@ -152,9 +172,15 @@ export function TransfersScreen() {
     : 0;
   const totalQueued = visibleGis.reduce((a, g) => a + g.queuedCount, 0);
   const quarantineCount = useMemo(
-    () => docs.filter((d) => d.status === "error" && (profile === "all" || d.profile === profile)).length,
-    [docs, profile]
+    () => profileDocs.filter((d) => d.status === "error").length,
+    [profileDocs]
   );
+  const validDocsCount = useMemo(
+    () => profileDocs.filter((d) => d.status === "delivered").length,
+    [profileDocs]
+  );
+  const livePassPct =
+    profileDocs.length > 0 ? Number(((validDocsCount / profileDocs.length) * 100).toFixed(1)) : 0;
 
   const selectedGisNodes = useMemo(
     () =>
@@ -166,11 +192,19 @@ export function TransfersScreen() {
     [selected, gisNodes]
   );
 
-  const availableGisFilters = useMemo(() => {
-    if (profile === "crop") return GIS_FILTERS.filter((f) => f.id !== "vetis");
-    if (profile === "livestock") return GIS_FILTERS.filter((f) => f.id === "all" || f.id === "vetis");
-    return GIS_FILTERS;
-  }, [profile]);
+  if (dataMode === "live" && docs.length === 0 && transfers.length === 0) {
+    return (
+      <motion.div
+        variants={PAGE_VARIANTS}
+        initial="initial"
+        animate="animate"
+        exit="exit"
+        className="space-y-4"
+      >
+        <LiveEmptyWorkspaceCard />
+      </motion.div>
+    );
+  }
 
   return (
     <motion.div
@@ -184,10 +218,12 @@ export function TransfersScreen() {
       <section className="flex flex-wrap items-end justify-between gap-6 border-b border-[#141A17]/[0.075] pb-4 pt-1">
         <div className="flex flex-wrap items-baseline gap-x-9 gap-y-4">
           <div>
-            <div className="text-[12px] font-medium text-[#4F5B54]">Передано за сутки</div>
+            <div className="text-[12px] font-medium text-[#4F5B54]">
+              {dataMode === "live" ? "Обработано строк" : "Передано за сутки"}
+            </div>
             <div className="mt-1 flex items-baseline gap-2">
               <span className="font-display text-[29px] leading-[32px] font-medium tracking-[-0.03em] text-[#141A17]">
-                <AnimatedNumber value={total24h} />
+                <AnimatedNumber value={dataMode === "live" ? profileDocs.length : total24h} />
               </span>
               <span className="text-[12px] text-[#848F88]">документов</span>
             </div>
@@ -195,39 +231,73 @@ export function TransfersScreen() {
 
           <div className="hidden h-9 w-[1px] bg-[#141A17]/[0.075] sm:block" />
 
-          <div>
-            <div className="text-[12px] font-medium text-[#4F5B54]">Средняя задержка</div>
-            <div className="mt-1 flex items-baseline gap-2">
-              <span className="font-display text-[29px] leading-[32px] font-medium tracking-[-0.03em] text-[#141A17]">
-                {avgLag > 0 ? (
+          {dataMode === "live" ? (
+            <div>
+              <div className="text-[12px] font-medium text-[#4F5B54]">Прошли ФЛК</div>
+              <div className="mt-1 flex items-baseline gap-2">
+                <span className="font-display text-[29px] leading-[32px] font-medium tracking-[-0.03em] text-[#0D7A32]">
                   <AnimatedNumber
-                    value={avgLag / 1000}
-                    decimals={2}
-                    suffix=" с"
-                    format={(n) => n.toFixed(2).replace(".", ",")}
+                    value={livePassPct}
+                    decimals={1}
+                    suffix="%"
+                    format={(n) => n.toFixed(1).replace(".", ",")}
                   />
-                ) : (
-                  "—"
-                )}
-              </span>
-              <span className="text-[12px] text-[#848F88]">норма до 2 с</span>
+                </span>
+                <span className="text-[12px] text-[#848F88]">
+                  {validDocsCount} из {profileDocs.length} готовы к выгрузке
+                </span>
+              </div>
             </div>
-          </div>
+          ) : (
+            <div>
+              <div className="text-[12px] font-medium text-[#4F5B54]">Средняя задержка</div>
+              <div className="mt-1 flex items-baseline gap-2">
+                <span className="font-display text-[29px] leading-[32px] font-medium tracking-[-0.03em] text-[#141A17]">
+                  {avgLag > 0 ? (
+                    <AnimatedNumber
+                      value={avgLag / 1000}
+                      decimals={2}
+                      suffix=" с"
+                      format={(n) => n.toFixed(2).replace(".", ",")}
+                    />
+                  ) : (
+                    "—"
+                  )}
+                </span>
+                <span className="text-[12px] text-[#848F88]">норма до 2 с</span>
+              </div>
+            </div>
+          )}
 
           <div className="hidden h-9 w-[1px] bg-[#141A17]/[0.075] sm:block" />
 
           <div>
-            <div className="text-[12px] font-medium text-[#4F5B54]">Очередь и карантин</div>
+            <div className="text-[12px] font-medium text-[#4F5B54]">
+              {dataMode === "live" ? "Карантин ФЛК" : "Очередь и карантин"}
+            </div>
             <div className="mt-1 flex items-baseline gap-3">
-              <span
-                className={`font-display text-[29px] leading-[32px] font-medium tracking-[-0.03em] ${
-                  totalQueued > 0 ? "text-[#9A5B06]" : "text-[#141A17]"
-                }`}
-              >
-                <AnimatedNumber value={totalQueued} />
-              </span>
-              <span className="text-[12px] text-[#848F88]">в буфере</span>
-              {quarantineCount > 0 && (
+              {dataMode === "demo" && (
+                <>
+                  <span
+                    className={`font-display text-[29px] leading-[32px] font-medium tracking-[-0.03em] ${
+                      totalQueued > 0 ? "text-[#9A5B06]" : "text-[#141A17]"
+                    }`}
+                  >
+                    <AnimatedNumber value={totalQueued} />
+                  </span>
+                  <span className="text-[12px] text-[#848F88]">в буфере</span>
+                </>
+              )}
+              {dataMode === "live" && (
+                <span
+                  className={`font-display text-[29px] leading-[32px] font-medium tracking-[-0.03em] ${
+                    quarantineCount > 0 ? "text-[#B42318]" : "text-[#0D7A32]"
+                  }`}
+                >
+                  <AnimatedNumber value={quarantineCount} />
+                </span>
+              )}
+              {quarantineCount > 0 ? (
                 <button
                   type="button"
                   onClick={() => navigateToRegistryFiltered({ status: "error" })}
@@ -236,6 +306,10 @@ export function TransfersScreen() {
                   <span>{quarantineCount} на проверке ФЛК</span>
                   <ArrowUpRight className="h-3 w-3" />
                 </button>
+              ) : (
+                dataMode === "live" && (
+                  <span className="text-[12px] text-[#0D7A32]">Ошибок нет</span>
+                )
               )}
             </div>
           </div>
@@ -363,6 +437,10 @@ export function TransfersScreen() {
                               </span>
                             ) : tr.status === "paused" ? (
                               <span className="text-[11.5px] text-[#848F88]">На паузе</span>
+                            ) : dataMode === "live" ? (
+                              <span className="font-mono-num text-[11.5px] text-[#0D7A32]">
+                                {tr.flkPassPct.toFixed(0)}% ФЛК
+                              </span>
                             ) : (
                               <span className="font-mono-num text-[11.5px] text-[#848F88]">
                                 {formatDelay(tr.lagMs)}
@@ -433,7 +511,13 @@ export function TransfersScreen() {
                           selected.status === "syncing" ? "animate-spin text-[#0D7A32]" : ""
                         }`}
                       />
-                      <span>{selected.status === "syncing" ? "Обновляется…" : "Обновить"}</span>
+                      <span>
+                        {selected.status === "syncing"
+                          ? "Обновляется…"
+                          : dataMode === "live"
+                          ? "Перепроверить ФЛК"
+                          : "Обновить"}
+                      </span>
                     </motion.button>
 
                     <motion.button
@@ -456,89 +540,91 @@ export function TransfersScreen() {
                       )}
                     </motion.button>
 
-                    {/* Локальный поповер «Тест сбоя» для шлюзов этого потока */}
-                    <div className="relative" ref={faultRef}>
-                      <motion.button
-                        type="button"
-                        whileTap={TAP_SCALE.button}
-                        transition={SPRINGS.tactile}
-                        onClick={() => setFaultMenuOpen((v) => !v)}
-                        className={`inline-flex h-8 items-center gap-1.5 rounded-[8px] px-2.5 text-[12.5px] font-medium transition-colors ${
-                          selected.status === "buffering"
-                            ? "bg-[#D97706]/[0.1] text-[#9A5B06] hover:bg-[#D97706]/[0.16]"
-                            : "btn-agro-secondary"
-                        }`}
-                      >
-                        <AlertTriangle className="h-3.5 w-3.5" />
-                        <span>Тест сбоя</span>
-                      </motion.button>
+                    {/* Локальный поповер «Тест сбоя» (только в демо-режиме) */}
+                    {dataMode === "demo" && (
+                      <div className="relative" ref={faultRef}>
+                        <motion.button
+                          type="button"
+                          whileTap={TAP_SCALE.button}
+                          transition={SPRINGS.tactile}
+                          onClick={() => setFaultMenuOpen((v) => !v)}
+                          className={`inline-flex h-8 items-center gap-1.5 rounded-[8px] px-2.5 text-[12.5px] font-medium transition-colors ${
+                            selected.status === "buffering"
+                              ? "bg-[#D97706]/[0.1] text-[#9A5B06] hover:bg-[#D97706]/[0.16]"
+                              : "btn-agro-secondary"
+                          }`}
+                        >
+                          <AlertTriangle className="h-3.5 w-3.5" />
+                          <span>Тест сбоя</span>
+                        </motion.button>
 
-                      <AnimatePresence>
-                        {faultMenuOpen && (
-                          <motion.div
-                            initial={{ opacity: 0, y: 6, scale: 0.97 }}
-                            animate={{ opacity: 1, y: 0, scale: 1 }}
-                            exit={{ opacity: 0, y: 4, scale: 0.98 }}
-                            transition={TRANSITIONS.dialogEnter}
-                            className="porcelain-elevated absolute right-0 top-[38px] z-30 w-[300px] rounded-[14px] p-3"
-                          >
-                            <div className="mb-2 text-[12px] font-medium text-[#141A17]">
-                              Имитация состояния шлюзов потока
-                            </div>
-                            <div className="space-y-2.5">
-                              {selectedGisNodes.map((g) => (
-                                <div key={g.id} className="space-y-1.5">
-                                  <div className="flex items-center justify-between text-[12px]">
-                                    <span className="inline-flex items-center gap-1.5 font-medium text-[#141A17]">
-                                      <GisAssetIcon id={g.id} size={20} />
-                                      {g.fullName}
-                                    </span>
-                                    {g.queuedCount > 0 && g.health !== "down" && (
-                                      <button
-                                        type="button"
-                                        onClick={() => replayOutboxForGis(g.id)}
-                                        className="text-[11px] font-medium text-[#0D7A32] hover:underline"
-                                      >
-                                        Выгрузить ({g.queuedCount})
-                                      </button>
-                                    )}
-                                  </div>
-                                  <div className="grid grid-cols-3 gap-1 rounded-[8px] bg-[#141A17]/[0.04] p-0.5">
-                                    {(
-                                      [
-                                        { h: "healthy", label: "Штатно" },
-                                        { h: "throttled", label: "Лимит 35%" },
-                                        { h: "down", label: "Сбой 503" },
-                                      ] as { h: GisHealth; label: string }[]
-                                    ).map((opt) => {
-                                      const active = g.health === opt.h;
-                                      return (
+                        <AnimatePresence>
+                          {faultMenuOpen && (
+                            <motion.div
+                              initial={{ opacity: 0, y: 6, scale: 0.97 }}
+                              animate={{ opacity: 1, y: 0, scale: 1 }}
+                              exit={{ opacity: 0, y: 4, scale: 0.98 }}
+                              transition={TRANSITIONS.dialogEnter}
+                              className="porcelain-elevated absolute right-0 top-[38px] z-30 w-[300px] rounded-[14px] p-3"
+                            >
+                              <div className="mb-2 text-[12px] font-medium text-[#141A17]">
+                                Имитация состояния шлюзов потока
+                              </div>
+                              <div className="space-y-2.5">
+                                {selectedGisNodes.map((g) => (
+                                  <div key={g.id} className="space-y-1.5">
+                                    <div className="flex items-center justify-between text-[12px]">
+                                      <span className="inline-flex items-center gap-1.5 font-medium text-[#141A17]">
+                                        <GisAssetIcon id={g.id} size={20} />
+                                        {g.fullName}
+                                      </span>
+                                      {g.queuedCount > 0 && g.health !== "down" && (
                                         <button
-                                          key={opt.h}
                                           type="button"
-                                          onClick={() => setGisHealth(g.id, opt.h)}
-                                          className={`rounded-[6px] py-1 text-[11px] font-medium transition-colors ${
-                                            active
-                                              ? opt.h === "down"
-                                                ? "bg-[#DC2626] text-white"
-                                                : opt.h === "throttled"
-                                                ? "bg-[#D97706] text-white"
-                                                : "bg-white text-[#141A17] shadow-xs"
-                                              : "text-[#4F5B54] hover:text-[#141A17]"
-                                          }`}
+                                          onClick={() => replayOutboxForGis(g.id)}
+                                          className="text-[11px] font-medium text-[#0D7A32] hover:underline"
                                         >
-                                          {opt.label}
+                                          Выгрузить ({g.queuedCount})
                                         </button>
-                                      );
-                                    })}
+                                      )}
+                                    </div>
+                                    <div className="grid grid-cols-3 gap-1 rounded-[8px] bg-[#141A17]/[0.04] p-0.5">
+                                      {(
+                                        [
+                                          { h: "healthy", label: "Штатно" },
+                                          { h: "throttled", label: "Лимит 35%" },
+                                          { h: "down", label: "Сбой 503" },
+                                        ] as { h: GisHealth; label: string }[]
+                                      ).map((opt) => {
+                                        const active = g.health === opt.h;
+                                        return (
+                                          <button
+                                            key={opt.h}
+                                            type="button"
+                                            onClick={() => setGisHealth(g.id, opt.h)}
+                                            className={`rounded-[6px] py-1 text-[11px] font-medium transition-colors ${
+                                              active
+                                                ? opt.h === "down"
+                                                  ? "bg-[#DC2626] text-white"
+                                                  : opt.h === "throttled"
+                                                  ? "bg-[#D97706] text-white"
+                                                  : "bg-white text-[#141A17] shadow-xs"
+                                                : "text-[#4F5B54] hover:text-[#141A17]"
+                                            }`}
+                                          >
+                                            {opt.label}
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
                                   </div>
-                                </div>
-                              ))}
-                            </div>
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </div>
+                                ))}
+                              </div>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </div>
+                    )}
 
                     {selected.isCustom && (
                       <motion.button
@@ -561,59 +647,144 @@ export function TransfersScreen() {
                 <TransferRouteSvg transfer={selected} />
               </div>
 
-              {/* Секция 3: Показатели потока без рамок + компактный живой график */}
+              {/* Секция 3: Показатели потока без рамок + график (Демо) или честная сводка ФЛК (Реальные данные) */}
               <div className="px-6 py-4">
-                <div className="mb-4 flex flex-wrap items-baseline gap-x-8 gap-y-2">
-                  <div>
-                    <div className="text-[11.5px] text-[#848F88]">Скорость потока</div>
-                    <div className="mt-0.5 flex items-baseline gap-1">
-                      <span className="font-display text-[20px] font-medium text-[#141A17]">
-                        <AnimatedNumber
-                          value={selected.effectiveRowsPerHour}
-                          contextKey={selected.id}
-                        />
-                      </span>
-                      <span className="text-[12px] text-[#848F88]">док/ч</span>
-                    </div>
-                  </div>
+                {dataMode === "live" ? (
+                  (() => {
+                    const trDocs = docs.filter((d) => selected.targetGis.includes(d.gisId));
+                    const okCount = trDocs.filter((d) => d.status === "delivered").length;
+                    const errCount = trDocs.filter((d) => d.status === "error").length;
+                    const okPct = trDocs.length > 0 ? Math.round((okCount / trDocs.length) * 100) : 0;
+                    return (
+                      <div className="space-y-3.5">
+                        <div className="flex flex-wrap items-baseline gap-x-8 gap-y-2">
+                          <div>
+                            <div className="text-[11.5px] text-[#848F88]">Строк в контуре</div>
+                            <div className="mt-0.5 flex items-baseline gap-1">
+                              <span className="font-display text-[20px] font-medium text-[#141A17]">
+                                <AnimatedNumber value={trDocs.length} contextKey={selected.id} />
+                              </span>
+                              <span className="text-[12px] text-[#848F88]">док.</span>
+                            </div>
+                          </div>
 
-                  <div>
-                    <div className="text-[11.5px] text-[#848F88]">Задержка</div>
-                    <div className="mt-0.5 font-display text-[20px] font-medium text-[#141A17]">
-                      {selected.lagMs > 0 ? (
-                        <AnimatedNumber
-                          value={selected.lagMs}
-                          contextKey={selected.id}
-                          suffix=" мс"
-                        />
-                      ) : (
-                        "—"
-                      )}
-                    </div>
-                  </div>
+                          <div>
+                            <div className="text-[11.5px] text-[#848F88]">Готовы к экспорту</div>
+                            <div className="mt-0.5 font-display text-[20px] font-medium text-[#0D7A32]">
+                              <AnimatedNumber
+                                value={selected.flkPassPct}
+                                contextKey={selected.id}
+                                decimals={1}
+                                suffix="%"
+                                format={(n) => n.toFixed(1).replace(".", ",")}
+                              />
+                            </div>
+                          </div>
 
-                  <div>
-                    <div className="text-[11.5px] text-[#848F88]">Прошли ФЛК с 1-го раза</div>
-                    <div className="mt-0.5 font-display text-[20px] font-medium text-[#0D7A32]">
-                      <AnimatedNumber
-                        value={selected.flkPassPct}
-                        contextKey={selected.id}
-                        decimals={1}
-                        suffix="%"
-                        format={(n) => n.toFixed(1).replace(".", ",")}
-                      />
-                    </div>
-                  </div>
+                          <div>
+                            <div className="text-[11.5px] text-[#848F88]">В карантине ФЛК</div>
+                            <div className="mt-0.5 font-display text-[20px] font-medium text-[#B42318]">
+                              <AnimatedNumber value={errCount} contextKey={selected.id} />
+                            </div>
+                          </div>
 
-                  <div>
-                    <div className="text-[11.5px] text-[#848F88]">Последний обмен</div>
-                    <div className="mt-0.5 text-[14px] font-medium text-[#141A17]">
-                      {selected.lastSyncAt}
-                    </div>
-                  </div>
-                </div>
+                          <div>
+                            <div className="text-[11.5px] text-[#848F88]">Последний разбор</div>
+                            <div className="mt-0.5 text-[14px] font-medium text-[#141A17]">
+                              {selected.lastSyncAt}
+                            </div>
+                          </div>
+                        </div>
 
-                <DarkThroughputChart compact filterGisIds={selected.targetGis} />
+                        <div className="rounded-[12px] bg-[#141A17]/[0.024] p-3">
+                          <div className="mb-1.5 flex items-center justify-between text-[11.5px]">
+                            <span className="text-[#4F5B54]">
+                              Валидация реального файла: <strong className="text-[#0D7A32]">{okCount} валидных</strong> ·{" "}
+                              <strong className={errCount > 0 ? "text-[#B42318]" : "text-[#4F5B54]"}>
+                                {errCount} в карантине
+                              </strong>
+                            </span>
+                            {errCount > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => navigateToRegistryFiltered({ status: "error" })}
+                                className="font-medium text-[#0D7A32] hover:underline"
+                              >
+                                Разобрать в реестре →
+                              </button>
+                            )}
+                          </div>
+                          <div className="flex h-2 w-full overflow-hidden rounded-full bg-[#141A17]/[0.08]">
+                            <div
+                              className="h-full bg-[#16A23A] transition-all duration-300"
+                              style={{ width: `${okPct}%` }}
+                            />
+                            {errCount > 0 && (
+                              <div
+                                className="h-full bg-[#DC2626]/80 transition-all duration-300"
+                                style={{ width: `${100 - okPct}%` }}
+                              />
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()
+                ) : (
+                  <>
+                    <div className="mb-4 flex flex-wrap items-baseline gap-x-8 gap-y-2">
+                      <div>
+                        <div className="text-[11.5px] text-[#848F88]">Скорость потока</div>
+                        <div className="mt-0.5 flex items-baseline gap-1">
+                          <span className="font-display text-[20px] font-medium text-[#141A17]">
+                            <AnimatedNumber
+                              value={selected.effectiveRowsPerHour}
+                              contextKey={selected.id}
+                            />
+                          </span>
+                          <span className="text-[12px] text-[#848F88]">док/ч</span>
+                        </div>
+                      </div>
+
+                      <div>
+                        <div className="text-[11.5px] text-[#848F88]">Задержка</div>
+                        <div className="mt-0.5 font-display text-[20px] font-medium text-[#141A17]">
+                          {selected.lagMs > 0 ? (
+                            <AnimatedNumber
+                              value={selected.lagMs}
+                              contextKey={selected.id}
+                              suffix=" мс"
+                            />
+                          ) : (
+                            "—"
+                          )}
+                        </div>
+                      </div>
+
+                      <div>
+                        <div className="text-[11.5px] text-[#848F88]">Прошли ФЛК с 1-го раза</div>
+                        <div className="mt-0.5 font-display text-[20px] font-medium text-[#0D7A32]">
+                          <AnimatedNumber
+                            value={selected.flkPassPct}
+                            contextKey={selected.id}
+                            decimals={1}
+                            suffix="%"
+                            format={(n) => n.toFixed(1).replace(".", ",")}
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <div className="text-[11.5px] text-[#848F88]">Последний обмен</div>
+                        <div className="mt-0.5 text-[14px] font-medium text-[#141A17]">
+                          {selected.lastSyncAt}
+                        </div>
+                      </div>
+                    </div>
+
+                    <DarkThroughputChart compact filterGisIds={selected.targetGis} />
+                  </>
+                )}
               </div>
 
               {/* Секция 4: Последние 4 события этого потока */}

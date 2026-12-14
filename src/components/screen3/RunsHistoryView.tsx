@@ -2,11 +2,25 @@ import { KlArrowRight, KlLayers } from "@/components/icons";
 import { useAgro } from "@/store/AgroContext";
 
 export function RunsHistoryView() {
-  const { runsHistory, navigateToRegistryFiltered } = useAgro();
+  const { dataMode, profile, runsHistory, navigateToRegistryFiltered } = useAgro();
+
+  const visibleRuns = runsHistory.filter((run) => {
+    if (profile === "all") return true;
+    if (profile === "crop") return run.byGis.zerno + run.byGis.semena + run.byGis.zemlya > 0;
+    return run.byGis.vetis > 0;
+  });
+
+  if (visibleRuns.length === 0) {
+    return (
+      <div className="py-10 text-center text-[13px] text-[#848F88]">
+        Нет загрузок по выбранному контуру хозяйства
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-2.5">
-      {runsHistory.map((run) => {
+      {visibleRuns.map((run) => {
         const delivPct = Math.round((run.delivered / Math.max(1, run.totalRows)) * 100);
         const queuedPct = Math.round((run.queued / Math.max(1, run.totalRows)) * 100);
         const errPct = Math.max(0, 100 - delivPct - queuedPct);
@@ -68,7 +82,7 @@ export function RunsHistoryView() {
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2 font-mono-num text-[11px]">
                 <div className="flex flex-wrap items-center gap-3">
                   <span className="text-[#0F7A32]">
-                    Доставлено: {run.delivered.toLocaleString("ru-RU")}
+                    {dataMode === "live" ? "Валидны:" : "Доставлено:"} {run.delivered.toLocaleString("ru-RU")}
                   </span>
                   {run.queued > 0 && (
                     <span className="text-amber-700">В очереди: {run.queued.toLocaleString("ru-RU")}</span>

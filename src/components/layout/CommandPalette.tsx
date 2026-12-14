@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { Keyboard, Moon, Plus, ScrollText, ShieldCheck, SlidersHorizontal, Sun } from "lucide-react";
+import { ArrowLeftRight, Keyboard, Moon, Plus, ScrollText, ShieldCheck, SlidersHorizontal, Sun } from "lucide-react";
 import {
   KlDatabase,
   KlGitBranch,
@@ -24,6 +24,8 @@ interface CmdItem {
 
 export function CommandPalette() {
   const {
+    dataMode,
+    setDataMode,
     theme,
     toggleTheme,
     commandOpen,
@@ -57,6 +59,14 @@ export function CommandPalette() {
 
   const allItems = useMemo<CmdItem[]>(() => {
     const items: CmdItem[] = [
+      {
+        id: "act-mode-toggle",
+        group: "Быстрые действия",
+        label: dataMode === "demo" ? "Переключить на реальные данные" : "Переключить на демо-режим",
+        meta: dataMode === "demo" ? "Рабочий режим без моков (CSV/JSON, ФЛК, экспорт XML)" : "Интерактивный демо-контур Кубань-Агро",
+        icon: <ArrowLeftRight className="h-3.5 w-3.5" />,
+        run: () => setDataMode(dataMode === "demo" ? "live" : "demo"),
+      },
       {
         id: "act-create-transfer",
         group: "Быстрые действия",
@@ -107,7 +117,7 @@ export function CommandPalette() {
         id: "nav-registry",
         group: "Разделы",
         label: "Реестр и карантин",
-        meta: "Партии, СДИЗ, ВСД и пакетная подпись УКЭП",
+        meta: "Партии, СДИЗ, ВСД и экспорт пакетов ФГИС",
         shortcut: "4",
         icon: <KlTable size={15} />,
         run: () => setScreen("registry"),
@@ -125,24 +135,28 @@ export function CommandPalette() {
         id: "act-mchd",
         group: "Быстрые действия",
         label: "Подпись УКЭП и доверенность МЧД 003",
-        meta: "Проверка полномочий КриптоПро DSS в реестре ФНС",
+        meta: dataMode === "live" ? "Загрузка XML МЧД и проверка ИНН хозяйства" : "Проверка полномочий КриптоПро DSS в реестре ФНС",
         icon: <ShieldCheck className="h-3.5 w-3.5" />,
         run: () => setMchdModalOpen(true),
       },
-      {
-        id: "act-diag",
-        group: "Быстрые действия",
-        label: "Проверка отказов и нагрузочный прогон",
-        meta: "Имитация сбоя 503 и пикового объёма уборочной",
-        shortcut: "D",
-        icon: <SlidersHorizontal className="h-3.5 w-3.5" />,
-        run: () => setDiagnosticsOpen(true),
-      },
+      ...(dataMode === "demo"
+        ? [
+            {
+              id: "act-diag",
+              group: "Быстрые действия",
+              label: "Проверка отказов и нагрузочный прогон",
+              meta: "Имитация сбоя 503 и пикового объёма уборочной",
+              shortcut: "D",
+              icon: <SlidersHorizontal className="h-3.5 w-3.5" />,
+              run: () => setDiagnosticsOpen(true),
+            },
+          ]
+        : []),
       {
         id: "act-shortcuts",
         group: "Быстрые действия",
         label: "Горячие клавиши",
-        meta: "Навигация 1–4, ↑/↓, L, D",
+        meta: "Навигация 1–4, ↑/↓, L",
         shortcut: "?",
         icon: <Keyboard className="h-3.5 w-3.5" />,
         run: () => setShortcutsOpen(true),
@@ -162,7 +176,10 @@ export function CommandPalette() {
         id: `tr-${tr.id}`,
         group: "Трансферы",
         label: `${tr.code} · ${tr.name}`,
-        meta: `${tr.modeLabel} · задержка ${tr.lagMs} мс`,
+        meta:
+          dataMode === "live"
+            ? `${tr.modeLabel} · строк: ${tr.totalTransferred}`
+            : `${tr.modeLabel} · задержка ${tr.lagMs} мс`,
         icon: <KlWorkflow size={15} />,
         run: () => {
           setScreen("transfers");
@@ -171,10 +188,10 @@ export function CommandPalette() {
       });
     });
 
-    endpoints.slice(0, 6).forEach((ep) => {
+    endpoints.forEach((ep) => {
       items.push({
         id: `ep-${ep.id}`,
-        group: "Эндпоинты",
+        group: "Подключения",
         label: ep.name,
         meta: `${ep.protocol} · ${ep.host}`,
         icon: <KlDatabase size={15} />,
@@ -182,7 +199,7 @@ export function CommandPalette() {
       });
     });
 
-    docs.slice(0, 6).forEach((d) => {
+    docs.forEach((d) => {
       items.push({
         id: `doc-${d.id}`,
         group: "Документы",
@@ -198,6 +215,10 @@ export function CommandPalette() {
 
     return items;
   }, [
+    dataMode,
+    setDataMode,
+    theme,
+    toggleTheme,
     transfers,
     endpoints,
     docs,

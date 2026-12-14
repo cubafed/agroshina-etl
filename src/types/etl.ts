@@ -10,8 +10,46 @@ export type DocEntityType = "СДИЗ" | "Партия" | "ВСД" | "Поле" 
 export type DocStatus = "delivered" | "queued" | "error";
 export type TemplateId = "grain_shipment" | "field_sowing" | "livestock_vsd";
 
+export type DataMode = "demo" | "live";
+
 export type TransferStatus = "active" | "paused" | "buffering" | "syncing" | "error";
 export type TransferMode = "cdc" | "snapshot_cdc" | "batch";
+
+export interface Raw1CRow {
+  rowIndex: number;
+  docNumber: string;
+  docDate?: string;
+  profile?: "crop" | "livestock";
+  gisTarget?: GisId;
+  entityType?: DocEntityType;
+  cultureOrProduct: string;
+  weightKg: number;
+  moistureOrTemp: number;
+  vehiclePlate: string;
+  fieldOrSite: string;
+  receiverInn?: string;
+  tareExpiry?: string;
+  quarantineUntil?: string;
+  extraFields?: Record<string, string>;
+}
+
+export interface DocFlkViolation {
+  code: string;
+  ruleId?: string;
+  field: "weightKg" | "vehiclePlate" | "moistureOrTemp" | "cultureOrProduct" | "fieldOrSite";
+  message: string;
+  suggestedFixValue: string | number;
+  suggestedFixLabel: string;
+}
+
+export type EndpointProbeStatus =
+  | "unchecked"
+  | "http_ok"
+  | "http_auth_required"
+  | "http_error"
+  | "cors_opaque"
+  | "timeout"
+  | "network_error";
 
 export type EventTag = "ПОТОК" | "ФЛК" | "ПОДПИСЬ" | "КВИТАНЦИЯ" | "БУФЕР";
 
@@ -113,6 +151,10 @@ export interface EndpointConfig {
   docsToday: number;
   queuedCount: number;
   version: string;
+  probeStatus?: EndpointProbeStatus;
+  httpStatus?: number;
+  probeNote?: string;
+  isCustom?: boolean;
 }
 
 export interface MappingRule {
@@ -190,6 +232,14 @@ export interface DocRecord {
     suggestedFixValue: string | number;
     suggestedFixLabel: string;
   };
+  rawSource?: Raw1CRow;
+  docDate?: string;
+  receiverInn?: string;
+  canonicalCode?: string;
+  canonicalLabel?: string;
+  tareExpiry?: string;
+  quarantineUntil?: string;
+  flkViolations?: DocFlkViolation[];
   receiptUuid?: string;
   signedAt?: string;
   createdAt: string;
@@ -198,7 +248,7 @@ export interface DocRecord {
 export interface RunHistoryItem {
   id: string;
   label: string;
-  origin: "simulation" | "csv_demo" | "csv_upload";
+  origin: "simulation" | "csv_demo" | "csv_upload" | "real_import";
   profile: FarmProfile;
   mode: RunMode;
   totalRows: number;

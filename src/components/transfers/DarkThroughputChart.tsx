@@ -170,15 +170,22 @@ export function DarkThroughputChart({ compact = false, filterGisIds }: DarkThrou
           {/* Плавные кривые и заливка */}
           {visibleSeries.map((s) => {
             const isDim = isolatedGis !== null && isolatedGis !== s.id;
+            const areaPath = buildAreaPath(s.id);
+            const smoothPath = buildSmoothPath(s.id);
+            if (!smoothPath || !areaPath) return null;
             return (
               <g key={s.id} style={{ opacity: isDim ? 0.14 : 1, transition: "opacity 180ms ease" }}>
                 <motion.path
-                  animate={{ d: buildAreaPath(s.id) }}
+                  initial={false}
+                  d={areaPath}
+                  animate={{ d: areaPath }}
                   transition={{ duration: 0.34, ease: EASE.out }}
                   fill={`url(#porcelain-area-${s.id})`}
                 />
                 <motion.path
-                  animate={{ d: buildSmoothPath(s.id) }}
+                  initial={false}
+                  d={smoothPath}
+                  animate={{ d: smoothPath }}
                   transition={{ duration: 0.34, ease: EASE.out }}
                   fill="none"
                   stroke={s.color}

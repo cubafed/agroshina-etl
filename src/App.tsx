@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AnimatePresence, MotionConfig, motion } from "framer-motion";
+import { MotionConfig, motion } from "framer-motion";
 import { EndpointsScreen } from "@/components/endpoints/EndpointsScreen";
 import { CommandPalette } from "@/components/layout/CommandPalette";
 import { CreateTransferModal } from "@/components/transfers/CreateTransferModal";
@@ -43,12 +43,10 @@ function AppShell() {
           <TopHeader />
 
           <main className="mt-1">
-            <AnimatePresence mode="wait">
-              {screen === "transfers" && <TransfersScreen key="transfers" />}
-              {screen === "endpoints" && <EndpointsScreen key="endpoints" />}
-              {screen === "schemas" && <MappingScreen key="schemas" />}
-              {screen === "registry" && <RegistryScreen key="registry" />}
-            </AnimatePresence>
+            {screen === "transfers" && <TransfersScreen key="transfers" />}
+            {screen === "endpoints" && <EndpointsScreen key="endpoints" />}
+            {screen === "schemas" && <MappingScreen key="schemas" />}
+            {screen === "registry" && <RegistryScreen key="registry" />}
           </main>
         </div>
       </motion.div>

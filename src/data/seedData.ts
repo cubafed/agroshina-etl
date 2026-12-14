@@ -125,7 +125,7 @@ export const SANDBOX_PRESETS: Record<TemplateId, { clean: SandboxInputRow; dirty
       moistureOrTemp: 13.4,
       vehiclePlate: "а 774 мр 23",
       fieldOrSite: "Поле №14-Юг (23:15:0401001:48)",
-      receiverInn: "2310094821",
+      receiverInn: "2310094820",
     },
     dirty: {
       templateId: "grain_shipment",
@@ -145,7 +145,7 @@ export const SANDBOX_PRESETS: Record<TemplateId, { clean: SandboxInputRow; dirty
       moistureOrTemp: 12.1,
       vehiclePlate: "в 312 ек 31",
       fieldOrSite: "Поле №14-Юг (31:05:0102003:45)",
-      receiverInn: "3105001234",
+      receiverInn: "3105001230",
     },
     dirty: {
       templateId: "field_sowing",
@@ -165,7 +165,7 @@ export const SANDBOX_PRESETS: Record<TemplateId, { clean: SandboxInputRow; dirty
       moistureOrTemp: 4.2,
       vehiclePlate: "к 102 ав 61",
       fieldOrSite: "МТФ-2 (GUID: RU-61-0048192)",
-      receiverInn: "6164091120",
+      receiverInn: "6164091128",
     },
     dirty: {
       templateId: "livestock_vsd",

@@ -1,33 +1,68 @@
 import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
-import { Plus, RefreshCw } from "lucide-react";
+import { Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { KlDatabaseDuotone, KlX } from "@/components/icons";
 import { CopyBadge } from "@/components/ui/CopyBadge";
 import { GisAssetIcon } from "@/components/ui/GisAssetIcon";
 import { BACKDROP_VARIANTS, DIALOG_VARIANTS, PAGE_VARIANTS, SPRINGS, TAP_SCALE } from "@/lib/motion";
 import { useAgro } from "@/store/AgroContext";
-import type { FarmProfile } from "@/types/etl";
+import type { EndpointConfig, FarmProfile, GisId, SourceId } from "@/types/etl";
 
 export function EndpointsScreen() {
   const {
+    dataMode,
     endpoints,
     profile,
     pingingEndpointId,
     pingEndpoint,
     addEndpoint,
+    updateEndpoint,
+    deleteEndpoint,
     toggleGisOutage,
   } = useAgro();
 
   const [roleFilter, setRoleFilter] = useState<"all" | "source" | "target">("all");
-  const [createOpen, setCreateOpen] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   const [formKind, setFormKind] = useState<"source" | "target">("source");
-  const [formName, setFormName] = useState("1С:Бухгалтерия с/х (Филиал-Север)");
+  const [formName, setFormName] = useState("");
   const [formProtocol, setFormProtocol] = useState("OData v3 / HTTPS");
-  const [formHost, setFormHost] = useState("odata-north.kuban-agro.local/erp");
+  const [formHost, setFormHost] = useState("");
   const [formAuth, setFormAuth] = useState("Сервисный токен + TLS 1.3");
   const [formProfile, setFormProfile] = useState<FarmProfile>("crop");
+  const [formGisId, setFormGisId] = useState<GisId>("zerno");
+  const [formSourceId, setFormSourceId] = useState<SourceId>("1c_erp");
+  const [formVersion, setFormVersion] = useState("1С 8.3 · OData");
+
+  const openCreateModal = () => {
+    setEditingId(null);
+    setFormKind("source");
+    setFormName(dataMode === "live" ? "1С:Бухгалтерия (Мой контур)" : "1С:Бухгалтерия с/х (Филиал-Север)");
+    setFormProtocol("OData v3 / HTTPS");
+    setFormHost(dataMode === "live" ? "https://erp.example.ru/odata/standard.odata" : "odata-north.kuban-agro.local/erp");
+    setFormAuth("Сервисный токен + TLS 1.3");
+    setFormProfile("crop");
+    setFormGisId("zerno");
+    setFormSourceId("1c_erp");
+    setFormVersion("1С 8.3 · OData");
+    setModalOpen(true);
+  };
+
+  const openEditModal = (ep: EndpointConfig) => {
+    setEditingId(ep.id);
+    setFormKind(ep.kind);
+    setFormName(ep.name);
+    setFormProtocol(ep.protocol);
+    setFormHost(ep.host);
+    setFormAuth(ep.authType);
+    setFormProfile(ep.profile);
+    setFormGisId(ep.gisId ?? "zerno");
+    setFormSourceId(ep.sourceId ?? "1c_erp");
+    setFormVersion(ep.version);
+    setModalOpen(true);
+  };
 
   const visible = useMemo(
     () =>
@@ -40,29 +75,103 @@ export function EndpointsScreen() {
   );
 
   const sourceCount = useMemo(
-    () => endpoints.filter((e) => e.kind === "source" && (profile === "all" || e.profile === "all" || e.profile === profile)).length,
+    () =>
+      endpoints.filter(
+        (e) => e.kind === "source" && (profile === "all" || e.profile === "all" || e.profile === profile)
+      ).length,
     [endpoints, profile]
   );
   const targetCount = useMemo(
-    () => endpoints.filter((e) => e.kind === "target" && (profile === "all" || e.profile === "all" || e.profile === profile)).length,
+    () =>
+      endpoints.filter(
+        (e) => e.kind === "target" && (profile === "all" || e.profile === "all" || e.profile === profile)
+      ).length,
     [endpoints, profile]
   );
 
-  const handleCreate = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formName.trim() || !formHost.trim()) return;
-    addEndpoint({
+    const payload = {
       kind: formKind,
       name: formName.trim(),
-      protocol: formProtocol.trim(),
+      protocol: formProtocol.trim() || "HTTPS / REST",
       host: formHost.trim(),
-      authType: formAuth.trim(),
+      authType: formAuth.trim() || "TLS 1.3",
       profile: formProfile,
-      gisId: formKind === "target" ? "zerno" : undefined,
-      sourceId: formKind === "source" ? "1c_erp" : undefined,
-      version: formKind === "source" ? "1С 8.3 · OData" : "API v2",
-    });
-    setCreateOpen(false);
+      gisId: formKind === "target" ? formGisId : undefined,
+      sourceId: formKind === "source" ? formSourceId : undefined,
+      version: formVersion.trim() || (formKind === "source" ? "1С 8.3 · OData" : "API v2"),
+    };
+    if (editingId) {
+      updateEndpoint(editingId, payload);
+    } else {
+      addEndpoint(payload);
+    }
+    setModalOpen(false);
+  };
+
+  const renderLiveStatus = (ep: EndpointConfig) => {
+    const st = ep.probeStatus ?? (ep.latencyMs > 0 ? "http_ok" : "unchecked");
+    if (st === "http_ok") {
+      return (
+        <div>
+          <span className="inline-flex items-center gap-2 text-[12.5px] text-[#141A17]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#16A23A]" />
+            <span className="font-mono-num">{ep.latencyMs}</span>
+            <span className="text-[#848F88]">мс</span>
+          </span>
+          {ep.probeNote && (
+            <div className="mt-0.5 max-w-[200px] truncate text-[11px] text-[#0D7A32]">{ep.probeNote}</div>
+          )}
+        </div>
+      );
+    }
+    if (st === "http_auth_required") {
+      return (
+        <div>
+          <span className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#D97706]/[0.09] px-2 py-0.5 text-[12px] font-medium text-[#9A5B06]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#D97706]" />
+            Требуется ключ · {ep.latencyMs} мс
+          </span>
+          {ep.probeNote && (
+            <div className="mt-0.5 max-w-[200px] truncate text-[11px] text-[#848F88]">{ep.probeNote}</div>
+          )}
+        </div>
+      );
+    }
+    if (st === "cors_opaque") {
+      return (
+        <div>
+          <span className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#2563EB]/[0.08] px-2 py-0.5 text-[12px] font-medium text-[#1D4ED8]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB]" />
+            Доступен (CORS) · {ep.latencyMs} мс
+          </span>
+          {ep.probeNote && (
+            <div className="mt-0.5 max-w-[200px] truncate text-[11px] text-[#848F88]">{ep.probeNote}</div>
+          )}
+        </div>
+      );
+    }
+    if (st === "http_error" || st === "network_error" || st === "timeout") {
+      return (
+        <div>
+          <span className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#DC2626]/[0.085] px-2 py-0.5 text-[12px] font-medium text-[#B42318]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#DC2626]" />
+            {st === "timeout" ? "Таймаут" : st === "http_error" ? "HTTP ошибка" : "Нет ответа"}
+          </span>
+          {ep.probeNote && (
+            <div className="mt-0.5 max-w-[200px] truncate text-[11px] text-[#848F88]">{ep.probeNote}</div>
+          )}
+        </div>
+      );
+    }
+    return (
+      <span className="inline-flex items-center gap-2 text-[12px] text-[#848F88]">
+        <span className="h-1.5 w-1.5 rounded-full bg-[#848F88]/50" />
+        <span>Не проверялся</span>
+      </span>
+    );
   };
 
   return (
@@ -114,7 +223,7 @@ export function EndpointsScreen() {
             type="button"
             whileTap={TAP_SCALE.button}
             transition={SPRINGS.tactile}
-            onClick={() => setCreateOpen(true)}
+            onClick={openCreateModal}
             className="btn-agro-primary inline-flex h-8 items-center gap-1.5 rounded-[8px] px-3.5 text-[12.5px] font-medium text-white"
           >
             <Plus className="h-3.5 w-3.5" />
@@ -131,7 +240,9 @@ export function EndpointsScreen() {
                 <th className="whitespace-nowrap px-3 font-medium">Тип</th>
                 <th className="whitespace-nowrap px-3 font-medium">Протокол и адрес</th>
                 <th className="whitespace-nowrap px-3 font-medium">Авторизация</th>
-                <th className="whitespace-nowrap px-3 font-medium">Состояние</th>
+                <th className="whitespace-nowrap px-3 font-medium">
+                  {dataMode === "live" ? "Проверка HTTP" : "Состояние"}
+                </th>
                 <th className="whitespace-nowrap px-5 text-right font-medium">Действия</th>
               </tr>
             </thead>
@@ -180,7 +291,9 @@ export function EndpointsScreen() {
                     <td className="px-3 py-3.5 text-[12.5px] text-[#4F5B54]">{ep.authType}</td>
 
                     <td className="whitespace-nowrap px-3 py-3.5">
-                      {ep.status === "connected" ? (
+                      {dataMode === "live" ? (
+                        renderLiveStatus(ep)
+                      ) : ep.status === "connected" ? (
                         <span className="inline-flex items-center gap-2 text-[12.5px] text-[#141A17]">
                           <span className="h-1.5 w-1.5 rounded-full bg-[#16A23A]" />
                           <span className="font-mono-num">{ep.latencyMs}</span>
@@ -200,8 +313,8 @@ export function EndpointsScreen() {
                     </td>
 
                     <td className="whitespace-nowrap px-5 py-3.5 text-right">
-                      <div className="inline-flex items-center gap-1.5">
-                        {ep.gisId && (
+                      <div className="inline-flex items-center gap-1">
+                        {dataMode === "demo" && ep.gisId && (
                           <button
                             type="button"
                             onClick={() => toggleGisOutage(ep.gisId!)}
@@ -225,6 +338,26 @@ export function EndpointsScreen() {
                           />
                           <span>{pinging ? "Проверка…" : "Проверить связь"}</span>
                         </button>
+                        {dataMode === "live" && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(ep)}
+                              title="Редактировать подключение"
+                              className="flex h-7 w-7 items-center justify-center rounded-[7px] text-[#848F88] transition-colors hover:bg-[#141A17]/[0.05] hover:text-[#141A17]"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => deleteEndpoint(ep.id)}
+                              title="Удалить подключение"
+                              className="flex h-7 w-7 items-center justify-center rounded-[7px] text-[#848F88] transition-colors hover:bg-[#DC2626]/[0.08] hover:text-[#B42318]"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -235,21 +368,21 @@ export function EndpointsScreen() {
         </div>
       </section>
 
-      {/* Диалог добавления подключения */}
+      {/* Диалог добавления / редактирования подключения */}
       {createPortal(
         <AnimatePresence>
-          {createOpen && (
+          {modalOpen && (
             <>
               <motion.div
                 variants={BACKDROP_VARIANTS}
                 initial="initial"
                 animate="animate"
                 exit="exit"
-                onClick={() => setCreateOpen(false)}
+                onClick={() => setModalOpen(false)}
                 className="fixed inset-0 z-[75] bg-[#141A17]/[0.18] backdrop-blur-[4px]"
               />
               <motion.form
-                onSubmit={handleCreate}
+                onSubmit={handleSubmit}
                 variants={DIALOG_VARIANTS}
                 initial="initial"
                 animate="animate"
@@ -259,7 +392,7 @@ export function EndpointsScreen() {
                 <div className="flex items-center justify-between border-b border-[#141A17]/[0.075] pb-3.5">
                   <div>
                     <h2 className="font-display text-[16px] font-medium text-[#141A17]">
-                      Новое подключение
+                      {editingId ? "Редактировать подключение" : "Новое подключение"}
                     </h2>
                     <p className="text-[12px] text-[#4F5B54]">
                       База 1С, весовой пост или шлюз государственной системы
@@ -267,7 +400,7 @@ export function EndpointsScreen() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => setCreateOpen(false)}
+                    onClick={() => setModalOpen(false)}
                     className="flex h-7 w-7 items-center justify-center rounded-[8px] text-[#848F88] hover:bg-[#141A17]/[0.05] hover:text-[#141A17]"
                   >
                     <KlX size={14} />
@@ -292,15 +425,46 @@ export function EndpointsScreen() {
                     ))}
                   </div>
 
-                  <label className="block">
-                    <span className="mb-1 block text-[12px] font-medium text-[#4F5B54]">Название</span>
-                    <input
-                      type="text"
-                      value={formName}
-                      onChange={(e) => setFormName(e.target.value)}
-                      className="w-full rounded-[9px] border border-[#141A17]/[0.12] bg-white px-3 py-2 text-[13px] text-[#141A17] outline-none focus:border-[#16A23A]"
-                    />
-                  </label>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <label className="block">
+                      <span className="mb-1 block text-[12px] font-medium text-[#4F5B54]">Название</span>
+                      <input
+                        type="text"
+                        value={formName}
+                        onChange={(e) => setFormName(e.target.value)}
+                        className="w-full rounded-[9px] border border-[#141A17]/[0.12] bg-white px-3 py-2 text-[13px] text-[#141A17] outline-none focus:border-[#16A23A]"
+                      />
+                    </label>
+                    {formKind === "target" ? (
+                      <label className="block">
+                        <span className="mb-1 block text-[12px] font-medium text-[#4F5B54]">Контур ФГИС</span>
+                        <select
+                          value={formGisId}
+                          onChange={(e) => setFormGisId(e.target.value as GisId)}
+                          className="w-full rounded-[9px] border border-[#141A17]/[0.12] bg-white px-3 py-2 text-[12.5px] text-[#141A17] outline-none focus:border-[#16A23A]"
+                        >
+                          <option value="zerno">ФГИС «Зерно»</option>
+                          <option value="semena">ФГИС «Семеноводство»</option>
+                          <option value="zemlya">ЕФИС ЗСН (Земля)</option>
+                          <option value="vetis">ВетИС (Меркурий / Хорриот)</option>
+                        </select>
+                      </label>
+                    ) : (
+                      <label className="block">
+                        <span className="mb-1 block text-[12px] font-medium text-[#4F5B54]">Тип источника</span>
+                        <select
+                          value={formSourceId}
+                          onChange={(e) => setFormSourceId(e.target.value as SourceId)}
+                          className="w-full rounded-[9px] border border-[#141A17]/[0.12] bg-white px-3 py-2 text-[12.5px] text-[#141A17] outline-none focus:border-[#16A23A]"
+                        >
+                          <option value="1c_erp">1С:Агрокомплекс / ERP</option>
+                          <option value="scales">Весовой пост (КПП)</option>
+                          <option value="scouting">Агроскаутинг / Телематика</option>
+                          <option value="rfid_farm">СЕЛЭКС / RFID-ферма</option>
+                        </select>
+                      </label>
+                    )}
+                  </div>
 
                   <div className="grid grid-cols-2 gap-2.5">
                     <label className="block">
@@ -327,11 +491,14 @@ export function EndpointsScreen() {
                   </div>
 
                   <label className="block">
-                    <span className="mb-1 block text-[12px] font-medium text-[#4F5B54]">Адрес узла</span>
+                    <span className="mb-1 block text-[12px] font-medium text-[#4F5B54]">
+                      URL / адрес узла (для реальной HTTP-проверки)
+                    </span>
                     <input
                       type="text"
                       value={formHost}
                       onChange={(e) => setFormHost(e.target.value)}
+                      placeholder="https://api.zerno.mcx.gov.ru"
                       className="w-full rounded-[9px] border border-[#141A17]/[0.12] bg-white px-3 py-2 font-mono-num text-[12px] text-[#141A17] outline-none focus:border-[#16A23A]"
                     />
                   </label>
@@ -350,7 +517,7 @@ export function EndpointsScreen() {
                 <div className="mt-5 flex items-center justify-end gap-2 border-t border-[#141A17]/[0.075] pt-3.5">
                   <button
                     type="button"
-                    onClick={() => setCreateOpen(false)}
+                    onClick={() => setModalOpen(false)}
                     className="btn-agro-secondary h-8 rounded-[8px] px-3.5 text-[12.5px] font-medium"
                   >
                     Отмена
@@ -359,7 +526,7 @@ export function EndpointsScreen() {
                     type="submit"
                     className="btn-agro-primary h-8 rounded-[8px] px-4 text-[12.5px] font-medium text-white"
                   >
-                    Добавить
+                    {editingId ? "Сохранить" : "Добавить"}
                   </button>
                 </div>
               </motion.form>

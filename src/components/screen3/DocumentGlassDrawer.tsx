@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, Download } from "lucide-react";
 import {
   KlChevronRight,
   KlCircleCheck,
@@ -15,6 +15,7 @@ import {
 import { GisAssetIcon } from "@/components/ui/GisAssetIcon";
 import { CopyBadge } from "@/components/ui/CopyBadge";
 import { QrCodeSvg } from "./QrCodeSvg";
+import { downloadTextFile, generateSingleDocPackage } from "@/lib/exportPackages";
 import { SPRINGS } from "@/lib/motion";
 import { useAgro } from "@/store/AgroContext";
 import type { DocRecord } from "@/types/etl";
@@ -39,17 +40,24 @@ export function DocumentGlassDrawer({
   onClose,
   onSelectDoc,
 }: DocumentGlassDrawerProps) {
-  const { updateDocFieldAndSend } = useAgro();
+  const { dataMode, liveOrgProfile, updateDocFieldAndSend } = useAgro();
   const [viewMode, setViewMode] = useState<"visual" | "raw">("visual");
   const [editVal, setEditVal] = useState<string>("");
   const [dispatchStep, setDispatchStep] = useState<0 | 1 | 2 | 3>(0);
   const [selectedStageIdx, setSelectedStageIdx] = useState<number>(2);
+  const timersRef = useRef<number[]>([]);
+
+  const clearTimers = () => {
+    timersRef.current.forEach((id) => window.clearTimeout(id));
+    timersRef.current = [];
+  };
 
   const currentIdx = doc ? filteredDocs.findIndex((d) => d.id === doc.id) : -1;
   const prevDoc = currentIdx > 0 ? filteredDocs[currentIdx - 1] : null;
   const nextDoc = currentIdx >= 0 && currentIdx < filteredDocs.length - 1 ? filteredDocs[currentIdx + 1] : null;
 
   useEffect(() => {
+    clearTimers();
     if (!doc) return;
     setDispatchStep(0);
     setSelectedStageIdx(doc.status === "error" ? 2 : doc.status === "queued" ? 4 : 5);
@@ -58,6 +66,7 @@ export function DocumentGlassDrawer({
     } else {
       setEditVal("");
     }
+    return () => clearTimers();
   }, [doc]);
 
   useEffect(() => {
@@ -72,25 +81,63 @@ export function DocumentGlassDrawer({
     return () => window.removeEventListener("keydown", onKey);
   }, [doc, prevDoc, nextDoc, onClose, onSelectDoc]);
 
+  const buildPatch = (targetDoc: DocRecord) => {
+    const patch: Partial<
+      Pick<DocRecord, "vehiclePlate" | "moistureOrTemp" | "cultureOrProduct" | "fieldOrSite" | "weightKg">
+    > = {};
+    if (targetDoc.flkError) {
+      const f = targetDoc.flkError.field;
+      if (f === "moistureOrTemp" || f === "weightKg") {
+        const parsedNum = Number(editVal.replace(",", ".").trim());
+        patch[f] = Number.isFinite(parsedNum) ? parsedNum : Number(targetDoc.flkError.suggestedFixValue);
+      } else {
+        patch[f] = editVal.trim();
+      }
+    }
+    return patch;
+  };
+
   const handleDispatch = () => {
     if (!doc || dispatchStep > 0) return;
+    const patch = buildPatch(doc);
+
+    if (dataMode === "live") {
+      // Честная мгновенная перепроверка ФЛК без фейковых таймеров
+      updateDocFieldAndSend(doc.id, patch);
+      return;
+    }
+
     setDispatchStep(1);
-    window.setTimeout(() => setDispatchStep(2), 320);
-    window.setTimeout(() => {
+    const t1 = window.setTimeout(() => setDispatchStep(2), 320);
+    const t2 = window.setTimeout(() => {
       setDispatchStep(3);
-      const patch: Partial<Pick<DocRecord, "vehiclePlate" | "moistureOrTemp" | "cultureOrProduct" | "fieldOrSite" | "weightKg">> = {};
-      if (doc.flkError) {
-        const f = doc.flkError.field;
-        if (f === "moistureOrTemp" || f === "weightKg") {
-          const parsedNum = Number(editVal.replace(",", ".").trim());
-          patch[f] = Number.isFinite(parsedNum) && parsedNum > 0 ? parsedNum : Number(doc.flkError.suggestedFixValue);
-        } else {
-          patch[f] = editVal.trim() || String(doc.flkError.suggestedFixValue);
-        }
-      }
       updateDocFieldAndSend(doc.id, patch);
     }, 720);
+    timersRef.current.push(t1, t2);
   };
+
+  const singlePackage = useMemo(() => {
+    if (!doc) return null;
+    const pkg = generateSingleDocPackage(doc);
+    return {
+      ...pkg,
+      mime: pkg.format === "xml" ? "application/xml;charset=utf-8" : "application/json;charset=utf-8",
+    };
+  }, [doc]);
+
+  const qrPayload = useMemo(() => {
+    if (!doc) return "";
+    if (dataMode === "demo" && doc.receiptUuid) return doc.receiptUuid;
+    return [
+      "AGROSHINA",
+      doc.docNumber,
+      doc.gisId.toUpperCase(),
+      doc.canonicalCode ?? "NO_CODE",
+      doc.weightDisplay,
+      doc.vehiclePlate,
+      doc.receiverInn ?? liveOrgProfile.mchdInn,
+    ].join("|");
+  }, [doc, dataMode, liveOrgProfile.mchdInn]);
 
   const lineageStages = doc
     ? [
@@ -159,27 +206,7 @@ export function DocumentGlassDrawer({
 
   const activeStage = lineageStages[selectedStageIdx] ?? lineageStages[0];
 
-  const rawJson = doc
-    ? JSON.stringify(
-        {
-          doc_number: doc.docNumber,
-          run_id: doc.runId,
-          target_gis: GIS_NAMES[doc.gisId],
-          entity_type: doc.entityType,
-          product: doc.cultureOrProduct,
-          weight_kg: doc.weightKg,
-          weight_tons: Number((doc.weightKg / 1000).toFixed(3)),
-          quality_metric: doc.moistureOrTemp,
-          vehicle_plate: doc.vehiclePlate,
-          location_ref: doc.fieldOrSite,
-          status: doc.status.toUpperCase(),
-          receipt_uuid: doc.receiptUuid ?? null,
-          signed_at: doc.signedAt ?? null,
-        },
-        null,
-        2
-      )
-    : "";
+  const rawCode = singlePackage?.content ?? "";
 
   return createPortal(
     <AnimatePresence>
@@ -257,8 +284,8 @@ export function DocumentGlassDrawer({
               <div className="inline-flex rounded-[8px] border border-[#0F1713]/[0.09] bg-[#F0F5F2]/90 p-0.5">
                 {(
                   [
-                    { id: "visual", label: "Карточка и этапы" },
-                    { id: "raw", label: "Пакет JSON" },
+                    { id: "visual", label: dataMode === "live" ? "Проверка ФЛК" : "Карточка и этапы" },
+                    { id: "raw", label: singlePackage?.format === "xml" ? "Пакет XML" : "Пакет JSON" },
                   ] as const
                 ).map((t) => (
                   <button
@@ -291,7 +318,9 @@ export function DocumentGlassDrawer({
                 }`}
               >
                 {doc.status === "delivered"
-                  ? "Доставлено"
+                  ? dataMode === "live"
+                    ? "Валиден (готов)"
+                    : "Доставлено"
                   : doc.status === "queued"
                   ? "В очереди"
                   : "Карантин ФЛК"}
@@ -302,75 +331,138 @@ export function DocumentGlassDrawer({
             <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
               {viewMode === "raw" ? (
                 <div className="rounded-[12px] border border-[#0F1713]/[0.09] bg-[#F4F7F5] p-3.5 text-[11.5px] leading-relaxed text-[#28362F]">
-                  <div className="mb-2 flex items-center justify-between border-b border-[#0F1713]/[0.07] pb-2">
-                    <span className="font-mono-num text-[10.5px] text-[#7A8A82]">Канонический пакет JSON</span>
-                    <CopyBadge value={rawJson} label="Копировать JSON" className="text-[11px]" />
+                  <div className="mb-2 flex items-center justify-between gap-2 border-b border-[#0F1713]/[0.07] pb-2">
+                    <span className="font-mono-num text-[10.5px] text-[#7A8A82]">
+                      {singlePackage?.fileName ?? "package.json"}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <CopyBadge value={rawCode} label="Копировать" className="text-[11px]" />
+                      {singlePackage && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            downloadTextFile(singlePackage.fileName, singlePackage.content, singlePackage.mime)
+                          }
+                          className="inline-flex items-center gap-1 rounded-[6px] bg-[#16A23A]/14 px-2 py-0.5 text-[11px] font-medium text-[#0F7A32] hover:bg-[#16A23A]/22"
+                        >
+                          <Download className="h-3 w-3" />
+                          <span>Скачать</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
-                  <pre className="font-mono-num whitespace-pre-wrap break-all">{rawJson}</pre>
+                  <pre className="font-mono-num whitespace-pre-wrap break-all">{rawCode}</pre>
                 </div>
               ) : (
                 <>
-                  {/* Interactive Visual ETL Data Lineage Trace */}
-                  <div className="rounded-[12px] border border-[#0F1713]/[0.08] bg-white/65 p-3.5">
-                    <div className="mb-2.5 flex items-center justify-between">
-                      <span className="text-[10.5px] font-semibold uppercase tracking-wider text-[#7A8A82]">
-                        Этапы обработки (клик по этапу)
-                      </span>
-                      <span className="font-mono-num text-[10.5px] text-[#5B6B63]">
-                        {doc.status === "delivered" ? "Итого: 245 мс" : "Остановлен"}
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-6 gap-1">
-                      {lineageStages.map((st, idx) => {
-                        const sel = idx === selectedStageIdx;
-                        const tone =
-                          st.state === "ok"
-                            ? sel
-                              ? "border-[#16A23A]/60 bg-[#16A23A]/20 text-[#0F7A32]"
-                              : "border-[#16A23A]/22 bg-[#16A23A]/10 text-[#0F7A32]"
-                            : st.state === "error"
-                            ? sel
-                              ? "border-red-400/70 bg-red-500/22 text-red-700"
-                              : "border-red-400/30 bg-red-500/12 text-red-600"
-                            : st.state === "warn"
-                            ? sel
-                              ? "border-amber-400/70 bg-amber-500/22 text-amber-700"
-                              : "border-amber-400/30 bg-amber-500/12 text-amber-700"
-                            : sel
-                            ? "border-[#0F1713]/[0.20] bg-[#0F1713]/[0.07] text-[#28362F]"
-                            : "border-[#0F1713]/[0.08] bg-[#0F1713]/[0.025] text-[#7A8A82]";
-
-                        return (
-                          <button
-                            key={st.short}
-                            type="button"
-                            onClick={() => setSelectedStageIdx(idx)}
-                            className={`flex flex-col items-center rounded-[8px] border px-1 py-1.5 text-center transition ${tone}`}
-                          >
-                            <span className="font-mono-num text-[10px] font-semibold">{st.short}</span>
-                            <span className="mt-0.5 font-mono-num text-[9px] opacity-75">{st.ms}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    {activeStage && (
-                      <div className="mt-2.5 rounded-[8px] border border-[#0F1713]/[0.07] bg-[#F0F5F2]/90 px-3 py-2 text-[11.5px]">
-                        <div className="flex items-center justify-between">
-                          <span className="font-medium text-[#0F1713]">{activeStage.title}</span>
-                          <span className="font-mono-num text-[10.5px] text-[#5B6B63]">{activeStage.ms}</span>
-                        </div>
-                        <p className="mt-0.5 text-[11px] leading-relaxed text-[#4A5A52]">
-                          {activeStage.detail}
-                        </p>
+                  {/* В Live-режиме честный разбор ФЛК/НСИ без фейковых таймингов 245 мс */}
+                  {dataMode === "live" ? (
+                    <div className="rounded-[12px] border border-[#0F1713]/[0.08] bg-white/65 p-3.5">
+                      <div className="mb-2 flex items-center justify-between">
+                        <span className="text-[10.5px] font-semibold uppercase tracking-wider text-[#7A8A82]">
+                          Детерминированная проверка ФЛК и НСИ
+                        </span>
+                        <span
+                          className={`font-mono-num text-[10.5px] font-medium ${
+                            doc.status === "delivered" ? "text-[#0F7A32]" : "text-red-600"
+                          }`}
+                        >
+                          {doc.status === "delivered"
+                            ? "0 нарушений"
+                            : `${doc.flkViolations?.length ?? 1} наруш.`}
+                        </span>
                       </div>
-                    )}
-                  </div>
+
+                      <div className="space-y-1.5 text-[11.5px]">
+                        <div className="flex items-center justify-between rounded-[7px] bg-[#F0F5F2]/90 px-2.5 py-1.5">
+                          <span className="text-[#5B6B63]">Сопоставление НСИ:</span>
+                          <span className="font-mono-num font-medium text-[#0F1713]">
+                            {doc.canonicalCode ? `${doc.canonicalCode}` : "Не найдено в словаре"}
+                          </span>
+                        </div>
+                        {doc.receiverInn && (
+                          <div className="flex items-center justify-between rounded-[7px] bg-[#F0F5F2]/90 px-2.5 py-1.5">
+                            <span className="text-[#5B6B63]">ИНН получателя:</span>
+                            <span className="font-mono-num font-medium text-[#0F1713]">{doc.receiverInn}</span>
+                          </div>
+                        )}
+                        {doc.flkViolations && doc.flkViolations.length > 0 && (
+                          <div className="mt-2 space-y-1">
+                            {doc.flkViolations.map((v, idx) => (
+                              <div
+                                key={`${v.code}-${idx}`}
+                                className="rounded-[7px] border border-red-400/25 bg-red-500/[0.06] px-2.5 py-1.5 text-[11px] text-red-800"
+                              >
+                                <strong className="font-mono-num text-red-700">{v.code}</strong>: {v.message}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    /* Interactive Visual ETL Data Lineage Trace (Demo mode) */
+                    <div className="rounded-[12px] border border-[#0F1713]/[0.08] bg-white/65 p-3.5">
+                      <div className="mb-2.5 flex items-center justify-between">
+                        <span className="text-[10.5px] font-semibold uppercase tracking-wider text-[#7A8A82]">
+                          Этапы обработки (клик по этапу)
+                        </span>
+                        <span className="font-mono-num text-[10.5px] text-[#5B6B63]">
+                          {doc.status === "delivered" ? "Итого: 245 мс" : "Остановлен"}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-6 gap-1">
+                        {lineageStages.map((st, idx) => {
+                          const sel = idx === selectedStageIdx;
+                          const tone =
+                            st.state === "ok"
+                              ? sel
+                                ? "border-[#16A23A]/60 bg-[#16A23A]/20 text-[#0F7A32]"
+                                : "border-[#16A23A]/22 bg-[#16A23A]/10 text-[#0F7A32]"
+                              : st.state === "error"
+                              ? sel
+                                ? "border-red-400/70 bg-red-500/22 text-red-700"
+                                : "border-red-400/30 bg-red-500/12 text-red-600"
+                              : st.state === "warn"
+                              ? sel
+                                ? "border-amber-400/70 bg-amber-500/22 text-amber-700"
+                                : "border-amber-400/30 bg-amber-500/12 text-amber-700"
+                              : sel
+                              ? "border-[#0F1713]/[0.20] bg-[#0F1713]/[0.07] text-[#28362F]"
+                              : "border-[#0F1713]/[0.08] bg-[#0F1713]/[0.025] text-[#7A8A82]";
+
+                          return (
+                            <button
+                              key={st.short}
+                              type="button"
+                              onClick={() => setSelectedStageIdx(idx)}
+                              className={`flex flex-col items-center rounded-[8px] border px-1 py-1.5 text-center transition ${tone}`}
+                            >
+                              <span className="font-mono-num text-[10px] font-semibold">{st.short}</span>
+                              <span className="mt-0.5 font-mono-num text-[9px] opacity-75">{st.ms}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {activeStage && (
+                        <div className="mt-2.5 rounded-[8px] border border-[#0F1713]/[0.07] bg-[#F0F5F2]/90 px-3 py-2 text-[11.5px]">
+                          <div className="flex items-center justify-between">
+                            <span className="font-medium text-[#0F1713]">{activeStage.title}</span>
+                            <span className="font-mono-num text-[10.5px] text-[#5B6B63]">{activeStage.ms}</span>
+                          </div>
+                          <p className="mt-0.5 text-[11px] leading-relaxed text-[#4A5A52]">
+                            {activeStage.detail}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   <div className="rounded-[12px] border border-[#0F1713]/[0.08] bg-white/65 p-3.5">
                     <div className="mb-2.5 text-[10.5px] font-semibold uppercase tracking-wider text-[#7A8A82]">
-                      Атрибуты репликации (1С → ФГИС)
+                      Атрибуты документа (1С → ФГИС)
                     </div>
                     <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-[12px]">
                       <div>
@@ -422,12 +514,14 @@ export function DocumentGlassDrawer({
                         </label>
                         <input
                           type="text"
+                          data-testid="drawer-flk-input"
                           value={editVal}
                           onChange={(e) => setEditVal(e.target.value)}
                           className="font-mono-num w-full rounded-[8px] border border-[#0F1713]/[0.13] bg-[#F0F5F2]/90 px-3 py-2 text-[12.5px] text-[#0F1713] outline-none focus:border-[#16A23A]/50"
                         />
                         <button
                           type="button"
+                          data-testid="drawer-autofix-btn"
                           onClick={() => setEditVal(String(doc.flkError!.suggestedFixValue))}
                           className="inline-flex items-center gap-1.5 rounded-[7px] border border-[#16A23A]/25 bg-[#16A23A]/14 px-2.5 py-1 text-[11.5px] font-medium text-[#0F7A32] transition hover:bg-[#16A23A]/22"
                         >
@@ -438,7 +532,7 @@ export function DocumentGlassDrawer({
                     </div>
                   )}
 
-                  {dispatchStep > 0 && doc.status !== "delivered" && (
+                  {dataMode === "demo" && dispatchStep > 0 && doc.status !== "delivered" && (
                     <div className="rounded-[12px] border border-[#0F1713]/[0.09] bg-white/65 p-3.5">
                       <div className="space-y-2">
                         {[
@@ -467,7 +561,7 @@ export function DocumentGlassDrawer({
                     </div>
                   )}
 
-                  {doc.status === "delivered" && doc.receiptUuid && (
+                  {doc.status === "delivered" && (dataMode === "live" || doc.receiptUuid) && (
                     <motion.div
                       initial={{ opacity: 0, y: 6 }}
                       animate={{ opacity: 1, y: 0 }}
@@ -475,19 +569,50 @@ export function DocumentGlassDrawer({
                       className="rounded-[14px] border border-[#16A23A]/25 bg-[#16A23A]/[0.07] p-3.5"
                     >
                       <div className="flex items-center gap-3.5">
-                        <QrCodeSvg seed={doc.receiptUuid} size={96} />
+                        <QrCodeSvg seed={qrPayload} size={96} />
                         <div className="min-w-0 flex-1">
                           <div className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-[#0F7A32]">
                             <KlShieldCheckTwoTone size={15} className="text-[#16A23A]" />
-                            <span>Квитанция записана в 1С</span>
+                            <span>
+                              {dataMode === "live"
+                                ? "ISO QR-код паспорта партии"
+                                : "Квитанция записана в 1С"}
+                            </span>
                           </div>
-                          <div className="mt-1.5 flex items-center justify-between gap-2 rounded-[7px] border border-[#0F1713]/[0.11] bg-[#F0F5F2]/90 px-2.5 py-1.5 font-mono-num text-[11.5px] font-semibold text-[#0F1713]">
-                            <span className="truncate">{doc.receiptUuid}</span>
-                            <CopyBadge value={doc.receiptUuid} iconOnly title="Скопировать номер квитанции" />
+                          <div className="mt-1.5 flex items-center justify-between gap-2 rounded-[7px] border border-[#0F1713]/[0.11] bg-[#F0F5F2]/90 px-2.5 py-1.5 font-mono-num text-[11px] font-semibold text-[#0F1713]">
+                            <span className="truncate">
+                              {dataMode === "live" ? doc.docNumber : doc.receiptUuid}
+                            </span>
+                            <CopyBadge
+                              value={dataMode === "live" ? qrPayload : doc.receiptUuid ?? ""}
+                              iconOnly
+                              title="Скопировать данные QR"
+                            />
                           </div>
-                          <div className="mt-2 flex items-center gap-1.5 text-[11px] text-[#5B6B63]">
-                            <KlQrCode size={12} className="text-[#16A23A]" />
-                            <span>Подписано УКЭП в {doc.signedAt} · QR готов</span>
+                          <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-[#5B6B63]">
+                            <span className="inline-flex items-center gap-1.5">
+                              <KlQrCode size={12} className="text-[#16A23A]" />
+                              <span>
+                                {dataMode === "live"
+                                  ? "Сканируется камерой"
+                                  : `Подписано УКЭП в ${doc.signedAt}`}
+                              </span>
+                            </span>
+                            {singlePackage && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  downloadTextFile(
+                                    singlePackage.fileName,
+                                    singlePackage.content,
+                                    singlePackage.mime
+                                  )
+                                }
+                                className="font-medium text-[#0F7A32] hover:underline"
+                              >
+                                Скачать {singlePackage.format.toUpperCase()}
+                              </button>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -501,13 +626,16 @@ export function DocumentGlassDrawer({
               <div className="border-t border-[#0F1713]/[0.09] bg-[#0F1713]/[0.025] px-5 py-3.5">
                 <button
                   type="button"
+                  data-testid="drawer-submit-fix-btn"
                   disabled={dispatchStep > 0}
                   onClick={handleDispatch}
                   className="btn-agro-primary flex h-9 w-full items-center justify-center gap-2 rounded-[9px] text-[12.5px] font-medium text-white disabled:opacity-60"
                 >
                   <KlShieldCheckTwoTone size={15} />
                   <span>
-                    {dispatchStep > 0
+                    {dataMode === "live"
+                      ? "Сохранить и перепроверить ФЛК"
+                      : dispatchStep > 0
                       ? "Подписание УКЭП и отправка..."
                       : doc.status === "error"
                       ? "Исправить, подписать УКЭП и отправить"
