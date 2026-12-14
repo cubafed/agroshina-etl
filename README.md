@@ -10,8 +10,10 @@
 |---|---|
 | Интерактивный прототип ETL-консоли | [cubafed.github.io/agroshina-etl](https://cubafed.github.io/agroshina-etl/) |
 | Презентация проекта (HTML, GSAP и Motion) | [cubafed.github.io/agroshina-etl/deck](https://cubafed.github.io/agroshina-etl/deck/) |
+| Дорожная карта и PM-план пилота (интерактив, RACI, риски, НПА) | [cubafed.github.io/agroshina-etl/deck/pm-plan.html](https://cubafed.github.io/agroshina-etl/deck/pm-plan.html) |
 | Презентация в PDF (10 слайдов, 16:9) | [Скачать PDF](https://cubafed.github.io/agroshina-etl/deck/agroshina_presentation_v3.pdf) |
 | Паспорт проекта на 1 лист A4 (PDF с QR-кодами) | [Скачать One-Pager](https://cubafed.github.io/agroshina-etl/deck/agroshina_one_pager.pdf) |
+| PM-план пилота и смета (PDF) | [Скачать PM-план PDF](https://cubafed.github.io/agroshina-etl/deck/agroshina_pm_plan.pdf) |
 | Тестовая выгрузка 1С (25 строк, смешанный профиль) | [kuban_agro_vygruzka_1c_2026.csv](test-data/kuban_agro_vygruzka_1c_2026.csv) |
 
 ## Как выглядит интерфейс
@@ -29,6 +31,10 @@
 ![Презентация АгроШина - слайд 1](docs/preview/deck_slide_01.png)
 
 ![Презентация АгроШина - архитектура шины](docs/preview/deck_slide_04.png)
+
+Интерактивная дорожная карта на 12 месяцев, календарный план пилота (6 спринтов), матрица RACI, стресс-тест рисков и проверка сметы:
+
+![Дорожная карта и PM-план АгроШина](docs/preview/pm_plan_roadmap.png)
 
 ## Что можно проверить прямо в браузере
 
