@@ -285,14 +285,16 @@ export function EndpointsScreen() {
                     <td className="px-3 py-3.5">
                       <div className="whitespace-nowrap text-[12.5px] text-[#141A17]">{ep.protocol}</div>
                       <div className="mt-0.5 flex items-center gap-1">
-                        <span className="max-w-[230px] truncate font-mono-num text-[11.5px] text-[#848F88]">
+                        <span className="max-w-[195px] truncate font-mono-num text-[11.5px] text-[#848F88]">
                           {ep.host}
                         </span>
                         <CopyBadge value={ep.host} iconOnly title="Скопировать адрес" />
                       </div>
                     </td>
 
-                    <td className="px-3 py-3.5 text-[12.5px] text-[#4F5B54]">{ep.authType}</td>
+                    <td className="max-w-[140px] truncate px-3 py-3.5 text-[12.5px] text-[#4F5B54]" title={ep.authType}>
+                      {ep.authType}
+                    </td>
 
                     <td className="whitespace-nowrap px-3 py-3.5">
                       {dataMode === "live" ? (
@@ -316,7 +318,7 @@ export function EndpointsScreen() {
                       )}
                     </td>
 
-                    <td className="whitespace-nowrap px-5 py-3.5 text-right">
+                    <td className="whitespace-nowrap px-4 py-3.5 text-right">
                       <div className="inline-flex items-center gap-1">
                         {dataMode === "live" && ep.kind === "source" && (
                           <>
@@ -325,11 +327,11 @@ export function EndpointsScreen() {
                               data-testid={`odata-pull-${ep.id}`}
                               disabled={syncingODataEndpointId === ep.id}
                               onClick={() => void pullFromODataEndpoint(ep.id)}
-                              className="inline-flex h-7 items-center gap-1.5 rounded-[7px] bg-[#16A23A]/[0.1] px-2.5 text-[12px] font-medium text-[#0D7A32] transition-colors hover:bg-[#16A23A]/[0.18] disabled:opacity-50"
+                              className="inline-flex h-7 items-center gap-1 rounded-[7px] bg-[#16A23A]/[0.1] px-2 text-[12px] font-medium text-[#0D7A32] transition-colors hover:bg-[#16A23A]/[0.18] disabled:opacity-50"
                             >
                               <CloudDownload className="h-3.5 w-3.5" />
                               <span>
-                                {syncingODataEndpointId === ep.id ? "Обмен…" : "Забрать по OData"}
+                                {syncingODataEndpointId === ep.id ? "Обмен…" : "Забрать OData"}
                               </span>
                             </button>
                             {docs.some((d) => d.status === "delivered") && (
@@ -364,12 +366,13 @@ export function EndpointsScreen() {
                           type="button"
                           disabled={pinging}
                           onClick={() => pingEndpoint(ep.id)}
-                          className="inline-flex h-7 items-center gap-1.5 rounded-[7px] px-2.5 text-[12px] font-medium text-[#4F5B54] transition-colors hover:bg-[#141A17]/[0.05] hover:text-[#141A17] disabled:opacity-50"
+                          title="Проверить HTTP-доступность узла"
+                          className="inline-flex h-7 items-center gap-1 rounded-[7px] px-2 text-[12px] font-medium text-[#4F5B54] transition-colors hover:bg-[#141A17]/[0.05] hover:text-[#141A17] disabled:opacity-50"
                         >
                           <RefreshCw
                             className={`h-3 w-3 ${pinging ? "animate-spin text-[#0D7A32]" : ""}`}
                           />
-                          <span>{pinging ? "Проверка…" : "Проверить связь"}</span>
+                          <span>{pinging ? "Проверка…" : dataMode === "live" ? "Пинг" : "Проверить связь"}</span>
                         </button>
                         {dataMode === "live" && (
                           <>
