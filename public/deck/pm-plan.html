@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>АгроШина · PM-план пилота на 12 недель</title>
+<title>АгроШина · Дорожная карта и PM-план пилота</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Geologica:wght@500;600;700&family=Golos+Text:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -51,7 +51,6 @@
   .display { font-family: 'Geologica', sans-serif; letter-spacing: -0.025em; }
   .mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
 
-  /* Subtle 48px Swiss paper grid */
   body::before {
     content: "";
     position: fixed;
@@ -69,15 +68,15 @@
     top: 0; left: 0; right: 0;
     height: 3px;
     background: var(--emerald);
-    z-index: 50;
+    z-index: 60;
   }
 
   .wrap {
     position: relative;
     z-index: 1;
-    max-width: 1240px;
+    max-width: 1260px;
     margin: 0 auto;
-    padding: 28px 32px 72px;
+    padding: 26px 32px 72px;
   }
 
   /* Header */
@@ -120,7 +119,7 @@
     align-items: center;
     gap: 7px;
     text-decoration: none;
-    transition: border-color 0.18s ease, background 0.18s ease, transform 0.14s ease;
+    transition: border-color 0.18s ease, background 0.18s ease, transform 0.12s ease;
   }
   .btn:hover { border-color: #B8C0BA; background: #FAFBF9; }
   .btn:active { transform: scale(0.98); }
@@ -141,7 +140,7 @@
 
   /* Hero */
   .hero {
-    padding: 28px 0 24px;
+    padding: 26px 0 22px;
     display: grid;
     grid-template-columns: 1.55fr 1fr;
     gap: 32px;
@@ -165,7 +164,7 @@
     font-size: 14.5px;
     line-height: 1.55;
     color: var(--ink-2);
-    max-width: 460px;
+    max-width: 470px;
   }
 
   /* KPI Strip */
@@ -173,10 +172,10 @@
     display: grid;
     grid-template-columns: repeat(5, 1fr);
     gap: 20px;
-    padding: 22px 0;
+    padding: 20px 0;
   }
   .kpi-val {
-    font-size: clamp(24px, 2.5vw, 32px);
+    font-size: clamp(23px, 2.4vw, 31px);
     font-weight: 600;
     line-height: 1.05;
     color: var(--ink);
@@ -190,9 +189,7 @@
   }
 
   /* Section chrome */
-  .section {
-    margin-top: 34px;
-  }
+  .section { margin-top: 34px; }
   .section-head {
     display: flex;
     align-items: baseline;
@@ -207,22 +204,193 @@
     letter-spacing: 0.11em;
     color: var(--ink-3);
   }
-  .section-sub {
-    font-size: 13px;
-    color: var(--ink-2);
-  }
+  .section-sub { font-size: 12.8px; color: var(--ink-2); }
 
-  /* Live Sim Telemetry Bar */
-  .sim-bar {
+  /* =========================================================
+     SECTION 01: INTERACTIVE 12-MONTH ROADMAP (3 PHASES)
+     ========================================================= */
+  .roadmap-shell {
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: 10px;
+    padding: 22px 24px 24px;
+  }
+  .rm-top {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+  .rm-tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .pill {
+    appearance: none;
+    border: 1px solid var(--hairline);
+    background: var(--surface);
+    color: var(--ink-2);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .pill:hover { border-color: #B4BCB6; color: var(--ink); }
+  .pill.active {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #FFFFFF;
+  }
+  .pill.warn.active {
+    background: var(--terracotta);
+    border-color: var(--terracotta);
+    color: #FFFFFF;
+  }
+
+  /* SVG Roadmap Track */
+  .rm-svg-wrap {
+    position: relative;
+    margin: 4px 0 18px;
+    padding: 6px 0;
+  }
+  .rm-nodes-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-top: -12px;
+  }
+  .rm-phase-card {
+    border: 1px solid var(--hairline);
+    border-radius: 8px;
+    padding: 15px 16px;
+    background: var(--paper);
+    cursor: pointer;
+    position: relative;
+    transition: border-color 0.2s ease, background 0.2s ease, transform 0.16s ease;
+  }
+  .rm-phase-card:hover {
+    border-color: #B8C2BB;
+    background: #FFFFFF;
+    transform: translateY(-2px);
+  }
+  .rm-phase-card.active {
+    background: #FFFFFF;
+    border-color: var(--emerald);
+    box-shadow: 0 8px 24px -14px rgba(11, 107, 43, 0.28);
+  }
+  .rm-phase-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .rm-phase-badge {
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: var(--surface-muted);
+    color: var(--ink-2);
+  }
+  .rm-phase-card.active .rm-phase-badge {
+    background: var(--emerald);
+    color: #FFFFFF;
+  }
+  .rm-phase-time { font-size: 11px; color: var(--ink-3); }
+  .rm-phase-title { font-size: 16px; font-weight: 600; color: var(--ink); margin-bottom: 4px; }
+  .rm-phase-sub { font-size: 12.2px; line-height: 1.42; color: var(--ink-2); }
+  .rm-phase-foot {
+    margin-top: 10px;
+    padding-top: 9px;
+    border-top: 1px solid #E7E9E6;
+    display: flex;
+    justify-content: space-between;
+    font-size: 11.2px;
+    color: var(--ink-2);
+  }
+  .rm-phase-foot strong { color: var(--emerald); font-weight: 600; }
+
+  /* Phase Detail Drawer inside Roadmap */
+  .rm-inspector {
+    margin-top: 16px;
+    background: var(--paper);
+    border: 1px solid var(--hairline);
+    border-left: 3px solid var(--emerald);
+    border-radius: 8px;
+    padding: 18px 20px;
+    display: grid;
+    grid-template-columns: 1.25fr 1.15fr 1fr;
+    gap: 20px;
+  }
+  .rm-ins-kicker {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: var(--emerald);
+    margin-bottom: 7px;
+  }
+  .rm-ins-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .rm-ins-list li {
+    font-size: 12.6px;
+    line-height: 1.42;
+    color: var(--ink);
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+  }
+  .dot-g { width: 6px; height: 6px; border-radius: 50%; background: var(--emerald-mid); margin-top: 6px; flex-shrink: 0; }
+  .dot-x { width: 6px; height: 6px; border-radius: 50%; background: var(--terracotta); margin-top: 6px; flex-shrink: 0; }
+  .rm-gate-box {
+    background: #FFFFFF;
+    border: 1px solid var(--hairline);
+    border-radius: 6px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .rm-gate-text { font-size: 12.5px; line-height: 1.48; color: var(--ink); }
+  .rm-gate-kpi {
+    padding-top: 8px;
+    border-top: 1px solid #F0F1EE;
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--emerald);
+    font-weight: 600;
+  }
+
+  /* =========================================================
+     SECTION 02: INTERACTIVE 12-WEEK GANTT + WHAT-IF SIMULATOR
+     ========================================================= */
+  .sim-bar {
     background: var(--surface);
     border: 1px solid var(--hairline);
     border-radius: 8px;
-    padding: 12px 18px;
-    margin-bottom: 14px;
+    padding: 14px 18px;
+    margin-bottom: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .sim-bar-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
     flex-wrap: wrap;
   }
   .sim-metrics {
@@ -234,8 +402,54 @@
   .sim-m-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); }
   .sim-m-val { font-size: 16px; font-weight: 600; color: var(--ink); margin-top: 2px; }
   .sim-m-val.green { color: var(--emerald); }
+  .sim-m-val.warn { color: var(--terracotta); }
 
-  /* Interactive Gantt Board */
+  /* Interactive Week Scrubber Slider */
+  .scrubber-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-top: 10px;
+    border-top: 1px solid #F0F1EE;
+  }
+  .scrubber-label { font-size: 11px; color: var(--ink-3); white-space: nowrap; }
+  .scrubber {
+    -webkit-appearance: none;
+    appearance: none;
+    flex: 1;
+    height: 4px;
+    border-radius: 2px;
+    background: #DFE3DF;
+    outline: none;
+    cursor: pointer;
+  }
+  .scrubber::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--emerald);
+    border: 2.5px solid #FFFFFF;
+    box-shadow: 0 1px 4px rgba(17,19,18,0.28);
+    cursor: grab;
+  }
+  .scrubber::-webkit-slider-thumb:active { cursor: grabbing; transform: scale(1.1); }
+
+  /* Scenario alert banner (What-If) */
+  .scenario-banner {
+    display: none;
+    padding: 12px 16px;
+    border-radius: 7px;
+    font-size: 12.8px;
+    line-height: 1.48;
+    margin-bottom: 12px;
+    border: 1px solid;
+  }
+  .scenario-banner.show { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .scenario-banner.amber { background: var(--amber-soft); border-color: #F0CFA0; color: #78350F; }
+  .scenario-banner.red { background: var(--terracotta-soft); border-color: #F3C4B4; color: #7C2D12; }
+
   .gantt-card {
     background: var(--surface);
     border: 1px solid var(--hairline);
@@ -246,7 +460,6 @@
   .gantt-weeks {
     display: grid;
     grid-template-columns: 220px repeat(12, 1fr);
-    gap: 0;
     padding-bottom: 10px;
     border-bottom: 1px solid var(--hairline);
     font-size: 10.5px;
@@ -254,16 +467,11 @@
     text-align: center;
   }
   .gantt-weeks > div:first-child { text-align: left; }
+  .gantt-body { position: relative; }
 
-  .gantt-body {
-    position: relative;
-  }
-
-  /* Playhead line */
   .playhead {
     position: absolute;
-    top: 0;
-    bottom: 0;
+    top: 0; bottom: 0;
     left: 220px;
     width: 2px;
     background: var(--emerald-mid);
@@ -274,20 +482,14 @@
   .playhead::before {
     content: "";
     position: absolute;
-    top: -4px;
-    left: -3px;
-    width: 8px;
-    height: 8px;
+    top: -4px; left: -3px;
+    width: 8px; height: 8px;
     border-radius: 50%;
     background: var(--emerald-mid);
   }
-
-  /* Week 12 Gate line */
   .gate-line {
     position: absolute;
-    top: 0;
-    bottom: 0;
-    right: 0;
+    top: 0; bottom: 0; right: 0;
     width: 1px;
     border-right: 1.5px dashed var(--emerald);
     pointer-events: none;
@@ -306,7 +508,7 @@
   .gantt-row:last-child { border-bottom: none; }
   .gantt-row:hover { background: #FAFBFA; }
   .gantt-row.active { background: var(--emerald-soft); }
-  .gantt-row.dimmed { opacity: 0.35; }
+  .gantt-row.dimmed { opacity: 0.3; }
 
   .gantt-label {
     padding-right: 14px;
@@ -324,16 +526,8 @@
     flex-shrink: 0;
   }
   .gantt-row.active .sprint-id { background: var(--emerald); color: #fff; }
-  .sprint-name {
-    font-size: 12.8px;
-    font-weight: 500;
-    color: var(--ink);
-    line-height: 1.25;
-  }
-  .sprint-owner-mini {
-    font-size: 10.5px;
-    color: var(--ink-3);
-  }
+  .sprint-name { font-size: 12.8px; font-weight: 500; color: var(--ink); line-height: 1.25; }
+  .sprint-owner-mini { font-size: 10.5px; color: var(--ink-3); }
 
   .gantt-track {
     grid-column: 2 / -1;
@@ -343,23 +537,26 @@
     height: 100%;
     align-items: center;
   }
-
   .gantt-bar {
-    height: 26px;
+    height: 27px;
     border-radius: 5px;
     background: #E9ECEA;
     border: 1px solid #D3D8D4;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 10px;
+    padding: 0 9px;
     font-size: 11px;
     font-weight: 500;
     color: var(--ink);
     position: relative;
     overflow: hidden;
     transform-origin: left center;
-    transition: border-color 0.18s ease, background 0.18s ease;
+    transition: border-color 0.2s ease, background 0.2s ease;
+  }
+  .gantt-bar.stressed {
+    border-color: var(--terracotta);
+    background: var(--terracotta-soft);
   }
   .gantt-bar-fill {
     position: absolute;
@@ -367,23 +564,16 @@
     background: var(--emerald);
     transform: scaleX(0);
     transform-origin: left center;
-    opacity: 0.14;
+    opacity: 0.16;
     pointer-events: none;
   }
-  .gantt-row.active .gantt-bar {
-    border-color: var(--emerald);
-    background: #FFFFFF;
-  }
-  .gantt-row.active .gantt-bar-fill { opacity: 0.18; transform: scaleX(1); }
-  .gantt-bar.completed {
-    border-color: var(--emerald-mid);
-  }
+  .gantt-row.active .gantt-bar { border-color: var(--emerald); background: #FFFFFF; }
+  .gantt-row.active .gantt-bar.stressed { border-color: var(--terracotta); background: var(--terracotta-soft); }
   .gantt-bar-text { position: relative; z-index: 2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .gantt-bar-wks { position: relative; z-index: 2; font-size: 10px; color: var(--ink-3); margin-left: 8px; }
+  .gantt-bar-wks { position: relative; z-index: 2; font-size: 10px; color: var(--ink-3); margin-left: 6px; }
 
-  /* Sprint Detail Inspector */
   .sprint-detail {
-    margin-top: 14px;
+    margin-top: 12px;
     background: var(--surface);
     border: 1px solid var(--hairline);
     border-left: 3px solid var(--emerald);
@@ -397,20 +587,7 @@
   .sd-title { font-size: 17px; font-weight: 600; color: var(--ink); margin-bottom: 8px; }
   .sd-desc { font-size: 13px; line-height: 1.5; color: var(--ink-2); }
   .sd-list { list-style: none; display: flex; flex-direction: column; gap: 7px; }
-  .sd-list li {
-    font-size: 12.8px;
-    line-height: 1.42;
-    color: var(--ink);
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-  }
-  .sd-dot {
-    width: 6px; height: 6px; border-radius: 50%;
-    background: var(--emerald-mid);
-    margin-top: 6px;
-    flex-shrink: 0;
-  }
+  .sd-list li { font-size: 12.8px; line-height: 1.42; color: var(--ink); display: flex; align-items: flex-start; gap: 8px; }
   .sd-dod {
     background: var(--paper);
     border: 1px solid var(--hairline);
@@ -419,53 +596,23 @@
   }
   .sd-dod-text { font-size: 12.8px; line-height: 1.48; color: var(--ink); margin-top: 4px; }
 
-  /* Two-column lower grid: RACI + Risks */
+  /* =========================================================
+     SECTION 03: RACI + INDIVIDUAL RISK CARDS
+     ========================================================= */
   .grid-2 {
     display: grid;
-    grid-template-columns: 1.08fr 1fr;
+    grid-template-columns: 1.06fr 1fr;
     gap: 24px;
     margin-top: 34px;
   }
-
-  /* Role Filter Pills */
-  .pill-row {
-    display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-    margin-bottom: 12px;
-  }
-  .pill {
-    appearance: none;
-    border: 1px solid var(--hairline);
-    background: var(--surface);
-    color: var(--ink-2);
-    font-family: inherit;
-    font-size: 11.8px;
-    font-weight: 500;
-    padding: 5px 11px;
-    border-radius: 999px;
-    cursor: pointer;
-    transition: all 0.16s ease;
-  }
-  .pill:hover { border-color: #B6BEB8; color: var(--ink); }
-  .pill.active {
-    background: var(--ink);
-    border-color: var(--ink);
-    color: #FFFFFF;
-  }
-
-  /* RACI Table */
+  .pill-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
   .panel {
     background: var(--surface);
     border: 1px solid var(--hairline);
     border-radius: 8px;
     padding: 18px 20px;
   }
-  .raci-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 12.5px;
-  }
+  .raci-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
   .raci-table th {
     text-align: center;
     font-size: 10.5px;
@@ -481,21 +628,15 @@
     padding: 10px 6px;
     border-bottom: 1px solid #F0F1EE;
     text-align: center;
-    transition: opacity 0.18s ease, background 0.18s ease;
+    transition: opacity 0.18s ease;
   }
-  .raci-table td:first-child {
-    text-align: left;
-    padding-left: 0;
-    color: var(--ink);
-    font-weight: 500;
-  }
+  .raci-table td:first-child { text-align: left; padding-left: 0; color: var(--ink); font-weight: 500; }
   .raci-table tr:last-child td { border-bottom: none; }
   .raci-badge {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 24px;
-    height: 22px;
+    width: 24px; height: 22px;
     border-radius: 4px;
     font-size: 11px;
     font-weight: 600;
@@ -516,18 +657,29 @@
     color: var(--ink-3);
   }
 
-  /* Risk Register */
-  .risk-toggle-wrap {
+  .risk-head-row {
     display: flex;
     align-items: center;
-    gap: 6px;
-    margin-bottom: 12px;
-  }
-  .risk-list {
-    display: flex;
-    flex-direction: column;
+    justify-content: space-between;
     gap: 10px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
   }
+  .risk-index-pill {
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: var(--emerald-soft);
+    color: var(--emerald);
+    transition: all 0.22s ease;
+  }
+  .risk-index-pill.high {
+    background: var(--terracotta-soft);
+    color: var(--terracotta);
+  }
+
+  .risk-list { display: flex; flex-direction: column; gap: 10px; }
   .risk-card {
     border: 1px solid var(--hairline);
     border-radius: 7px;
@@ -536,13 +688,8 @@
     cursor: pointer;
     transition: border-color 0.18s ease, background 0.18s ease;
   }
-  .risk-card:hover { border-color: #C4CAC5; background: #FFFFFF; }
-  .risk-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
+  .risk-card:hover { border-color: #BFC7C1; background: #FFFFFF; }
+  .risk-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .risk-name { font-size: 13px; font-weight: 600; color: var(--ink); }
   .risk-score {
     font-size: 11px;
@@ -550,33 +697,18 @@
     padding: 2px 8px;
     border-radius: 4px;
     flex-shrink: 0;
-    transition: background 0.25s ease, color 0.25s ease;
   }
   .risk-score.high { background: var(--terracotta-soft); color: var(--terracotta); }
   .risk-score.low { background: var(--emerald-soft); color: var(--emerald); }
-
-  .risk-bar-track {
-    margin-top: 8px;
-    height: 4px;
-    background: #E4E7E4;
-    border-radius: 2px;
-    overflow: hidden;
-  }
-  .risk-bar-fill {
-    height: 100%;
-    border-radius: 2px;
-    width: 85%;
-    background: var(--terracotta);
-  }
-  .risk-body {
-    margin-top: 8px;
-    font-size: 12.2px;
-    line-height: 1.46;
-    color: var(--ink-2);
-  }
+  .risk-bar-track { margin-top: 8px; height: 4px; background: #E4E7E4; border-radius: 2px; overflow: hidden; }
+  .risk-bar-fill { height: 100%; border-radius: 2px; }
+  .risk-body { margin-top: 8px; font-size: 12.2px; line-height: 1.46; color: var(--ink-2); }
   .risk-body strong { color: var(--ink); font-weight: 600; }
+  .risk-hint { margin-top: 6px; font-size: 10.5px; color: var(--ink-3); }
 
-  /* Stage-Gate 12 Checklist */
+  /* =========================================================
+     SECTION 04: STAGE-GATE 12 WITH SVG RING
+     ========================================================= */
   .gate-panel {
     margin-top: 34px;
     background: var(--surface);
@@ -591,6 +723,15 @@
     gap: 16px;
     margin-bottom: 16px;
     flex-wrap: wrap;
+  }
+  .gate-status-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .gate-ring {
+    width: 34px; height: 34px;
+    transform: rotate(-90deg);
   }
   .gate-status {
     display: inline-flex;
@@ -610,11 +751,7 @@
     color: var(--amber);
     border-color: #F3D9A4;
   }
-  .gate-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 12px;
-  }
+  .gate-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
   .gate-item {
     border: 1px solid var(--hairline);
     border-radius: 7px;
@@ -626,32 +763,23 @@
     gap: 6px;
     transition: border-color 0.18s ease, background 0.18s ease;
   }
-  .gate-item.checked {
-    background: #FFFFFF;
-    border-color: var(--emerald-mid);
-  }
-  .gate-item-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
+  .gate-item.checked { background: #FFFFFF; border-color: var(--emerald-mid); }
+  .gate-item-top { display: flex; align-items: center; justify-content: space-between; }
   .gate-metric { font-size: 18px; font-weight: 600; color: var(--ink); }
   .gate-item.checked .gate-metric { color: var(--emerald); }
   .gate-check {
-    width: 18px; height: 18px; border-radius: 4px;
+    width: 19px; height: 19px; border-radius: 4px;
     border: 1.5px solid #BFC6C1;
     display: flex; align-items: center; justify-content: center;
-    font-size: 11px; color: #fff;
     transition: all 0.18s ease;
   }
-  .gate-item.checked .gate-check {
-    background: var(--emerald);
-    border-color: var(--emerald);
-  }
+  .gate-item.checked .gate-check { background: var(--emerald); border-color: var(--emerald); }
+  .gate-check svg { opacity: 0; transition: opacity 0.16s ease; }
+  .gate-item.checked .gate-check svg { opacity: 1; }
   .gate-desc { font-size: 12px; line-height: 1.4; color: var(--ink-2); }
 
   .footer {
-    margin-top: 36px;
+    margin-top: 34px;
     padding-top: 16px;
     border-top: 1px solid var(--hairline);
     display: flex;
@@ -661,18 +789,130 @@
     flex-wrap: wrap;
     gap: 10px;
   }
+  .kbd {
+    display: inline-block;
+    padding: 1px 5px;
+    border: 1px solid #D4D8D4;
+    border-radius: 3px;
+    background: #FFFFFF;
+    font-size: 10px;
+    color: var(--ink-2);
+  }
 
-  @media (max-width: 960px) {
-    .hero, .grid-2, .sprint-detail { grid-template-columns: 1fr; }
+  /* =========================================================
+     SECTION 06: VERIFIED MATH & OFFICIAL SOURCES
+     ========================================================= */
+  .audit-panel {
+    margin-top: 34px;
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: 8px;
+    padding: 20px 22px;
+  }
+  .audit-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .audit-pane { display: none; }
+  .audit-pane.active { display: block; }
+  .math-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  .math-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+  .math-table th {
+    text-align: left;
+    font-size: 10.5px;
+    color: var(--ink-3);
+    font-weight: 500;
+    padding: 0 8px 9px 0;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .math-table th.num, .math-table td.num { text-align: right; padding-right: 0; }
+  .math-table td {
+    padding: 9px 8px 9px 0;
+    border-bottom: 1px solid #F0F1EE;
+    color: var(--ink);
+  }
+  .math-table tr.total-row td {
+    border-top: 1.5px solid #D4D9D5;
+    border-bottom: none;
+    font-weight: 600;
+    color: var(--emerald);
+    padding-top: 11px;
+  }
+  .formula-box {
+    background: var(--paper);
+    border: 1px solid var(--hairline);
+    border-radius: 7px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .formula-line {
+    font-size: 12.2px;
+    line-height: 1.48;
+    color: var(--ink-2);
+  }
+  .formula-line strong { color: var(--ink); font-weight: 600; }
+
+  .sources-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+  .source-card {
+    border: 1px solid var(--hairline);
+    border-radius: 7px;
+    padding: 13px 14px;
+    background: var(--paper);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    transition: border-color 0.16s ease, background 0.16s ease;
+  }
+  .source-card:hover { border-color: #B8C2BB; background: #FFFFFF; }
+  .source-tag {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--emerald);
+    font-weight: 600;
+  }
+  .source-title { font-size: 13px; font-weight: 600; color: var(--ink); line-height: 1.3; margin-top: 3px; }
+  .source-desc { font-size: 11.8px; line-height: 1.44; color: var(--ink-2); }
+  .source-link {
+    font-size: 11px;
+    color: var(--emerald);
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .source-link:hover { text-decoration: underline; }
+
+  @media (max-width: 980px) {
+    .hero, .grid-2, .sprint-detail, .rm-nodes-grid, .rm-inspector, .math-grid, .sources-grid { grid-template-columns: 1fr; }
     .kpi-strip { grid-template-columns: repeat(2, 1fr); }
     .gate-grid { grid-template-columns: repeat(2, 1fr); }
-    .gantt-weeks, .gantt-row { grid-template-columns: 160px repeat(12, 1fr); }
+    .gantt-weeks, .gantt-row { grid-template-columns: 155px repeat(12, 1fr); }
   }
 
   @media print {
-    body::before, .top-actions, .sim-bar .btn { display: none !important; }
-    .wrap { padding: 10mm; max-width: 100%; }
-    .gantt-card, .panel, .gate-panel, .sprint-detail { break-inside: avoid; }
+    body::before, .top-actions, .scrubber-row, .rm-top .btn { display: none !important; }
+    .wrap { padding: 8mm; max-width: 100%; }
+    .roadmap-shell, .gantt-card, .panel, .gate-panel, .sprint-detail, .audit-panel { break-inside: avoid; }
+    .audit-pane { display: block !important; margin-bottom: 14px; }
   }
 </style>
 </head>
@@ -680,7 +920,7 @@
   <div class="top-stripe"></div>
 
   <div class="wrap">
-    <!-- Top bar -->
+    <!-- Header with FIXED live links (work both from file:// and GitHub Pages!) -->
     <header class="topbar">
       <div class="brand">
         <svg width="24" height="24" viewBox="0 0 64 64" fill="none" aria-hidden="true">
@@ -691,7 +931,7 @@
         </svg>
         <span class="display brand-org">АО «Агропромцифра»</span>
         <span class="brand-sep"></span>
-        <span class="brand-tag">АгроШина · PM-план пилота</span>
+        <span class="brand-tag">АгроШина · Дорожная карта и план пилота</span>
       </div>
 
       <div class="top-actions">
@@ -699,8 +939,8 @@
           <span id="playIcon">▶</span>
           <span id="playText">Прогнать 12 недель</span>
         </button>
-        <a class="btn" href="./index.html">Презентация</a>
-        <a class="btn" href="../index.html">Прототип ETL</a>
+        <a class="btn" href="https://cubafed.github.io/agroshina-etl/deck/" target="_blank" rel="noopener">Презентация ↗</a>
+        <a class="btn" href="https://cubafed.github.io/agroshina-etl/" target="_blank" rel="noopener">Прототип ETL ↗</a>
         <button class="btn" type="button" onclick="window.print()">Печать / PDF</button>
       </div>
     </header>
@@ -710,13 +950,13 @@
     <!-- Hero -->
     <section class="hero">
       <div>
-        <div class="mono kicker">Фаза 1 · Пилот на 3 хозяйствах · Управление доставкой</div>
+        <div class="mono kicker">Горизонт 12 месяцев · Пилот за 12 недель · Управление доставкой</div>
         <div class="reveal-mask">
-          <h1 class="display hero-line">План запуска пилота «АгроШина» за 12 недель</h1>
+          <h1 class="display hero-line">Дорожная карта и PM-план запуска «АгроШины»</h1>
         </div>
       </div>
       <p class="hero-lead hero-fade">
-        Пошаговый график для проектного офиса: 6 двухнедельных спринтов, распределение ролей RACI на команду из 4 человек, управляемая матрица рисков и измеримый критерий перехода в Фазу 2.
+        Живой рабочий инструмент руководителя проекта: трёхфазная дорожная карта на 2026-2027 годы, календарный план пилота на 6 спринтов, стресс-тест сроков, матрица RACI и управляемый реестр рисков.
       </p>
     </section>
 
@@ -725,56 +965,127 @@
     <!-- KPI Strip -->
     <section class="kpi-strip">
       <div class="kpi-item">
-        <div class="display kpi-val"><span class="count-num" data-target="12">12</span> нед</div>
-        <div class="kpi-lbl">Длительность пилота: 6 спринтов с проверкой итогов раз в 2 недели</div>
+        <div class="display kpi-val"><span class="count-num" data-target="12">12</span> мес</div>
+        <div class="kpi-lbl">Полный цикл от пилота на 3 СХО до шлюза ЕЦП АПК</div>
       </div>
       <div class="kpi-item">
         <div class="display kpi-val accent"><span class="count-num" data-target="2.4" data-decimals="1">2,4</span> млн ₽</div>
-        <div class="kpi-lbl">Фиксированный бюджет Фазы 1 (на 72% ниже полной сборки)</div>
+        <div class="kpi-lbl">Бюджет Фазы 1 за 12 недель (на 72% ниже полной сборки)</div>
+      </div>
+      <div class="kpi-item">
+        <div class="display kpi-val"><span class="count-num" data-target="6">6</span> спр</div>
+        <div class="kpi-lbl">Двухнедельные циклы с проверкой итогов на каждом этапе</div>
       </div>
       <div class="kpi-item">
         <div class="display kpi-val"><span class="count-num" data-target="4">4</span> чел</div>
-        <div class="kpi-lbl">Компактная команда: PM, Tech Lead, Backend / 1С, аналитик НСИ</div>
-      </div>
-      <div class="kpi-item">
-        <div class="display kpi-val"><span class="count-num" data-target="3">3</span> СХО</div>
-        <div class="kpi-lbl">Пилотные хозяйства (1С 8.2 / УПП и Excel, ФГИС «Зерно»)</div>
+        <div class="kpi-lbl">Команда пилота: Junior PM, Tech Lead, Dev 1С, аналитик НСИ</div>
       </div>
       <div class="kpi-item">
         <div class="display kpi-val accent"><span class="count-num" data-target="90">90</span>%</div>
-        <div class="kpi-lbl">Порог приёмки Stage-Gate: документы приняты с первого раза</div>
+        <div class="kpi-lbl">Порог Stage-Gate 12: доля документов, принятых с 1-го раза</div>
       </div>
     </section>
 
     <div class="rule draw-rule"></div>
 
-    <!-- Section 1: Interactive 12-week Sprint Gantt -->
+    <!-- =========================================================
+         SECTION 01: INTERACTIVE 12-MONTH PRODUCT ROADMAP
+         ========================================================= -->
     <section class="section">
       <div class="section-head">
-        <div class="mono section-title">01 · Календарный план и критический путь (нажмите на любой спринт)</div>
-        <div class="section-sub">Клик по спринту открывает артефакты и Definition of Done</div>
+        <div class="mono section-title">01 · Продуктовая дорожная карта на 12 месяцев (2026-2027)</div>
+        <div class="section-sub">Нажимайте на фазу или запустите прогон по горизонту, чтобы увидеть границы скоупа и ворота перехода</div>
       </div>
 
-      <div class="sim-bar">
-        <div class="sim-metrics">
-          <div>
-            <div class="mono sim-m-label">Текущая неделя</div>
-            <div class="mono sim-m-val" id="simWeek">Неделя 12 / 12</div>
+      <div class="roadmap-shell">
+        <div class="rm-top">
+          <div class="rm-tabs" id="rmTabs">
+            <button class="pill active" data-phase="0" type="button">Фаза 1 · Пилот (Нед. 1-12)</button>
+            <button class="pill" data-phase="1" type="button">Фаза 2 · Смешанные СХО (Мес. 4-7)</button>
+            <button class="pill" data-phase="2" type="button">Фаза 3 · Холдинги и ЕЦП АПК (Мес. 8-12)</button>
           </div>
-          <div>
-            <div class="mono sim-m-label">Освоение бюджета</div>
-            <div class="mono sim-m-val" id="simBudget">2,40 / 2,40 млн ₽</div>
-          </div>
-          <div>
-            <div class="mono sim-m-label">Доля FPY (с 1-го раза)</div>
-            <div class="mono sim-m-val green" id="simFpy">94%</div>
-          </div>
-          <div>
-            <div class="mono sim-m-label">Статус пилота</div>
-            <div class="mono sim-m-val green" id="simStatus">Stage-Gate пройден</div>
+          <button class="btn" id="playRoadmapBtn" type="button">▶ Показать эволюцию продукта</button>
+        </div>
+
+        <!-- Animated SVG Horizontal Roadmap Line -->
+        <div class="rm-svg-wrap">
+          <svg viewBox="0 0 1160 54" width="100%" height="54" fill="none" aria-hidden="true">
+            <line x1="60" y1="24" x2="1100" y2="24" stroke="#E2E4E0" stroke-width="2" />
+            <line id="rmProgressLine" x1="60" y1="24" x2="1100" y2="24" stroke="#16A23A" stroke-width="2.5" stroke-dasharray="1040" stroke-dashoffset="690" />
+            <!-- Pulse dot -->
+            <circle id="rmPulseDot" cx="195" cy="24" r="6" fill="#16A23A" opacity="0.22" />
+            <!-- Milestone markers -->
+            <g class="rm-node" data-phase="0" style="cursor:pointer">
+              <circle id="rmNode0" cx="195" cy="24" r="7.5" fill="#0B6B2B" stroke="#FFFFFF" stroke-width="2.5" />
+              <text x="195" y="48" text-anchor="middle" fill="#0B6B2B" font-family="JetBrains Mono" font-size="10.5" font-weight="600">GATE 1 · НЕД. 12</text>
+            </g>
+            <g class="rm-node" data-phase="1" style="cursor:pointer">
+              <circle id="rmNode1" cx="580" cy="24" r="7.5" fill="#FFFFFF" stroke="#B8C2BB" stroke-width="2.5" />
+              <text x="580" y="48" text-anchor="middle" fill="#858C87" font-family="JetBrains Mono" font-size="10.5">GATE 2 · МЕС. 7</text>
+            </g>
+            <g class="rm-node" data-phase="2" style="cursor:pointer">
+              <circle id="rmNode2" cx="965" cy="24" r="7.5" fill="#FFFFFF" stroke="#B8C2BB" stroke-width="2.5" />
+              <text x="965" y="48" text-anchor="middle" fill="#858C87" font-family="JetBrains Mono" font-size="10.5">РЕЛИЗ 2027 · МЕС. 12</text>
+            </g>
+          </svg>
+
+          <div class="rm-nodes-grid" id="rmCards">
+            <!-- Rendered by JS -->
           </div>
         </div>
-        <div class="mono" style="font-size:11px;color:var(--ink-3)">Граница Недели 12: отсечка масштабирования</div>
+
+        <div class="rm-inspector" id="rmInspector">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SECTION 02: INTERACTIVE 12-WEEK GANTT + WHAT-IF SIMULATOR
+         ========================================================= -->
+    <section class="section">
+      <div class="section-head">
+        <div class="mono section-title">02 · Детальный план пилота на 12 недель и стресс-тест PM</div>
+        <div class="section-sub">Двигайте бегунок недели, кликайте по спринтам или включите стресс-сценарий (клавиши <span class="kbd">1</span>-<span class="kbd">6</span>, <span class="kbd">Space</span>)</div>
+      </div>
+
+      <!-- What-If Scenario Pills -->
+      <div class="pill-row" id="scenarioPills">
+        <button class="pill active" data-sc="normal" type="button">Штатный план (12 нед · 2,4 млн ₽)</button>
+        <button class="pill warn" data-sc="legacy1c" type="button">Стресс-тест: нетиповая 1С УПП</button>
+        <button class="pill warn" data-sc="scopecreep" type="button">Стресс-тест: заказчик просит ВетИС в пилот</button>
+      </div>
+
+      <div class="scenario-banner" id="scenarioBanner"></div>
+
+      <div class="sim-bar">
+        <div class="sim-bar-top">
+          <div class="sim-metrics">
+            <div>
+              <div class="mono sim-m-label">Текущая неделя</div>
+              <div class="mono sim-m-val" id="simWeek">Неделя 12 / 12</div>
+            </div>
+            <div>
+              <div class="mono sim-m-label">Освоение бюджета</div>
+              <div class="mono sim-m-val" id="simBudget">2,40 / 2,40 млн ₽</div>
+            </div>
+            <div>
+              <div class="mono sim-m-label">Доля FPY (с 1-го раза)</div>
+              <div class="mono sim-m-val green" id="simFpy">94%</div>
+            </div>
+            <div>
+              <div class="mono sim-m-label">Статус пилота</div>
+              <div class="mono sim-m-val green" id="simStatus">Stage-Gate пройден</div>
+            </div>
+          </div>
+          <div class="mono" style="font-size:11px;color:var(--ink-3)">Граница Недели 12: отсечка масштабирования</div>
+        </div>
+
+        <div class="scrubber-row">
+          <span class="mono scrubber-label">Бегунок недели (Н1-Н12):</span>
+          <input id="weekScrubber" class="scrubber" type="range" min="1" max="12" step="1" value="12" aria-label="Выбор недели пилота" />
+          <span class="mono scrubber-label" id="scrubberReadout" style="color:var(--emerald);font-weight:600">Н12</span>
+        </div>
       </div>
 
       <div class="gantt-card">
@@ -788,21 +1099,19 @@
         <div class="gantt-body" id="ganttBody">
           <div class="playhead" id="playhead"></div>
           <div class="gate-line" title="Stage-Gate: Неделя 12"></div>
-          <!-- Rendered by JS -->
         </div>
       </div>
 
-      <div class="sprint-detail" id="sprintDetail">
-        <!-- Rendered by JS -->
-      </div>
+      <div class="sprint-detail" id="sprintDetail"></div>
     </section>
 
-    <!-- Section 2: RACI + Risk Register -->
+    <!-- =========================================================
+         SECTION 03: RACI + RISK REGISTER
+         ========================================================= -->
     <div class="grid-2">
-      <!-- RACI -->
       <section>
         <div class="section-head">
-          <div class="mono section-title">02 · Команда и матрица RACI (4 роли)</div>
+          <div class="mono section-title">03 · Команда и матрица RACI (4 роли)</div>
         </div>
 
         <div class="pill-row" id="roleFilter">
@@ -879,74 +1188,334 @@
         </div>
       </section>
 
-      <!-- Risk Register -->
       <section>
         <div class="section-head">
-          <div class="mono section-title">03 · Реестр рисков пилота и план митигации</div>
+          <div class="mono section-title">04 · Реестр рисков пилота (клик по карточке переключает митигацию)</div>
         </div>
 
-        <div class="risk-toggle-wrap">
-          <button class="pill active" id="riskModeAfter" type="button">С митигацией PM (после)</button>
-          <button class="pill" id="riskModeBefore" type="button">Без защиты (до)</button>
+        <div class="risk-head-row">
+          <div class="pill-row" style="margin-bottom:0">
+            <button class="pill active" id="riskAllAfter" type="button">Все с митигацией</button>
+            <button class="pill" id="riskAllBefore" type="button">Все без защиты</button>
+          </div>
+          <span class="mono risk-index-pill" id="riskIndexPill">Индекс риска: 21%</span>
         </div>
 
         <div class="panel">
-          <div class="risk-list" id="riskList">
-            <!-- Rendered by JS -->
-          </div>
+          <div class="risk-list" id="riskList"></div>
         </div>
       </section>
     </div>
 
-    <!-- Section 3: Stage-Gate 12 Definition of Done -->
+    <!-- =========================================================
+         SECTION 05: STAGE-GATE 12 CHECKLIST
+         ========================================================= -->
     <section class="gate-panel">
       <div class="gate-header">
         <div>
-          <div class="mono section-title" style="margin-bottom:4px">04 · Критерии приёмки пилота (Stage-Gate на Неделе 12)</div>
-          <div class="section-sub">Нажимайте на критерии, чтобы проверить условия перехода к Фазе 2 (ВетИС и весовые)</div>
+          <div class="mono section-title" style="margin-bottom:4px">05 · Критерии приёмки пилота (Stage-Gate на Неделе 12)</div>
+          <div class="section-sub">Нажимайте на карточки, чтобы проверить условия открытия бюджета Фазы 2</div>
         </div>
-        <div class="mono gate-status" id="gateStatus">4 / 4 · ГОТОВ К ФАЗЕ 2</div>
+        <div class="gate-status-wrap">
+          <svg class="gate-ring" viewBox="0 0 36 36" aria-hidden="true">
+            <circle cx="18" cy="18" r="15" fill="none" stroke="#E2E4E0" stroke-width="3" />
+            <circle id="gateRingArc" cx="18" cy="18" r="15" fill="none" stroke="#16A23A" stroke-width="3" stroke-linecap="round" stroke-dasharray="94.25" stroke-dashoffset="0" />
+          </svg>
+          <div class="mono gate-status" id="gateStatus">4 / 4 · ГОТОВ К ФАЗЕ 2</div>
+        </div>
       </div>
 
       <div class="gate-grid" id="gateGrid">
         <div class="gate-item checked" data-gate="0">
           <div class="gate-item-top">
             <span class="display gate-metric">90%+ FPY</span>
-            <span class="gate-check">✓</span>
+            <span class="gate-check"><svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2.2 6.2L4.8 8.8L9.8 3.4" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
           </div>
           <div class="gate-desc">Не менее 90% СДИЗ и партий приняты ФГИС «Зерно» с первой отправки без ручных правок.</div>
         </div>
         <div class="gate-item checked" data-gate="1">
           <div class="gate-item-top">
             <span class="display gate-metric">до 30 сек</span>
-            <span class="gate-check">✓</span>
+            <span class="gate-check"><svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2.2 6.2L4.8 8.8L9.8 3.4" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
           </div>
           <div class="gate-desc">Возврат номера СДИЗ и QR-кода обратно в учётную систему 1С после подписи УКЭП.</div>
         </div>
         <div class="gate-item checked" data-gate="2">
           <div class="gate-item-top">
             <span class="display gate-metric">0 ключей</span>
-            <span class="gate-check">✓</span>
+            <span class="gate-check"><svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2.2 6.2L4.8 8.8L9.8 3.4" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
           </div>
           <div class="gate-desc">Ни один закрытый ключ УКЭП не покидает контур хозяйства; МЧД 003 проверена в реестре ФНС.</div>
         </div>
         <div class="gate-item checked" data-gate="3">
           <div class="gate-item-top">
             <span class="display gate-metric">до 25 ч</span>
-            <span class="gate-check">✓</span>
+            <span class="gate-check"><svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2.2 6.2L4.8 8.8L9.8 3.4" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
           </div>
           <div class="gate-desc">Подключение третьего пилотного хозяйства занимает не более 25 часов за счёт словаря НСИ.</div>
         </div>
       </div>
     </section>
 
+    <!-- =========================================================
+         SECTION 06: VERIFIED MATH & OFFICIAL LEGAL SOURCES
+         ========================================================= -->
+    <section class="audit-panel">
+      <div class="audit-top">
+        <div>
+          <div class="mono section-title" style="margin-bottom:4px">06 · Перепроверка всех цифр, методика расчётов и источники (НПА РФ)</div>
+          <div class="section-sub">Каждая цифра в презентации и PM-плане разложена до формулы и привязана к действующим нормативным актам</div>
+        </div>
+        <div class="pill-row" id="auditTabs" style="margin-bottom:0">
+          <button class="pill active" data-audit="sources" type="button">Источники и НПА РФ (6)</button>
+          <button class="pill" data-audit="budget" type="button">Смета пилота (2,40 млн ₽)</button>
+          <button class="pill" data-audit="roi" type="button">Экономика СХО (ROI 173%)</button>
+        </div>
+      </div>
+
+      <!-- Pane 1: Official Sources & Legal Basis -->
+      <div class="audit-pane active" data-pane="sources">
+        <div class="sources-grid">
+          <div class="source-card">
+            <div>
+              <div class="mono source-tag">Платформа 2026-2027</div>
+              <div class="source-title">АО «Агропромцифра» и ЕЦП АПК</div>
+              <div class="source-desc">Единый поставщик цифровых решений Минсельхоза РФ. Стыковка ЕФГИС ЗСН с ФНС несёт риск пересчёта земельного налога с 0,3% до 1,5% при расхождениях в севообороте.</div>
+            </div>
+            <a class="mono source-link" href="https://agropromcifra.ru/" target="_blank" rel="noopener">agropromcifra.ru ↗</a>
+          </div>
+
+          <div class="source-card">
+            <div>
+              <div class="mono source-tag">ПП РФ № 1722 от 09.10.2021</div>
+              <div class="source-title">ФГИС «Зерно» и СДИЗ</div>
+              <div class="source-desc">Обязательное оформление СДИЗ при каждой перевозке и реализации. Нарушения квалифицируются по ст. 14.43 КоАП РФ (300-600 тыс. ₽ для юрлиц) и грозят блокировкой отгрузок.</div>
+            </div>
+            <a class="mono source-link" href="https://specagro.ru/fgis" target="_blank" rel="noopener">specagro.ru/fgis ↗</a>
+          </div>
+
+          <div class="source-card">
+            <div>
+              <div class="mono source-tag">ФЗ № 221-ФЗ и Приказ № 646</div>
+              <div class="source-title">ВетИС «Меркурий» и «Хорриот»</div>
+              <div class="source-desc">Закон о маркировании и учёте поголовья (221-ФЗ) и перечень продукции Приказа Минсельхоза № 646, разрешающий автооформление эВСД уполномоченными лицами через API.</div>
+            </div>
+            <a class="mono source-link" href="https://vetrf.ru/" target="_blank" rel="noopener">vetrf.ru · fsvps.gov.ru ↗</a>
+          </div>
+
+          <div class="source-card">
+            <div>
+              <div class="mono source-tag">ФЗ № 454-ФЗ · КоАП ст. 10.12</div>
+              <div class="source-title">ФГИС «Семеноводство»</div>
+              <div class="source-desc">Обязательная фиксация оборота и высева партий семян. Объёмы урожая в «Зерне» сверяются с семенами и контурами ЕФГИС ЗСН; штрафы по ст. 10.12 достигают 300-500 тыс. ₽.</div>
+            </div>
+            <a class="mono source-link" href="https://semena.mcx.ru/" target="_blank" rel="noopener">semena.mcx.ru ↗</a>
+          </div>
+
+          <div class="source-card">
+            <div>
+              <div class="mono source-tag">ФЗ № 63-ФЗ · с 01.09.2024</div>
+              <div class="source-title">Электронная подпись и МЧД 003</div>
+              <div class="source-desc">Сотрудники подписывают документы только личной КЭП физлица с XML-доверенностью МЧД из реестра ФНС. Передача закрытых ключей третьей стороне нарушает закон.</div>
+            </div>
+            <a class="mono source-link" href="https://m4d.nalog.gov.ru/" target="_blank" rel="noopener">m4d.nalog.gov.ru ↗</a>
+          </div>
+
+          <div class="source-card">
+            <div>
+              <div class="mono source-tag">152-ФЗ и 420-ФЗ · с 30.05.2025</div>
+              <div class="source-title">Защита ПДн и оборотные штрафы</div>
+              <div class="source-desc">По ст. 13.11 КоАП РФ штраф за утечку ПДн составляет 3-15 млн ₽, а за повторный инцидент 1-3% годовой выручки. Поэтому контур обработки данных вынесен к клиенту.</div>
+            </div>
+            <a class="mono source-link" href="https://pd.rkn.gov.ru/" target="_blank" rel="noopener">pd.rkn.gov.ru ↗</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pane 2: Pilot Budget Breakdown -->
+      <div class="audit-pane" data-pane="budget">
+        <div class="math-grid">
+          <table class="math-table">
+            <thead>
+              <tr>
+                <th>Статья сметы Фазы 1 (12 недель / 3 мес)</th>
+                <th class="num">Ставка / мес</th>
+                <th class="num">Итого за пилот</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Tech Lead / архитектор ETL и шлюза 63-ФЗ (1 чел)</td>
+                <td class="mono num">290 тыс. ₽</td>
+                <td class="mono num">870 тыс. ₽</td>
+              </tr>
+              <tr>
+                <td>Backend и 1С-разработчик адаптеров (1 чел)</td>
+                <td class="mono num">230 тыс. ₽</td>
+                <td class="mono num">690 тыс. ₽</td>
+              </tr>
+              <tr>
+                <td>Бизнес-аналитик НСИ и ФГИС (1 чел)</td>
+                <td class="mono num">170 тыс. ₽</td>
+                <td class="mono num">510 тыс. ₽</td>
+              </tr>
+              <tr>
+                <td>Junior PM: план, риски, приёмка 3 СХО (1 чел)</td>
+                <td class="mono num">110 тыс. ₽</td>
+                <td class="mono num">330 тыс. ₽</td>
+              </tr>
+              <tr>
+                <td>КриптоПро Browser Plug-in и тестовый контур ФГИС</td>
+                <td class="mono num">0 ₽</td>
+                <td class="mono num">0 ₽</td>
+              </tr>
+              <tr class="total-row">
+                <td>Итого фиксированный бюджет пилота (6 спринтов)</td>
+                <td class="mono num">800 тыс. ₽/мес</td>
+                <td class="mono num">2 400 тыс. ₽</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="formula-box">
+            <div class="mono sd-kicker" style="margin-bottom:0">Проверка основных соотношений</div>
+            <div class="formula-line"><strong>Снижение бюджета на 72%:</strong> полная коробка (4 ФГИС, On-Premise УЗ-2, серверный DSS, Edge-весовые) оценивается в 8,57 млн ₽. Отрезка пилота до 2,40 млн ₽ даёт экономию ровно 72,0%.</div>
+            <div class="formula-line"><strong>Сжатие онбординга (110 ч до 25 ч):</strong> из 110 ч ручного запуска 85 ч уходит на сопоставление НСИ. При 85% авто-разборе словарём остаётся 12,75 ч на спорные строки и 12,25 ч на подключение шаблона (итого 25 ч, минус 77%).</div>
+            <div class="formula-line"><strong>Адаптеры (16 вместо 60):</strong> прямые связки 12 учётных систем с 5 контурами ГИС требуют 60 интеграций. Каноническая шина сводит их к 12 входным и 4 выходным шлюзам (итого 16).</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pane 3: Farm ROI Breakdown -->
+      <div class="audit-pane" data-pane="roi">
+        <div class="math-grid">
+          <table class="math-table">
+            <thead>
+              <tr>
+                <th>Статья трудозатрат СХО (7 500 га, 1 000 КРС)</th>
+                <th class="num">Доля</th>
+                <th class="num">Часов в год</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>ФГИС «Зерно»: партии, СДИЗ в сезон, госмониторинг</td>
+                <td class="mono num">40%</td>
+                <td class="mono num">680 ч</td>
+              </tr>
+              <tr>
+                <td>ВетИС «Меркурий» и «Хорриот»: молоко, эВСД, УНСМ</td>
+                <td class="mono num">36%</td>
+                <td class="mono num">620 ч</td>
+              </tr>
+              <tr>
+                <td>ФГИС «Семеноводство» и ЕФГИС ЗСН (поля, высев)</td>
+                <td class="mono num">13%</td>
+                <td class="mono num">220 ч</td>
+              </tr>
+              <tr>
+                <td>Разбор отказов ФЛК, сверка остатков 1С и ФГИС</td>
+                <td class="mono num">11%</td>
+                <td class="mono num">180 ч</td>
+              </tr>
+              <tr class="total-row">
+                <td>Суммарный ручной перенос данных (0,86 ставки)</td>
+                <td class="mono num">100%</td>
+                <td class="mono num">1 700 ч/год</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="formula-box">
+            <div class="mono sd-kicker" style="margin-bottom:0">Проверка ROI первого года</div>
+            <div class="formula-line"><strong>Прямая экономия ФОТ (85% авто):</strong> 1 445 высвобожденных часов при полной стоимости часа оператора 650 ₽ (с взносами 30,2%) дают 939 250 ₽ в год.</div>
+            <div class="formula-line"><strong>Снижение потерь от простоев и рисков штрафов:</strong> консервативная оценка 260 750 ₽ в год (при единичном штрафе КоАП 14.43 от 300 тыс. ₽). Суммарный эффект: <strong>1 200 000 ₽/год</strong> (100 тыс. ₽/мес).</div>
+            <div class="formula-line"><strong>Затраты СХО за 1-й год:</strong> подключение 200 тыс. ₽ и подписка 240 тыс. ₽ (20 тыс. ₽/мес) составляют <strong>440 000 ₽</strong>.</div>
+            <div class="formula-line"><strong>Окупаемость и ROI:</strong> 440 тыс. / 100 тыс. в мес дают <strong>4,4 мес</strong>. Чистый эффект 760 тыс. / 440 тыс. дают <strong>ROI 172,7% (173%)</strong>.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <footer class="footer mono">
-      <span>АгроШина · Артефакт управления проектом (Junior PM) · АО «Агропромцифра»</span>
-      <span>GitHub: github.com/cubafed/agroshina-etl</span>
+      <span>АгроШина · Дорожная карта и план Junior PM · АО «Агропромцифра»</span>
+      <span>Горячие клавиши: 1-6 спринты · Space прогон · стрелки шаг</span>
     </footer>
   </div>
 
 <script>
+const ROADMAP_PHASES = [
+  {
+    badge: "ФАЗА 1 · ПИЛОТ",
+    time: "Недели 1-12 (Q1)",
+    title: "Растениеводство и ФГИС «Зерно»",
+    shortDesc: "Быстрая проверка гипотезы на 3 хозяйствах без перегруза команды и лишних лицензий.",
+    budget: "2,4 млн ₽",
+    clients: "3 пилотных СХО",
+    nodeX: 195,
+    dashOffset: 690,
+    inScope: [
+      "Адаптеры 1С 8.2 / УПП (расширение без правки базы) и импорт CSV",
+      "Каноническая модель, словарь очистки НСИ (85% авто) и 8 правил ФЛК",
+      "Шлюз ФГИС «Зерно» и бесплатный браузерный плагин КриптоПро с МЧД 003",
+      "Локальная очередь Outbox от сбоев 503 / 504 и возврат QR-квитанции в 1С"
+    ],
+    outScope: [
+      "ВетИС «Меркурий» и «Хорриот» (вынесены в Фазу 2 ради скорости пилота)",
+      "Платная серверная подпись DSS (отложена до холдингов в Фазе 3)",
+      "Полевые Edge-агенты для весовых без интернета (Фаза 2)"
+    ],
+    gateTitle: "Условие перехода в Фазу 2 (Gate 1)",
+    gateText: "Не менее 90% документов приняты ФГИС «Зерно» с первого раза, возврат QR до 30 сек, подключение 3-го СХО за 25 часов.",
+    gateMetric: "Команда: 4 чел · Риск бюджета: низкий"
+  },
+  {
+    badge: "ФАЗА 2 · РОСТ",
+    time: "Месяцы 4-7 (Q2-Q3)",
+    title: "Смешанные СХО: ВетИС, весовые и переток",
+    shortDesc: "Подключаем животноводство, автоматический переток зерна на кормоцех и офлайн-весовые.",
+    budget: "3,8 млн ₽",
+    clients: "15-25 хозяйств",
+    nodeX: 580,
+    dashOffset: 345,
+    inScope: [
+      "Шлюз ВетИС («Меркурий» и «Хорриот») по API v2 без ручной подписи каждого эВСД",
+      "Сквозная транзакция Saga: списание 40 т в «Зерне» и приход 40 т в «Меркурий»",
+      "Агенты учёта стада (DairyComp / СЕЛЭКС) и темпоральная защита ошейников",
+      "Офлайн-буфер на весовых и адаптеры ЕФИС ЗСН / ФГИС «Семеноводство»"
+    ],
+    outScope: [
+      "Изолированная поставка внутри контура холдингов (Фаза 3)",
+      "Единый федеральный шлюз к ЕЦП АПК 2027 (Фаза 3)"
+    ],
+    gateTitle: "Условие перехода в Фазу 3 (Gate 2)",
+    gateText: "Подтверждённая окупаемость на 15+ смешанных хозяйствах, 0 дублей в сквозных перетоках Зерно-Меркурий в пик уборочной.",
+    gateMetric: "Команда: 6 чел · Повторяемый онбординг"
+  },
+  {
+    badge: "ФАЗА 3 · МАСШТАБ",
+    time: "Месяцы 8-12 (Q4 / 2027)",
+    title: "Агрохолдинги (152-ФЗ) и шлюз ЕЦП АПК",
+    shortDesc: "Корпоративная поставка в закрытый контур холдингов и стыковка с ЕЦП АПК Минсельхоза.",
+    budget: "Самоокупаемость",
+    clients: "50-200 СХО и холдинги",
+    nodeX: 965,
+    dashOffset: 0,
+    inScope: [
+      "Поставка Data-Plane внутри контура клиента (152-ФЗ, УЗ-2, отсечение ПДн)",
+      "Серверная пакетная подпись КриптоПро DSS (1 подтверждение на 100-500 СДИЗ)",
+      "Массовый пакетный движок на 500 тыс. записей в пик сезона без блокировки весовых",
+      "Прямой шлюз интеграции с ЕЦП АПК как нижний слой сбора первички"
+    ],
+    outScope: [
+      "Замена самой учётной системы 1С (АгроШина остаётся лёгкой шиной поверх учёта)"
+    ],
+    gateTitle: "Целевой результат к 2027 году",
+    gateText: "Стандартный адаптер подключения агробизнеса к ЕЦП АПК: сокращение ручного ввода на 85% и единый стандарт качества данных.",
+    gateMetric: "Эффект: 1 700 ч/год на каждое хозяйство"
+  }
+];
+
 const SPRINTS = [
   {
     id: "S1",
@@ -954,10 +1523,8 @@ const SPRINTS = [
     shortBar: "Устав и СХО",
     ownerRole: "pm",
     ownerLabel: "Junior PM + Аналитик",
-    start: 1,
-    span: 2,
-    budgetCum: 0.35,
-    fpy: 0,
+    start: 1, span: 2,
+    budgetCum: 0.35, fpy: 0,
     status: "Сбор первички и доступов",
     desc: "Фиксация границ пилота, сбор реальных выгрузок 1С 8.2 / УПП и Excel из 3 хозяйств, аудит справочников НСИ и согласование метрик приёмки с заказчиком.",
     deliverables: [
@@ -973,10 +1540,8 @@ const SPRINTS = [
     shortBar: "Ядро и ФЛК",
     ownerRole: "tl",
     ownerLabel: "Tech Lead",
-    start: 3,
-    span: 2,
-    budgetCum: 0.78,
-    fpy: 24,
+    start: 3, span: 2,
+    budgetCum: 0.78, fpy: 24,
     status: "Сборка ядра и правил ФЛК",
     desc: "Развёртывание канонической модели данных (партия зерна, СДИЗ, поле, контрагент), очереди Outbox и 8 базовых проверок форматно-логического контроля до отправки в ФГИС.",
     deliverables: [
@@ -992,10 +1557,8 @@ const SPRINTS = [
     shortBar: "1С и НСИ",
     ownerRole: "be",
     ownerLabel: "Backend / 1С + НСИ",
-    start: 5,
-    span: 2,
-    budgetCum: 1.25,
-    fpy: 58,
+    start: 5, span: 2,
+    budgetCum: 1.25, fpy: 58,
     status: "Очистка справочников НСИ",
     desc: "Подключение расширения 1С и импорта CSV, запуск 4-ступенчатого словаря очистки НСИ (точное совпадение, синонимы, нечёткий поиск и карантин спорных строк).",
     deliverables: [
@@ -1011,10 +1574,8 @@ const SPRINTS = [
     shortBar: "Зерно · 63-ФЗ",
     ownerRole: "tl",
     ownerLabel: "Tech Lead + Dev 1С",
-    start: 7,
-    span: 2,
-    budgetCum: 1.70,
-    fpy: 76,
+    start: 7, span: 2,
+    budgetCum: 1.70, fpy: 76,
     status: "Интеграция подписи УКЭП",
     desc: "Сквозная отправка подготовленных пакетов в ФГИС «Зерно» через бесплатный браузерный плагин КриптоПро с обязательной проверкой МЧД 003 и возвратом QR-квитанции в 1С.",
     deliverables: [
@@ -1030,10 +1591,8 @@ const SPRINTS = [
     shortBar: "Запуск 3 СХО",
     ownerRole: "ba",
     ownerLabel: "Аналитик НСИ + PM",
-    start: 9,
-    span: 2,
-    budgetCum: 2.12,
-    fpy: 89,
+    start: 9, span: 2,
+    budgetCum: 2.12, fpy: 89,
     status: "Опытная эксплуатация СХО",
     desc: "Поочерёдное подключение трёх хозяйств (с замером сжатия времени запуска на третьем СХО), обучение бухгалтеров и ежедневный разбор инцидентов в карантине.",
     deliverables: [
@@ -1049,10 +1608,8 @@ const SPRINTS = [
     shortBar: "Stage-Gate 12",
     ownerRole: "pm",
     ownerLabel: "Junior PM",
-    start: 11,
-    span: 2,
-    budgetCum: 2.40,
-    fpy: 94,
+    start: 11, span: 2,
+    budgetCum: 2.40, fpy: 94,
     status: "Stage-Gate пройден",
     desc: "Итоговый расчёт сэкономленных часов и доли принятия документов с первого раза, сверка бюджета пилота и защита решения о переходе к Фазе 2 (ВетИС и весовые).",
     deliverables: [
@@ -1067,53 +1624,161 @@ const SPRINTS = [
 const RISKS = [
   {
     name: "Нетиповая 1С УПП в хозяйстве тормозит интеграцию",
-    beforeScore: "Высокий · 85%",
-    afterScore: "Низкий · 20%",
-    beforeW: 85,
-    afterW: 20,
+    beforeScore: "Высокий · 85%", afterScore: "Низкий · 20%",
+    beforeW: 85, afterW: 20,
     beforeText: "<strong>Угроза:</strong> у каждого СХО свои доработки 1С 8.2. Прямая правка конфигурации срывает сроки спринта на 2-4 недели.",
     afterText: "<strong>Митигация PM:</strong> забираем данные внешним расширением без правки конфигурации; запасной канал на Спринте 3 это готовый шаблон CSV."
   },
   {
     name: "Ночная смена XSD-схемы ФГИС «Зерно»",
-    beforeScore: "Высокий · 80%",
-    afterScore: "Контроль · 25%",
-    beforeW: 80,
-    afterW: 25,
+    beforeScore: "Высокий · 80%", afterScore: "Контроль · 25%",
+    beforeW: 80, afterW: 25,
     beforeText: "<strong>Угроза:</strong> госсистема добавляет обязательное поле без предупреждения, утренние машины встают на весовой.",
     afterText: "<strong>Митигация PM:</strong> адаптеры версионированы по датам действия; при отказе шлюза пакеты копятся в локальном буфере Outbox."
   },
   {
     name: "Саботаж пилота со стороны бухгалтерии и весовщиков",
-    beforeScore: "Средний · 70%",
-    afterScore: "Низкий · 18%",
-    beforeW: 70,
-    afterW: 18,
+    beforeScore: "Средний · 70%", afterScore: "Низкий · 18%",
+    beforeW: 70, afterW: 18,
     beforeText: "<strong>Угроза:</strong> сотрудники боятся новой программы и продолжают набивать СДИЗ вручную в личном кабинете ФГИС.",
-    afterText: "<strong>Митигация PM:</strong> 15-минутное обучение на реальной накладной СХО + правило одного окна: оператор кликает только «Подписать пакет»."
+    afterText: "<strong>Митигация PM:</strong> 15-минутное обучение на реальной накладной СХО и правило одного окна: оператор кликает только «Подписать пакет»."
   },
   {
     name: "Попытка заказчика добавить ВетИС в первый месяц",
-    beforeScore: "Высокий · 78%",
-    afterScore: "Контроль · 22%",
-    beforeW: 78,
-    afterW: 22,
-    beforeText: "<strong>Угроза:</strong> раздувание границ пилота (scope creep) удваивает бюджет и срывает запуск до начала уборочной.",
+    beforeScore: "Высокий · 78%", afterScore: "Контроль · 22%",
+    beforeW: 78, afterW: 22,
+    beforeText: "<strong>Угроза:</strong> раздувание границ пилота удваивает бюджет и срывает запуск до начала уборочной кампании.",
     afterText: "<strong>Митигация PM:</strong> жёсткий Change Request и Stage-Gate на Неделе 12: ВетИС открывается автоматически после достижения 90% FPY по зерну."
   }
 ];
 
+let activePhaseIdx = 0;
 let activeSprintIdx = 0;
 let activeRole = "all";
-let riskMitigated = true;
-let simTimeline = null;
+let activeScenario = "normal";
+let riskStates = [true, true, true, true]; // true = mitigated
 let gateState = [true, true, true, true];
+let simTimeline = null;
+let rmTimeline = null;
 
+/* ---------------- ROADMAP ---------------- */
+function renderRoadmapCards() {
+  const wrap = document.getElementById("rmCards");
+  wrap.innerHTML = ROADMAP_PHASES.map((p, idx) => `
+    <div class="rm-phase-card ${idx === activePhaseIdx ? "active" : ""}" data-phase="${idx}">
+      <div class="rm-phase-top">
+        <span class="mono rm-phase-badge">${p.badge}</span>
+        <span class="mono rm-phase-time">${p.time}</span>
+      </div>
+      <div class="display rm-phase-title">${p.title}</div>
+      <div class="rm-phase-sub">${p.shortDesc}</div>
+      <div class="rm-phase-foot mono">
+        <span>Охват: ${p.clients}</span>
+        <strong>${p.budget}</strong>
+      </div>
+    </div>
+  `).join("");
+
+  wrap.querySelectorAll(".rm-phase-card").forEach(card => {
+    card.addEventListener("click", () => selectPhase(Number(card.dataset.phase), true));
+  });
+}
+
+function selectPhase(idx, animate = true) {
+  activePhaseIdx = idx;
+  const p = ROADMAP_PHASES[idx];
+
+  document.querySelectorAll("#rmTabs .pill").forEach(b => {
+    b.classList.toggle("active", Number(b.dataset.phase) === idx);
+  });
+  document.querySelectorAll(".rm-phase-card").forEach(c => {
+    c.classList.toggle("active", Number(c.dataset.phase) === idx);
+  });
+
+  // Update SVG roadmap nodes and line
+  for (let i = 0; i < 3; i++) {
+    const circle = document.getElementById(`rmNode${i}`);
+    const reached = i <= idx;
+    circle.setAttribute("fill", reached ? "#0B6B2B" : "#FFFFFF");
+    circle.setAttribute("stroke", reached ? "#FFFFFF" : "#B8C2BB");
+  }
+
+  if (window.gsap && animate) {
+    gsap.to("#rmProgressLine", { attr: { "stroke-dashoffset": p.dashOffset }, duration: 0.65, ease: "power3.out" });
+    gsap.to("#rmPulseDot", { attr: { cx: p.nodeX }, duration: 0.65, ease: "power3.out" });
+  } else {
+    document.getElementById("rmProgressLine").setAttribute("stroke-dashoffset", p.dashOffset);
+    document.getElementById("rmPulseDot").setAttribute("cx", p.nodeX);
+  }
+
+  const ins = document.getElementById("rmInspector");
+  ins.innerHTML = `
+    <div>
+      <div class="mono rm-ins-kicker">В скоупе фазы (${p.time})</div>
+      <ul class="rm-ins-list">
+        ${p.inScope.map(item => `<li><span class="dot-g"></span><span>${item}</span></li>`).join("")}
+      </ul>
+    </div>
+    <div>
+      <div class="mono rm-ins-kicker" style="color:var(--terracotta)">Сознательно вынесено за рамки</div>
+      <ul class="rm-ins-list">
+        ${p.outScope.map(item => `<li><span class="dot-x"></span><span>${item}</span></li>`).join("")}
+      </ul>
+    </div>
+    <div class="rm-gate-box">
+      <div>
+        <div class="mono rm-ins-kicker">${p.gateTitle}</div>
+        <div class="rm-gate-text">${p.gateText}</div>
+      </div>
+      <div class="mono rm-gate-kpi">
+        <span>${p.gateMetric}</span>
+      </div>
+    </div>
+  `;
+
+  if (animate && window.gsap) {
+    gsap.fromTo(ins.children, { y: 8, opacity: 0 }, { y: 0, opacity: 1, duration: 0.34, stagger: 0.05, ease: "power3.out" });
+  }
+}
+
+function playRoadmapEvolution() {
+  const btn = document.getElementById("playRoadmapBtn");
+  if (rmTimeline && rmTimeline.isActive()) {
+    rmTimeline.kill();
+    btn.textContent = "▶ Показать эволюцию продукта";
+    return;
+  }
+  btn.textContent = "■ Остановить обзор";
+  rmTimeline = gsap.timeline({
+    onComplete: () => { btn.textContent = "↻ Повторить эволюцию"; }
+  });
+  [0, 1, 2].forEach((idx, order) => {
+    rmTimeline.call(() => selectPhase(idx, true), null, order * 2.1);
+  });
+}
+
+/* ---------------- GANTT + WHAT-IF ---------------- */
 function renderGantt() {
   const body = document.getElementById("ganttBody");
   body.querySelectorAll(".gantt-row").forEach(el => el.remove());
 
   SPRINTS.forEach((s, idx) => {
+    let start = s.start;
+    let span = s.span;
+    let stressed = false;
+    let barText = s.shortBar;
+
+    if (activeScenario === "legacy1c" && idx === 2) {
+      span = 3; stressed = true; barText = "1С УПП + резерв CSV";
+    }
+    if (activeScenario === "scopecreep" && idx >= 2) {
+      stressed = true;
+      if (idx === 2) barText = "1С + ВетИС (перегруз)";
+      if (idx === 3) { start = 6; span = 4; barText = "Зерно + Меркурий"; }
+      if (idx === 4) { start = 8; span = 4; barText = "Срыв окна уборочной"; }
+      if (idx === 5) { start = 10; span = 3; barText = "Gate перенесён на Н19"; }
+    }
+
     const row = document.createElement("div");
     row.className = "gantt-row" + (idx === activeSprintIdx ? " active" : "");
     row.dataset.idx = idx;
@@ -1128,28 +1793,24 @@ function renderGantt() {
         </div>
       </div>
       <div class="gantt-track">
-        <div class="gantt-bar" style="grid-column: ${s.start} / span ${s.span};" data-bar="${idx}">
+        <div class="gantt-bar ${stressed ? "stressed" : ""}" style="grid-column: ${start} / span ${Math.min(span, 13 - start)};" data-bar="${idx}">
           <div class="gantt-bar-fill" data-fill="${idx}"></div>
-          <span class="gantt-bar-text">${s.shortBar}</span>
-          <span class="mono gantt-bar-wks">Н${s.start}-Н${s.start + s.span - 1}</span>
+          <span class="gantt-bar-text">${barText}</span>
+          <span class="mono gantt-bar-wks">Н${start}-Н${Math.min(12, start + span - 1)}</span>
         </div>
       </div>
     `;
-
-    row.addEventListener("click", () => {
-      selectSprint(idx, true);
-    });
+    row.addEventListener("click", () => selectSprint(idx, true));
     body.appendChild(row);
   });
 
   applyRoleFilter();
+  setWeekProgress(Number(document.getElementById("weekScrubber").value), false);
 }
 
 function selectSprint(idx, animate = true) {
   activeSprintIdx = idx;
-  document.querySelectorAll(".gantt-row").forEach((r, i) => {
-    r.classList.toggle("active", i === idx);
-  });
+  document.querySelectorAll(".gantt-row").forEach((r, i) => r.classList.toggle("active", i === idx));
 
   const s = SPRINTS[idx];
   const detail = document.getElementById("sprintDetail");
@@ -1162,7 +1823,7 @@ function selectSprint(idx, animate = true) {
     <div>
       <div class="mono sd-kicker">Ключевые артефакты спринта</div>
       <ul class="sd-list">
-        ${s.deliverables.map(d => `<li><span class="sd-dot"></span><span>${d}</span></li>`).join("")}
+        ${s.deliverables.map(d => `<li><span class="dot-g"></span><span>${d}</span></li>`).join("")}
       </ul>
     </div>
     <div class="sd-dod">
@@ -1175,31 +1836,125 @@ function selectSprint(idx, animate = true) {
   `;
 
   if (animate && window.gsap) {
-    gsap.fromTo(
-      detail.children,
-      { y: 8, opacity: 0 },
-      { y: 0, opacity: 1, duration: 0.34, stagger: 0.05, ease: "power3.out" }
-    );
+    gsap.fromTo(detail.children, { y: 7, opacity: 0 }, { y: 0, opacity: 1, duration: 0.3, stagger: 0.04, ease: "power3.out" });
+  }
+}
+
+function setWeekProgress(week, animate = true) {
+  document.getElementById("weekScrubber").value = week;
+  document.getElementById("scrubberReadout").textContent = `Н${week}`;
+
+  const sprintIdx = Math.min(5, Math.floor((week - 1) / 2));
+  const s = SPRINTS[sprintIdx];
+  const ratio = week / 12;
+
+  let budget = (2.4 * ratio).toFixed(2).replace(".", ",");
+  let totalBudget = "2,40";
+  let fpy = Math.round((s.fpy * ((week - s.start + 1) / s.span)));
+  if (week === 12) { budget = "2,40"; fpy = 94; }
+
+  const budgetEl = document.getElementById("simBudget");
+  const statusEl = document.getElementById("simStatus");
+  const fpyEl = document.getElementById("simFpy");
+
+  if (activeScenario === "scopecreep") {
+    budget = (4.9 * ratio).toFixed(2).replace(".", ",");
+    totalBudget = "4,90";
+    fpy = Math.min(62, fpy);
+    budgetEl.className = "mono sim-m-val warn";
+    statusEl.className = "mono sim-m-val warn";
+    fpyEl.className = "mono sim-m-val warn";
+    statusEl.textContent = "Срыв срока: +7 недель";
+  } else {
+    budgetEl.className = "mono sim-m-val";
+    statusEl.className = "mono sim-m-val green";
+    fpyEl.className = "mono sim-m-val green";
+    statusEl.textContent = week === 12 ? "Stage-Gate пройден" : s.status;
+  }
+
+  document.getElementById("simWeek").textContent = `Неделя ${week} / 12`;
+  budgetEl.textContent = `${budget} / ${totalBudget} млн ₽`;
+  fpyEl.textContent = `${Math.max(0, fpy)}%`;
+
+  // Fill bars up to current week
+  SPRINTS.forEach((sp, i) => {
+    const fill = document.querySelector(`[data-fill="${i}"]`);
+    if (!fill) return;
+    let p = 0;
+    if (week >= sp.start + sp.span - 1) p = 1;
+    else if (week >= sp.start) p = (week - sp.start + 0.5) / sp.span;
+    if (animate && window.gsap) gsap.to(fill, { scaleX: p, duration: 0.28, ease: "power2.out" });
+    else fill.style.transform = `scaleX(${p})`;
+  });
+
+  // Position playhead cleanly
+  const body = document.getElementById("ganttBody");
+  const playhead = document.getElementById("playhead");
+  const labelW = window.innerWidth <= 980 ? 155 : 220;
+  const trackW = Math.max(200, body.clientWidth - labelW);
+  const targetLeft = labelW + (week / 12) * trackW;
+  if (animate && window.gsap) {
+    gsap.to(playhead, { left: targetLeft, opacity: week < 12 ? 0.9 : 0, duration: 0.25, ease: "power2.out" });
+  } else {
+    playhead.style.left = targetLeft + "px";
+    playhead.style.opacity = week < 12 ? "0.9" : "0";
+  }
+
+  if (sprintIdx !== activeSprintIdx) selectSprint(sprintIdx, animate);
+}
+
+function setScenario(sc) {
+  activeScenario = sc;
+  document.querySelectorAll("#scenarioPills .pill").forEach(p => {
+    p.classList.toggle("active", p.dataset.sc === sc);
+  });
+
+  const banner = document.getElementById("scenarioBanner");
+  if (sc === "normal") {
+    banner.className = "scenario-banner";
+    banner.innerHTML = "";
+  } else if (sc === "legacy1c") {
+    banner.className = "scenario-banner show amber";
+    banner.innerHTML = `
+      <div><strong>Действие PM при нетиповой 1С УПП:</strong> адаптер в S3 растягивается на 1 неделю, но пилот не встаёт. Включаем запасной импорт по шаблону CSV и запускаем СХО №2-3 параллельно. Бюджет остаётся 2,40 млн ₽, сдача в срок на Неделе 12.</div>
+      <button class="btn" type="button" onclick="setScenario('normal')">Вернуть штатный план</button>
+    `;
+  } else if (sc === "scopecreep") {
+    banner.className = "scenario-banner show red";
+    banner.innerHTML = `
+      <div><strong>Эффект «добавить ВетИС в первый месяц»:</strong> бюджет растёт с 2,4 до 4,9 млн ₽, срок уходит на 19 недель, FPY падает ниже 65%, срывается окно уборочной. <strong>Ответ PM:</strong> фиксируем ВетИС через Change Request в Фазе 2 сразу после Gate 12.</div>
+      <button class="btn" type="button" onclick="setScenario('normal')">Отрезать ВетИС в Фазу 2</button>
+    `;
+  }
+
+  renderGantt();
+  if (window.gsap) {
+    gsap.fromTo(".gantt-bar", { scaleX: 0.92 }, { scaleX: 1, duration: 0.35, stagger: 0.03, ease: "power2.out" });
   }
 }
 
 function applyRoleFilter() {
-  document.querySelectorAll("#roleFilter .pill").forEach(p => {
-    p.classList.toggle("active", p.dataset.role === activeRole);
-  });
-
+  document.querySelectorAll("#roleFilter .pill").forEach(p => p.classList.toggle("active", p.dataset.role === activeRole));
   document.querySelectorAll(".gantt-row").forEach(row => {
-    const match = activeRole === "all" || row.dataset.role === activeRole;
-    row.classList.toggle("dimmed", !match);
+    row.classList.toggle("dimmed", activeRole !== "all" && row.dataset.role !== activeRole);
   });
-
   document.querySelectorAll("#raciTable [data-col]").forEach(cell => {
     const col = cell.dataset.col;
     cell.classList.toggle("col-dim", activeRole !== "all" && col !== activeRole);
-    if (cell.tagName === "TH") {
-      cell.classList.toggle("col-hl", activeRole !== "all" && col === activeRole);
-    }
+    if (cell.tagName === "TH") cell.classList.toggle("col-hl", activeRole !== "all" && col === activeRole);
   });
+}
+
+/* ---------------- RISKS ---------------- */
+function updateRiskIndex() {
+  const avg = Math.round(
+    RISKS.reduce((acc, r, i) => acc + (riskStates[i] ? r.afterW : r.beforeW), 0) / RISKS.length
+  );
+  const pill = document.getElementById("riskIndexPill");
+  pill.textContent = `Индекс риска: ${avg}%`;
+  pill.classList.toggle("high", avg > 45);
+  document.getElementById("riskAllAfter").classList.toggle("active", riskStates.every(Boolean));
+  document.getElementById("riskAllBefore").classList.toggle("active", riskStates.every(v => !v));
 }
 
 function renderRisks(animate = false) {
@@ -1208,7 +1963,6 @@ function renderRisks(animate = false) {
     RISKS.forEach((r, idx) => {
       const card = document.createElement("div");
       card.className = "risk-card";
-      card.dataset.idx = idx;
       card.innerHTML = `
         <div class="risk-top">
           <div class="risk-name">${r.name}</div>
@@ -1216,10 +1970,10 @@ function renderRisks(animate = false) {
         </div>
         <div class="risk-bar-track"><div class="risk-bar-fill" data-fill></div></div>
         <div class="risk-body" data-body></div>
+        <div class="mono risk-hint" data-hint></div>
       `;
       card.addEventListener("click", () => {
-        riskMitigated = !riskMitigated;
-        syncRiskButtons();
+        riskStates[idx] = !riskStates[idx];
         renderRisks(true);
       });
       list.appendChild(card);
@@ -1228,59 +1982,71 @@ function renderRisks(animate = false) {
 
   list.querySelectorAll(".risk-card").forEach((card, idx) => {
     const r = RISKS[idx];
+    const mit = riskStates[idx];
     const scoreEl = card.querySelector("[data-score]");
     const fillEl = card.querySelector("[data-fill]");
     const bodyEl = card.querySelector("[data-body]");
+    const hintEl = card.querySelector("[data-hint]");
 
-    scoreEl.textContent = riskMitigated ? r.afterScore : r.beforeScore;
-    scoreEl.className = "mono risk-score " + (riskMitigated ? "low" : "high");
-    bodyEl.innerHTML = riskMitigated ? r.afterText : r.beforeText;
+    scoreEl.textContent = mit ? r.afterScore : r.beforeScore;
+    scoreEl.className = "mono risk-score " + (mit ? "low" : "high");
+    bodyEl.innerHTML = mit ? r.afterText : r.beforeText;
+    hintEl.textContent = mit ? "Нажмите, чтобы увидеть угрозу без защиты" : "Нажмите, чтобы применить митигацию PM";
 
-    const targetW = (riskMitigated ? r.afterW : r.beforeW) + "%";
-    const targetBg = riskMitigated ? "#16A23A" : "#C2410C";
+    const targetW = (mit ? r.afterW : r.beforeW) + "%";
+    const targetBg = mit ? "#16A23A" : "#C2410C";
 
     if (animate && window.gsap) {
-      gsap.to(fillEl, { width: targetW, backgroundColor: targetBg, duration: 0.45, ease: "power3.out" });
-      gsap.fromTo(bodyEl, { opacity: 0.4, y: 3 }, { opacity: 1, y: 0, duration: 0.28, ease: "power2.out" });
+      gsap.to(fillEl, { width: targetW, backgroundColor: targetBg, duration: 0.42, ease: "power3.out" });
+      gsap.fromTo(bodyEl, { opacity: 0.45, y: 3 }, { opacity: 1, y: 0, duration: 0.24 });
     } else {
       fillEl.style.width = targetW;
       fillEl.style.backgroundColor = targetBg;
     }
   });
+  updateRiskIndex();
 }
 
-function syncRiskButtons() {
-  document.getElementById("riskModeAfter").classList.toggle("active", riskMitigated);
-  document.getElementById("riskModeBefore").classList.toggle("active", !riskMitigated);
-}
-
+/* ---------------- GATE 12 ---------------- */
 function updateGateStatus() {
   const count = gateState.filter(Boolean).length;
   const badge = document.getElementById("gateStatus");
+  const arc = document.getElementById("gateRingArc");
+  const circ = 94.25;
+  const targetOffset = circ * (1 - count / 4);
+
+  if (window.gsap) {
+    gsap.to(arc, { attr: { "stroke-dashoffset": targetOffset }, duration: 0.4, ease: "power2.out" });
+  } else {
+    arc.setAttribute("stroke-dashoffset", targetOffset);
+  }
+
   if (count === 4) {
     badge.textContent = "4 / 4 · ГОТОВ К ФАЗЕ 2";
     badge.classList.remove("locked");
+    arc.setAttribute("stroke", "#16A23A");
   } else {
     badge.textContent = `${count} / 4 · ПИЛОТ ПРОДОЛЖАЕТСЯ`;
     badge.classList.add("locked");
+    arc.setAttribute("stroke", "#B45309");
   }
 }
 
+/* ---------------- 12-WEEK PLAYHEAD SIMULATION ---------------- */
 function runSimulation() {
   const btn = document.getElementById("playSimBtn");
   const icon = document.getElementById("playIcon");
   const txt = document.getElementById("playText");
-  const playhead = document.getElementById("playhead");
 
   if (simTimeline && simTimeline.isActive()) {
     simTimeline.kill();
     btn.classList.remove("playing");
     icon.textContent = "▶";
     txt.textContent = "Прогнать 12 недель";
-    if (window.gsap) gsap.to(playhead, { opacity: 0, duration: 0.2 });
     return;
   }
 
+  if (activeScenario !== "normal") setScenario("normal");
   activeRole = "all";
   applyRoleFilter();
 
@@ -1288,61 +2054,55 @@ function runSimulation() {
   icon.textContent = "■";
   txt.textContent = "Идёт прогон...";
 
-  const body = document.getElementById("ganttBody");
-  const labelW = window.innerWidth <= 960 ? 160 : 220;
-  const trackW = body.clientWidth - labelW;
+  const state = { w: 1 };
+  setWeekProgress(1, false);
+  simTimeline = gsap.timeline({
+    onComplete: () => {
+      btn.classList.remove("playing");
+      icon.textContent = "↻";
+      txt.textContent = "Повторить прогон";
+      setWeekProgress(12, true);
+    }
+  });
 
-  const fills = document.querySelectorAll("[data-fill]");
-  if (window.gsap) {
-    gsap.set(fills, { scaleX: 0 });
-    gsap.set(playhead, { left: labelW, opacity: 1 });
-
-    const state = { week: 1, budget: 0, fpy: 0 };
-    simTimeline = gsap.timeline({
-      onComplete: () => {
-        btn.classList.remove("playing");
-        icon.textContent = "↻";
-        txt.textContent = "Повторить прогон";
-        document.getElementById("simWeek").textContent = "Неделя 12 / 12";
-        document.getElementById("simBudget").textContent = "2,40 / 2,40 млн ₽";
-        document.getElementById("simFpy").textContent = "94%";
-        document.getElementById("simStatus").textContent = "Stage-Gate пройден";
-        selectSprint(5, true);
-      }
-    });
-
-    SPRINTS.forEach((s, idx) => {
-      const segDur = 0.85;
-      const targetLeft = labelW + ((s.start + s.span - 1) / 12) * trackW;
-      simTimeline.call(() => {
-        selectSprint(idx, true);
-        document.getElementById("simStatus").textContent = s.status;
-      });
-      simTimeline.to(playhead, { left: targetLeft, duration: segDur, ease: "none" }, ">");
-      simTimeline.to(`[data-fill="${idx}"]`, { scaleX: 1, opacity: 0.22, duration: segDur, ease: "none" }, "<");
-      simTimeline.to(state, {
-        week: s.start + s.span - 1,
-        budget: s.budgetCum,
-        fpy: s.fpy,
-        duration: segDur,
-        ease: "none",
-        onUpdate: () => {
-          document.getElementById("simWeek").textContent = `Неделя ${Math.round(state.week)} / 12`;
-          document.getElementById("simBudget").textContent = `${state.budget.toFixed(2).replace(".", ",")} / 2,40 млн ₽`;
-          document.getElementById("simFpy").textContent = `${Math.round(state.fpy)}%`;
-        }
-      }, "<");
-    });
-  }
+  simTimeline.to(state, {
+    w: 12,
+    duration: 5.2,
+    ease: "none",
+    onUpdate: () => {
+      const rounded = Math.max(1, Math.min(12, Math.round(state.w)));
+      setWeekProgress(rounded, true);
+    }
+  });
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  renderRoadmapCards();
+  selectPhase(0, false);
   renderGantt();
   selectSprint(0, false);
+  setWeekProgress(12, false);
   renderRisks(false);
   updateGateStatus();
 
-  // Role filters
+  // Roadmap tabs & SVG nodes
+  document.querySelectorAll("#rmTabs .pill, .rm-node").forEach(el => {
+    el.addEventListener("click", () => selectPhase(Number(el.dataset.phase), true));
+  });
+  document.getElementById("playRoadmapBtn").addEventListener("click", playRoadmapEvolution);
+
+  // Scrubber slider
+  document.getElementById("weekScrubber").addEventListener("input", e => {
+    if (simTimeline && simTimeline.isActive()) simTimeline.kill();
+    setWeekProgress(Number(e.target.value), true);
+  });
+
+  // What-If Scenario pills
+  document.querySelectorAll("#scenarioPills .pill").forEach(btn => {
+    btn.addEventListener("click", () => setScenario(btn.dataset.sc));
+  });
+
+  // Role filter pills
   document.querySelectorAll("#roleFilter .pill").forEach(btn => {
     btn.addEventListener("click", () => {
       activeRole = btn.dataset.role;
@@ -1350,61 +2110,84 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // Risk mode buttons
-  document.getElementById("riskModeAfter").addEventListener("click", () => {
-    riskMitigated = true;
-    syncRiskButtons();
+  // Risk bulk buttons
+  document.getElementById("riskAllAfter").addEventListener("click", () => {
+    riskStates = [true, true, true, true];
     renderRisks(true);
   });
-  document.getElementById("riskModeBefore").addEventListener("click", () => {
-    riskMitigated = false;
-    syncRiskButtons();
+  document.getElementById("riskAllBefore").addEventListener("click", () => {
+    riskStates = [false, false, false, false];
     renderRisks(true);
   });
 
-  // Gate toggles
+  // Stage-Gate checkboxes
   document.querySelectorAll(".gate-item").forEach(item => {
     item.addEventListener("click", () => {
       const i = Number(item.dataset.gate);
       gateState[i] = !gateState[i];
       item.classList.toggle("checked", gateState[i]);
-      item.querySelector(".gate-check").textContent = gateState[i] ? "✓" : "";
       updateGateStatus();
-      if (window.gsap) {
-        gsap.fromTo(item, { scale: 0.985 }, { scale: 1, duration: 0.22, ease: "power2.out" });
-      }
+      gsap.fromTo(item, { scale: 0.985 }, { scale: 1, duration: 0.2, ease: "power2.out" });
     });
   });
 
   document.getElementById("playSimBtn").addEventListener("click", runSimulation);
 
-  // GSAP Entrance Choreography
-  if (window.gsap) {
-    const tl = gsap.timeline({ defaults: { ease: "power4.out" } });
-    tl.from(".draw-rule", { scaleX: 0, duration: 0.7, stagger: 0.08 })
-      .from(".hero-line", { yPercent: 108, duration: 0.72 }, 0.08)
-      .from(".hero-fade", { y: 12, opacity: 0, duration: 0.55 }, 0.22)
-      .from(".kpi-item", { y: 14, opacity: 0, duration: 0.5, stagger: 0.05 }, 0.25)
-      .from(".gantt-bar", { scaleX: 0, duration: 0.62, stagger: 0.06, ease: "power3.out" }, 0.32);
-
-    // Count-up numbers
-    document.querySelectorAll(".count-num").forEach(el => {
-      const target = parseFloat(el.dataset.target);
-      const decimals = parseInt(el.dataset.decimals || "0", 10);
-      const obj = { v: 0 };
-      gsap.to(obj, {
-        v: target,
-        duration: 0.9,
-        delay: 0.22,
-        ease: "expo.out",
-        onUpdate: () => {
-          el.textContent = decimals > 0
-            ? obj.v.toFixed(decimals).replace(".", ",")
-            : Math.round(obj.v).toString();
+  // Audit & Sources tabs
+  document.querySelectorAll("#auditTabs .pill").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const target = btn.dataset.audit;
+      document.querySelectorAll("#auditTabs .pill").forEach(b => b.classList.toggle("active", b === btn));
+      document.querySelectorAll(".audit-pane").forEach(pane => {
+        const match = pane.dataset.pane === target;
+        pane.classList.toggle("active", match);
+        if (match && window.gsap) {
+          gsap.fromTo(pane, { y: 6, opacity: 0 }, { y: 0, opacity: 1, duration: 0.28, ease: "power2.out" });
         }
       });
     });
-  }
+  });
+
+  // Keyboard shortcuts
+  window.addEventListener("keydown", e => {
+    if (e.target.tagName === "INPUT") return;
+    if (e.key >= "1" && e.key <= "6") {
+      selectSprint(Number(e.key) - 1, true);
+    } else if (e.key === "ArrowRight") {
+      selectSprint(Math.min(5, activeSprintIdx + 1), true);
+    } else if (e.key === "ArrowLeft") {
+      selectSprint(Math.max(0, activeSprintIdx - 1), true);
+    } else if (e.code === "Space") {
+      e.preventDefault();
+      runSimulation();
+    }
+  });
+
+  // Subtle GSAP pulse on Roadmap dot
+  gsap.to("#rmPulseDot", { attr: { r: 12 }, opacity: 0, duration: 1.5, repeat: -1, ease: "power2.out" });
+
+  // Entrance Choreography
+  const tl = gsap.timeline({ defaults: { ease: "power4.out" } });
+  tl.from(".draw-rule", { scaleX: 0, duration: 0.65, stagger: 0.07 })
+    .from(".hero-line", { yPercent: 108, duration: 0.68 }, 0.06)
+    .from(".hero-fade", { y: 12, opacity: 0, duration: 0.5 }, 0.18)
+    .from(".kpi-item", { y: 12, opacity: 0, duration: 0.45, stagger: 0.045 }, 0.2)
+    .from(".rm-phase-card", { y: 14, opacity: 0, duration: 0.48, stagger: 0.07 }, 0.26)
+    .from(".gantt-bar", { scaleX: 0, duration: 0.55, stagger: 0.05, ease: "power3.out" }, 0.34);
+
+  document.querySelectorAll(".count-num").forEach(el => {
+    const target = parseFloat(el.dataset.target);
+    const decimals = parseInt(el.dataset.decimals || "0", 10);
+    const obj = { v: 0 };
+    gsap.to(obj, {
+      v: target, duration: 0.85, delay: 0.2, ease: "expo.out",
+      onUpdate: () => {
+        el.textContent = decimals > 0
+          ? obj.v.toFixed(decimals).replace(".", ",")
+          : Math.round(obj.v).toString();
+      }
+    });
+  });
 });
 </script>
 </body>
