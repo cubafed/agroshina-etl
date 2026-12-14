@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Upload, FileSpreadsheet, Settings2, Database } from "lucide-react";
+import { Upload, FileSpreadsheet, Settings2, Database, CloudDownload } from "lucide-react";
 import { useAgro } from "@/store/AgroContext";
 
 interface LiveEmptyWorkspaceCardProps {
@@ -7,7 +7,14 @@ interface LiveEmptyWorkspaceCardProps {
 }
 
 export function LiveEmptyWorkspaceCard({ compact = false }: LiveEmptyWorkspaceCardProps) {
-  const { importRealFile, loadSample1CFile, importBusConfig, setDataMode } = useAgro();
+  const {
+    importRealFile,
+    loadSample1CFile,
+    pullFromODataEndpoint,
+    syncingODataEndpointId,
+    importBusConfig,
+    setDataMode,
+  } = useAgro();
   const [dragOver, setDragOver] = useState(false);
   const [loadingSample, setLoadingSample] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -67,7 +74,7 @@ export function LiveEmptyWorkspaceCard({ compact = false }: LiveEmptyWorkspaceCa
         }}
       />
 
-      <div className="mx-auto flex max-w-[640px] flex-col items-center text-center">
+      <div className="mx-auto flex max-w-[680px] flex-col items-center text-center">
         <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-[14px] bg-[#0B6B2B]/[0.08] text-[#0B6B2B]">
           <Database className="h-5 w-5" />
         </div>
@@ -81,18 +88,31 @@ export function LiveEmptyWorkspaceCard({ compact = false }: LiveEmptyWorkspaceCa
           Рабочий контур готов к приёму выгрузок 1С
         </h2>
         <p className="mt-2 max-w-[540px] text-[13.5px] leading-relaxed text-[#4F5B54]">
-          Перетащите сюда реальный файл выгрузки 1С (CSV, TSV или JSON в UTF-8 / Windows-1251).
-          Движок разберёт колонки, сверит справочники НСИ, проверит ФЛК (ИНН, ГОСТ госномера,
-          влажность, каренцию, КН) и соберёт готовые XML/JSON пакеты для ФГИС «Зерно» и ВетИС.
+          Заберите документы напрямую из 1С по Standard OData v3 или перетащите реальный файл
+          выгрузки (CSV, TSV, JSON в UTF-8 / Windows-1251). Движок сверит НСИ, проверит ФЛК и
+          соберёт готовые XML/JSON пакеты для ФГИС «Зерно» и ВетИС.
         </p>
 
         <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
           <button
             type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="btn-agro-primary inline-flex h-9 items-center gap-2 rounded-[10px] px-4 text-[13px] font-medium text-white"
+            data-testid="empty-pull-odata-btn"
+            disabled={Boolean(syncingODataEndpointId)}
+            onClick={() => void pullFromODataEndpoint()}
+            className="btn-agro-primary inline-flex h-9 items-center gap-2 rounded-[10px] px-4 text-[13px] font-medium text-white disabled:opacity-50"
           >
-            <Upload className="h-4 w-4" />
+            <CloudDownload className="h-4 w-4" />
+            <span>
+              {syncingODataEndpointId ? "Подключение к 1С OData..." : "Забрать из 1С (OData)"}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-[#141A17]/[0.14] bg-white px-4 text-[13px] font-medium text-[#141A17] transition-colors hover:bg-[#141A17]/[0.04]"
+          >
+            <Upload className="h-4 w-4 text-[#0B6B2B]" />
             <span>Загрузить файл 1С (CSV / JSON)</span>
           </button>
 

@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5173",
     "build": "tsc -b && vite build",
-    "preview": "vite preview --host 127.0.0.1 --port 5173"
+    "preview": "vite preview --host 127.0.0.1 --port 5173",
+    "sandbox:1c": "node sandbox-1c-odata/server.mjs"
   },
   "dependencies": {
     "clsx": "^2.1.1",

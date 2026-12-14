@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
-import { Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { CloudDownload, Pencil, Plus, RefreshCw, Send, Trash2 } from "lucide-react";
 import { KlDatabaseDuotone, KlX } from "@/components/icons";
 import { CopyBadge } from "@/components/ui/CopyBadge";
 import { GisAssetIcon } from "@/components/ui/GisAssetIcon";
@@ -13,9 +13,13 @@ export function EndpointsScreen() {
   const {
     dataMode,
     endpoints,
+    docs,
     profile,
     pingingEndpointId,
+    syncingODataEndpointId,
     pingEndpoint,
+    pullFromODataEndpoint,
+    pushWriteBackTo1C,
     addEndpoint,
     updateEndpoint,
     deleteEndpoint,
@@ -314,6 +318,35 @@ export function EndpointsScreen() {
 
                     <td className="whitespace-nowrap px-5 py-3.5 text-right">
                       <div className="inline-flex items-center gap-1">
+                        {dataMode === "live" && ep.kind === "source" && (
+                          <>
+                            <button
+                              type="button"
+                              data-testid={`odata-pull-${ep.id}`}
+                              disabled={syncingODataEndpointId === ep.id}
+                              onClick={() => void pullFromODataEndpoint(ep.id)}
+                              className="inline-flex h-7 items-center gap-1.5 rounded-[7px] bg-[#16A23A]/[0.1] px-2.5 text-[12px] font-medium text-[#0D7A32] transition-colors hover:bg-[#16A23A]/[0.18] disabled:opacity-50"
+                            >
+                              <CloudDownload className="h-3.5 w-3.5" />
+                              <span>
+                                {syncingODataEndpointId === ep.id ? "Обмен…" : "Забрать по OData"}
+                              </span>
+                            </button>
+                            {docs.some((d) => d.status === "delivered") && (
+                              <button
+                                type="button"
+                                data-testid={`odata-writeback-${ep.id}`}
+                                disabled={syncingODataEndpointId === ep.id}
+                                onClick={() => void pushWriteBackTo1C(ep.id)}
+                                title="Записать квитанции и QR обратно в регистр сведений 1С"
+                                className="inline-flex h-7 items-center gap-1 rounded-[7px] border border-[#16A23A]/25 bg-white px-2 text-[12px] font-medium text-[#0D7A32] transition-colors hover:bg-[#16A23A]/[0.07] disabled:opacity-50"
+                              >
+                                <Send className="h-3 w-3" />
+                                <span>Write-Back</span>
+                              </button>
+                            )}
+                          </>
+                        )}
                         {dataMode === "demo" && ep.gisId && (
                           <button
                             type="button"

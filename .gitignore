@@ -6,3 +6,4 @@ dist-ssr
 *.tsbuildinfo
 .env
 .env.*
+sandbox-1c-odata/db.json

@@ -50,6 +50,8 @@ export function RegistryScreen() {
     setActiveDrawerDocId,
     importCsvFile,
     importRealFile,
+    pullFromODataEndpoint,
+    pushWriteBackTo1C,
     exportPackage,
     bulkAutofixAndSend,
   } = useAgro();
@@ -374,6 +376,33 @@ export function RegistryScreen() {
                     transition={TRANSITIONS.dialogEnter}
                     className="porcelain-elevated absolute right-0 top-[38px] z-30 w-[250px] rounded-[12px] p-1.5"
                   >
+                    {dataMode === "live" && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMenuOpen(false);
+                            void pullFromODataEndpoint();
+                          }}
+                          className="flex w-full items-center gap-2 rounded-[8px] px-2.5 py-2 text-left text-[12.5px] font-medium text-[#0D7A32] hover:bg-[#16A23A]/[0.08]"
+                        >
+                          <Upload className="h-3.5 w-3.5 text-[#0D7A32]" />
+                          Забрать из 1С (OData GET)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMenuOpen(false);
+                            void pushWriteBackTo1C();
+                          }}
+                          className="flex w-full items-center gap-2 rounded-[8px] px-2.5 py-2 text-left text-[12.5px] font-medium text-[#0D7A32] hover:bg-[#16A23A]/[0.08]"
+                        >
+                          <Download className="h-3.5 w-3.5 text-[#0D7A32]" />
+                          Write-Back квитанций в 1С
+                        </button>
+                        <div className="my-1 border-t border-[#141A17]/[0.07]" />
+                      </>
+                    )}
                     <button
                       type="button"
                       onClick={() => {

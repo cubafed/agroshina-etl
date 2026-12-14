@@ -37,6 +37,7 @@ import {
   serializeBusConfig,
 } from "@/lib/exportPackages";
 import { probeEndpoint } from "@/lib/realEndpointProbe";
+import { fetch1CODataDocuments, pushWriteBackTo1COData } from "@/lib/odataConnector";
 import type {
   BellNotification,
   DataMode,
@@ -255,8 +256,11 @@ interface AgroContextValue {
 
   endpoints: EndpointConfig[];
   pingingEndpointId: string | null;
+  syncingODataEndpointId: string | null;
   pingEndpoint: (endpointId: string) => void;
   testEndpoint: (endpointId: string) => void;
+  pullFromODataEndpoint: (endpointId?: string) => Promise<void>;
+  pushWriteBackTo1C: (endpointId?: string) => Promise<void>;
   addEndpoint: (ep: Omit<EndpointConfig, "id" | "lastCheckedAt" | "docsToday" | "queuedCount" | "status" | "latencyMs">) => void;
   updateEndpoint: (
     endpointId: string,
@@ -563,6 +567,7 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
   const [selectedTransferId, setSelectedTransferId] = useState<string | null>(activeInit.transfers[0]?.id ?? null);
   const [endpoints, setEndpoints] = useState<EndpointConfig[]>(activeInit.endpoints);
   const [pingingEndpointId, setPingingEndpointId] = useState<string | null>(null);
+  const [syncingODataEndpointId, setSyncingODataEndpointId] = useState<string | null>(null);
 
   // Источники, ФГИС, графики
   const [sources, setSources] = useState<SourceNodeState[]>(activeInit.sources);
@@ -2670,6 +2675,200 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
     }
   }, [ingestBufferInLive, pushToast]);
 
+  const pullFromODataEndpoint = useCallback(
+    async (endpointId?: string) => {
+      const snap = stateRef.current;
+      const targetEp =
+        (endpointId ? snap.endpoints.find((e) => e.id === endpointId) : null) ??
+        snap.endpoints.find((e) => e.kind === "source") ??
+        BASE_LIVE_ENDPOINTS[0];
+
+      if (!targetEp) {
+        pushToast("error", "Источник 1С не найден", "Добавьте подключение источника в разделе «Подключения»");
+        return;
+      }
+
+      setSyncingODataEndpointId(targetEp.id);
+      try {
+        const pulled = await fetch1CODataDocuments(targetEp.host);
+        if (pulled.rows.length === 0) {
+          pushToast("warning", "1С OData вернул 0 документов", pulled.endpointUrl);
+          return;
+        }
+
+        const time = nowTimeStr();
+        const latestSnap = stateRef.current;
+        const runNum = latestSnap.runsHistory.length + 1;
+        const runId = `ODATA-${String(runNum).padStart(3, "0")}`;
+        const baseTs = Date.now();
+
+        const incomingDocs: DocRecord[] = pulled.rows.map((raw, idx) =>
+          evaluateDocRecord(
+            raw,
+            { id: `odata-doc-${baseTs}-${idx}`, runId, createdAt: time },
+            latestSnap.mappingRules,
+            latestSnap.goldenDict
+          ).doc
+        );
+
+        const incomingNumbers = new Set(incomingDocs.map((d) => d.docNumber));
+        const keptExisting = latestSnap.docs.filter((d) => !incomingNumbers.has(d.docNumber));
+        const mergedDocs = [...incomingDocs, ...keptExisting];
+
+        const byGis: Record<GisId, number> = { zerno: 0, semena: 0, zemlya: 0, vetis: 0 };
+        incomingDocs.forEach((d) => {
+          byGis[d.gisId] += 1;
+        });
+        const validCount = incomingDocs.filter((d) => d.status !== "error").length;
+        const errCount = incomingDocs.length - validCount;
+
+        const newRun: RunHistoryItem = {
+          id: runId,
+          label: `${targetEp.name} (HTTP OData)`,
+          origin: "real_import",
+          profile,
+          mode: "batch",
+          totalRows: incomingDocs.length,
+          delivered: validCount,
+          queued: 0,
+          errors: errCount,
+          speedPerSec: Math.round((incomingDocs.length / Math.max(1, pulled.elapsedMs)) * 1000),
+          durationSec: Number((pulled.elapsedMs / 1000).toFixed(2)),
+          byGis,
+          startedAt: time.slice(0, 5),
+        };
+
+        const updatedEndpoints = latestSnap.endpoints.map((ep) =>
+          ep.id === targetEp.id
+            ? {
+                ...ep,
+                status: "connected" as const,
+                latencyMs: pulled.elapsedMs,
+                lastCheckedAt: `OData ${time.slice(0, 5)}`,
+                docsToday: incomingDocs.length,
+                probeStatus: "http_ok" as const,
+                probeNote: `OData GET: ${incomingDocs.length} док. (${pulled.elapsedMs} мс)`,
+              }
+            : ep
+        );
+
+        setEndpoints(updatedEndpoints);
+        const res = applyLiveRecompute({
+          docs: mergedDocs,
+          runsHistory: [newRun, ...latestSnap.runsHistory],
+        });
+
+        setRegistryTab("docs");
+        setDocFilterRunId(runId);
+        setDocFilterStatus("all");
+
+        pushEvent({
+          tag: errCount > 0 ? "ФЛК" : "ПОТОК",
+          count: incomingDocs.length,
+          latencyMs: pulled.elapsedMs,
+          message: `1С OData GET (${targetEp.host}): загружено ${incomingDocs.length} док. за ${pulled.elapsedMs} мс · валидно ${validCount}, карантин ${errCount}.`,
+        });
+        pushToast(
+          errCount > 0 ? "warning" : "success",
+          `1С OData: загружено ${incomingDocs.length} док. за ${pulled.elapsedMs} мс`,
+          `Валидно: ${validCount} · Карантин ФЛК: ${errCount} · Конфликтов НСИ: ${res.nsiConflicts.length}`
+        );
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Ошибка сети";
+        setEndpoints((prev) =>
+          prev.map((ep) =>
+            ep.id === targetEp.id
+              ? {
+                  ...ep,
+                  status: "offline",
+                  probeStatus: "network_error",
+                  probeNote: `Нет связи с 1С OData: ${msg}`,
+                }
+              : ep
+          )
+        );
+        pushToast(
+          "error",
+          "Не удалось забрать документы из 1С OData",
+          `${msg}. Убедитесь, что локальная песочница 1С запущена на ${targetEp.host}`
+        );
+      } finally {
+        setSyncingODataEndpointId(null);
+      }
+    },
+    [applyLiveRecompute, profile, pushEvent, pushToast]
+  );
+
+  const pushWriteBackTo1C = useCallback(
+    async (endpointId?: string) => {
+      const snap = stateRef.current;
+      const targetEp =
+        (endpointId ? snap.endpoints.find((e) => e.id === endpointId) : null) ??
+        snap.endpoints.find((e) => e.kind === "source") ??
+        BASE_LIVE_ENDPOINTS[0];
+
+      if (!targetEp) {
+        pushToast("error", "Источник 1С не найден", "Добавьте подключение 1С OData");
+        return;
+      }
+
+      const validDocs = snap.docs.filter((d) => d.status === "delivered");
+      if (validDocs.length === 0) {
+        pushToast("warning", "Нет валидных документов для Write-Back", "Сначала загрузите документы и устраните ошибки ФЛК");
+        return;
+      }
+
+      setSyncingODataEndpointId(targetEp.id);
+      try {
+        const wb = await pushWriteBackTo1COData(targetEp.host, validDocs, snap.liveOrgProfile.mchdInn);
+        const signedAt = nowTimeStr();
+
+        const nextDocs = stateRef.current.docs.map((d) => {
+          const recUuid = wb.receiptMap[d.docNumber];
+          if (!recUuid) return d;
+          return {
+            ...d,
+            receiptUuid: recUuid,
+            signedAt,
+          };
+        });
+        setDocs(nextDocs);
+
+        setEndpoints((prev) =>
+          prev.map((ep) =>
+            ep.id === targetEp.id
+              ? {
+                  ...ep,
+                  status: "connected",
+                  latencyMs: wb.elapsedMs,
+                  probeStatus: "http_ok",
+                  probeNote: `Write-Back POST: ${wb.written} квитанций (${wb.elapsedMs} мс)`,
+                }
+              : ep
+          )
+        );
+
+        pushEvent({
+          tag: "КВИТАНЦИЯ",
+          count: wb.written,
+          latencyMs: wb.elapsedMs,
+          message: `Write-Back в 1С (${wb.registerUrl}): записано ${wb.written} квитанций и QR-кодов за ${wb.elapsedMs} мс.`,
+        });
+        pushToast(
+          "success",
+          `Write-Back в 1С выполнен (${wb.written} квитанций)`,
+          `Регистр сведений 1С обновлён за ${wb.elapsedMs} мс`
+        );
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Ошибка сети";
+        pushToast("error", "Ошибка Write-Back в 1С OData", msg);
+      } finally {
+        setSyncingODataEndpointId(null);
+      }
+    },
+    [pushEvent, pushToast]
+  );
+
   const exportPackage = useCallback(
     (
       kind: "zerno_json" | "zerno_xml" | "vetis_soap" | "clean_csv" | "config_json",
@@ -3321,8 +3520,11 @@ export function AgroProvider({ children }: { children: React.ReactNode }) {
     addTransfer,
     endpoints,
     pingingEndpointId,
+    syncingODataEndpointId,
     pingEndpoint,
     testEndpoint: pingEndpoint,
+    pullFromODataEndpoint,
+    pushWriteBackTo1C,
     addEndpoint,
     updateEndpoint,
     deleteEndpoint,
