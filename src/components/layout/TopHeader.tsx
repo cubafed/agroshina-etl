@@ -83,8 +83,28 @@ export function TopHeader() {
         )}
       </div>
 
-      {/* Правая часть: тихий тумблер живого потока + 1 главное действие + смена темы + колокольчик */}
+      {/* Правая часть: тихие ссылки на Презентацию / PM-план + тумблер потока + 1 главное действие + тема + колокольчик */}
       <div className="flex items-center gap-2">
+        <nav aria-label="Связанные материалы" className="hidden items-center gap-0.5 lg:flex">
+          <a
+            href="https://cubafed.github.io/agroshina-etl/deck/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-8 items-center rounded-[9px] px-2.5 text-[12.5px] text-[#4F5B54] transition-colors hover:bg-[#141A17]/[0.045] hover:text-[#141A17]"
+          >
+            Презентация
+          </a>
+          <a
+            href="https://cubafed.github.io/agroshina-etl/deck/pm-plan.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-8 items-center rounded-[9px] px-2.5 text-[12.5px] text-[#4F5B54] transition-colors hover:bg-[#141A17]/[0.045] hover:text-[#141A17]"
+          >
+            PM-план
+          </a>
+          <span className="mx-1 h-3.5 w-[1px] bg-[#141A17]/[0.09]" />
+        </nav>
+
         {screen === "transfers" && (
           <motion.button
             type="button"
