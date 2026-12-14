@@ -535,11 +535,13 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  const isRead = req.method === "GET" || req.method === "HEAD";
+
   // Веб-панель 1С песочницы
-  if (req.method === "GET" && (pathname === "/" || pathname === "/index.html")) {
+  if (isRead && (pathname === "/" || pathname === "/index.html")) {
     setCorsHeaders(res);
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-    res.end(renderDashboardHtml());
+    res.end(req.method === "HEAD" ? undefined : renderDashboardHtml());
     return;
   }
 
@@ -555,10 +557,16 @@ const server = http.createServer(async (req, res) => {
 
   // 1C Standard OData Service Document
   if (
-    req.method === "GET" &&
+    isRead &&
     (pathname === "/agro/odata/standard.odata" || pathname === "/agro/odata/standard.odata/")
   ) {
-    pushHttpLog("GET", pathname, 200, "Проверка доступности 1С Standard OData v3 (Service Document)");
+    pushHttpLog(req.method, pathname, 200, "Проверка доступности 1С Standard OData v3 (Service Document)");
+    if (req.method === "HEAD") {
+      setCorsHeaders(res);
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+      res.end();
+      return;
+    }
     return sendJson(res, 200, {
       "odata.metadata": `http://${HOST}:${PORT}/agro/odata/standard.odata/$metadata`,
       service: "1C:Enterprise 8.3 Standard OData Sandbox",
@@ -574,8 +582,14 @@ const server = http.createServer(async (req, res) => {
   }
 
   // 1C Standard OData $metadata XML
-  if (req.method === "GET" && pathname === "/agro/odata/standard.odata/$metadata") {
-    pushHttpLog("GET", pathname, 200, "Запрос EDMX-схемы метаданных 1С ($metadata)");
+  if (isRead && pathname === "/agro/odata/standard.odata/$metadata") {
+    pushHttpLog(req.method, pathname, 200, "Запрос EDMX-схемы метаданных 1С ($metadata)");
+    if (req.method === "HEAD") {
+      setCorsHeaders(res);
+      res.writeHead(200, { "Content-Type": "application/xml; charset=utf-8" });
+      res.end();
+      return;
+    }
     return sendXml(res, 200, EDMX_METADATA);
   }
 
@@ -584,14 +598,20 @@ const server = http.createServer(async (req, res) => {
     pathname === "/agro/odata/standard.odata/Document_AgroShipment" ||
     pathname === "/agro/odata/standard.odata/Document_ОтгрузкаЗерна";
 
-  if (req.method === "GET" && isDocsPath) {
+  if (isRead && isDocsPath) {
     const top = Number(urlObj.searchParams.get("$top") || 0);
     const skip = Number(urlObj.searchParams.get("$skip") || 0);
     let items = db.documents;
     if (skip > 0) items = items.slice(skip);
     if (top > 0) items = items.slice(0, top);
 
-    pushHttpLog("GET", pathname, 200, `Отдано ${items.length} документов из 1С по OData JSON`);
+    pushHttpLog(req.method, pathname, 200, `Отдано ${items.length} документов из 1С по OData JSON`);
+    if (req.method === "HEAD") {
+      setCorsHeaders(res);
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+      res.end();
+      return;
+    }
     return sendJson(res, 200, {
       "odata.metadata": `http://${HOST}:${PORT}/agro/odata/standard.odata/$metadata#Document_AgroShipment`,
       value: items,

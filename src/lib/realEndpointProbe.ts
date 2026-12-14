@@ -48,7 +48,7 @@ export async function probeEndpoint(
       cache: "no-store",
       signal: controller.signal,
     });
-    if (res.status === 405) {
+    if (res.status === 404 || res.status === 405 || res.status === 501) {
       res = await fetch(url, {
         method: "GET",
         mode: "cors",
